@@ -116,6 +116,8 @@ class TvTelegram(
     private var syncJob: Job? = null
     @Volatile private var token: String? = null
     @Volatile private var expectedUserId: Long? = null
+    /** The Telegram account's name the household uses, for telling which account to sign in with. */
+    @Volatile private var expectedName: String? = null
     @Volatile private var libraryChatId: Long? = null
     @Volatile private var linkedPhoneId: String? = null
     /** The owner chose "Connect Telegram on this TV" for a household nobody has linked yet. */
@@ -257,6 +259,7 @@ class TvTelegram(
                 }
                 else -> {
                     expectedUserId = link.userId
+                    expectedName = link.displayName
                     libraryChatId = link.chatId
                     ensureSession()
                     // Back from another account: the session is still signed in, so restart its sync and status.
@@ -481,6 +484,17 @@ class TvTelegram(
         return true
     }
 
+    /**
+     * The same Cablegram account paired this TV again, and the server replaced its old sign-in: the Telegram session
+     * it owned stays signed in, now under [newAccountId], instead of being wiped as a removed account's.
+     */
+    fun transferOwnership(oldAccountId: String, newAccountId: String) {
+        if (prefs.getString(PREF_OWNER, null) == oldAccountId) {
+            prefs.edit().putString(PREF_OWNER, newAccountId).apply()
+            PairLog.i("Telegram on TV: same account paired again; session kept")
+        }
+    }
+
     /** Unpair, revocation, household disconnect: log out and delete everything Telegram left here. */
     fun signOutAndWipe() {
         prefs.edit().remove(PREF_OWNER).apply()
@@ -611,8 +625,10 @@ class TvTelegram(
                 if (expected != null && state.user.id != expected) {
                     // Scanned with a different account than the household's (US2 acceptance 3).
                     signOutAndWipe()
+                    val wanted = expectedName?.takeIf { it.isNotBlank() }
                     _status.value = TvTelegramStatus.Problem(
-                        resources().getString(R.string.ui_this_tv_was_signed_in_to_a_different_telegram_account__f97fa9),
+                        if (wanted != null) resources().getString(R.string.telegram_signed_in_as_other_account, state.user.displayName, wanted)
+                        else resources().getString(R.string.ui_this_tv_was_signed_in_to_a_different_telegram_account__f97fa9),
                     )
                     return
                 }

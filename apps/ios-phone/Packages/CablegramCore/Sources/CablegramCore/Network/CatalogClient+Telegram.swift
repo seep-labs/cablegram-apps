@@ -37,9 +37,11 @@ extension CatalogClient {
     }
 
     /// Records the linked account and library channel (no secrets). Throws when offline or refused.
-    public func putTelegramLink(token: String, telegramUserId: Int64, displayName: String, libraryChatId: Int64, phoneDeviceId: String?) async throws -> TelegramLinkResult {
+    /// `replace`: the newest connection wins, so the household's other Telegram account is replaced instead of refused (409).
+    public func putTelegramLink(token: String, telegramUserId: Int64, displayName: String, libraryChatId: Int64, phoneDeviceId: String?, replace: Bool = false) async throws -> TelegramLinkResult {
         var body: [String: Any] = ["telegram_user_id": String(telegramUserId), "display_name": String(displayName.prefix(128)), "library_chat_id": String(libraryChatId)]
         if let phoneDeviceId { body["phone_device_id"] = phoneDeviceId }
+        if replace { body["replace"] = true }
         let reply = await send("PUT", "/api/telegram/link", token: token, json: body)
         if reply.isSuccess, let object = reply.object { return TelegramLinkResult(link: TelegramLinkInfo(object)) }
         if reply.status == 409 { return TelegramLinkResult(link: nil, conflictName: reply.object?["linked_display_name"] as? String ?? "another account") }

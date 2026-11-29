@@ -61,7 +61,12 @@ data class AccountCredential(
         get() = userId ?: extractUserIdFromToken(token)
 }
 
-fun extractUserIdFromToken(token: String): String? = runCatching {
+fun extractUserIdFromToken(token: String): String? = tokenClaim(token, "sub")
+
+/** The household a TV or phone token belongs to (its `household_id` claim). Not verified: only to match accounts here. */
+fun extractHouseholdIdFromToken(token: String): String? = tokenClaim(token, "household_id")
+
+private fun tokenClaim(token: String, claim: String): String? = runCatching {
     val parts = token.split(".")
     if (parts.size >= 2) {
         val payload = parts[1]
@@ -71,7 +76,7 @@ fun extractUserIdFromToken(token: String): String? = runCatching {
             java.util.Base64.getUrlDecoder().decode(payload)
         }
         val jsonStr = String(bytes, Charsets.UTF_8)
-        Json.parseToJsonElement(jsonStr).jsonObject["sub"]?.jsonPrimitive?.content
+        Json.parseToJsonElement(jsonStr).jsonObject[claim]?.jsonPrimitive?.content
     } else null
 }.getOrNull()
 

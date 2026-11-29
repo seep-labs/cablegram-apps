@@ -14,6 +14,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The phone's one Telegram session (spec 004 US1), shared by the Import screen and the background
@@ -95,6 +96,29 @@ object PhoneTelegram {
     fun recordLibraryBotDecision(context: Context, userId: Long, chatId: Long, botId: Long) {
         val ids = handledLibraryBots(context, userId, chatId) + botId
         prefs(context).edit().putStringSet("library_bot_decisions_v1_${userId}_$chatId", ids.map { it.toString() }.toSet()).apply()
+    }
+
+    /**
+     * The newest connection wins: this phone's Telegram session is another account than the one the Cablegram account
+     * now uses (the phone switched Cablegram accounts, or another phone connected a different Telegram). Logs it out
+     * of Telegram, so it leaves the person's Devices list, deletes it here, and keeps a notice for the app to show.
+     */
+    suspend fun signOutStale(context: Context, oldName: String, expectedName: String?) {
+        existing()?.let { session -> withTimeoutOrNull(10_000) { runCatching { session.api.logOut() } } }
+        forget(context)
+        prefs(context).edit()
+            .putString(PREF_STALE_OLD, oldName)
+            .putString(PREF_STALE_EXPECTED, expectedName.orEmpty())
+            .apply()
+    }
+
+    /** The notice of the last [signOutStale] (old account, expected account or null), once. */
+    fun takeStaleNotice(context: Context): Pair<String, String?>? {
+        val p = prefs(context)
+        val old = p.getString(PREF_STALE_OLD, null) ?: return null
+        val expected = p.getString(PREF_STALE_EXPECTED, null)?.takeIf { it.isNotBlank() }
+        p.edit().remove(PREF_STALE_OLD).remove(PREF_STALE_EXPECTED).apply()
+        return old to expected
     }
 
     /** After log-out: drop the session and delete its database, pieces and key. */
@@ -182,5 +206,7 @@ object PhoneTelegram {
 
     private fun prefs(context: Context) = context.getSharedPreferences("cablegram_telegram_link", Context.MODE_PRIVATE)
     private const val PREF_LINKED = "linked"
+    private const val PREF_STALE_OLD = "stale_signed_out_name"
+    private const val PREF_STALE_EXPECTED = "stale_expected_name"
     private const val PREF_AUTO_APPROVE = "auto_approve_tvs"
 }

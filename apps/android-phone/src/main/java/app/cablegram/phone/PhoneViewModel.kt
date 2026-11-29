@@ -1599,9 +1599,25 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         if (!PhoneTelegram.configured) return
         val token = pairing.accountToken ?: return
         viewModelScope.launch {
-            telegramLink = catalog().telegramLink(token) ?: telegramLink
+            val fresh = catalog().telegramLink(token)
+            telegramLink = fresh ?: telegramLink
+            // This account uses no Telegram, but the phone is still signed in to one (another account's): the newest
+            // connection wins, so it is signed out here.
+            val held = (PhoneTelegram.existing()?.state?.value as? app.cablegram.telegram.TelegramState.Ready)?.user
+            if (fresh != null && !fresh.linked && PhoneTelegram.wasLinked(getApplication()) && held != null) {
+                clearTelegramRecommendations()
+                PhoneTelegram.signOutStale(getApplication(), held.displayName, null)
+            }
+            showStaleTelegramNotice()
             checkTelegramHealth()
         }
+    }
+
+    /** Tells the owner once that an old Telegram session was signed out on this phone, and why. */
+    private fun showStaleTelegramNotice() {
+        val (old, expected) = PhoneTelegram.takeStaleNotice(getApplication()) ?: return
+        status = if (expected != null) uiText(R.string.telegram_other_account_signed_out, old, expected)
+        else uiText(R.string.telegram_unused_account_signed_out, old)
     }
 
     /**
@@ -1625,6 +1641,15 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                         it is app.cablegram.telegram.TelegramState.SignedOut || it is app.cablegram.telegram.TelegramState.Failed
                 }
             } ?: return@launch
+            val expected = telegramLink?.userId
+            if (settled is app.cablegram.telegram.TelegramState.Ready && expected != null && settled.user.id != expected) {
+                // Signed in to another Telegram account than this Cablegram account's: the newest connection wins.
+                clearTelegramRecommendations()
+                PhoneTelegram.signOutStale(getApplication(), settled.user.displayName, telegramLink?.displayName)
+                showStaleTelegramNotice()
+                telegramHealth = TelegramHealth.NotHere
+                return@launch
+            }
             telegramHealth = when {
                 settled !is app.cablegram.telegram.TelegramState.Ready -> TelegramHealth.SignedOut
                 telegramLink?.chatId?.let { session.isLibraryAvailable(it) } != true -> TelegramHealth.ChannelLost
@@ -1791,7 +1816,12 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                     logoPath = PhoneTelegram.logoPath(getApplication()),
                 ) ?: error("Could not open the Cablegram library channel")
                 telegramChannelCreated = library.created
-                val result = catalog().putTelegramLink(token, user.id, user.displayName, library.chatId, pairing.phoneDeviceId)
+                var result = catalog().putTelegramLink(token, user.id, user.displayName, library.chatId, pairing.phoneDeviceId)
+                // The household uses another Telegram account: the newest connection wins, so this one replaces it.
+                val replacedName = result.conflictName
+                if (replacedName != null) {
+                    result = catalog().putTelegramLink(token, user.id, user.displayName, library.chatId, pairing.phoneDeviceId, replace = true)
+                }
                 if (result.conflictName != null) {
                     telegramMessage = uiText(R.string.ui_this_household_already_uses_the_telegram_account_of_7d8c2e, result.conflictName) +
                         uiText(R.string.ui_disconnect_it_first_or_sign_in_with_that_account_693723)
@@ -1803,7 +1833,10 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                     PhoneTelegram.setLinked(getApplication(), true)
                     prepareCommunityChannels(session, user.id)
                     organizeTelegramFolder()
-                    status = uiText(R.string.ui_telegram_connected_videos_you_share_into_cablegram_lib_8c4c5d)
+                    status = if (replacedName != null) {
+                        refresh()
+                        uiText(R.string.telegram_replaced_account, user.displayName, replacedName)
+                    } else uiText(R.string.ui_telegram_connected_videos_you_share_into_cablegram_lib_8c4c5d)
                 }
             }
         } catch (e: TimeoutCancellationException) {

@@ -100,9 +100,28 @@ final class TelegramController {
     func loadLink() {
         guard let token else { return }
         Task {
-            link = await catalog().telegramLink(token: token) ?? link
+            let fresh = await catalog().telegramLink(token: token)
+            link = fresh ?? link
+            // This account uses no Telegram, but the phone is still signed in to one (another account's): the newest connection wins, so it
+            // is signed out here.
+            if let fresh, !fresh.linked, PhoneTelegram.wasLinked, let session = PhoneTelegram.existing(), case let .ready(held) = session.state {
+                clearRecommendations()
+                await PhoneTelegram.signOutStale(oldName: held.displayName, expectedName: nil)
+                onUnlinked?()
+            }
+            showStaleNotice()
             updateConnectWatch()
             checkHealth()
+        }
+    }
+
+    /// Tells the owner once that an old Telegram session was signed out on this phone, and why.
+    private func showStaleNotice() {
+        guard let notice = PhoneTelegram.takeStaleNotice() else { return }
+        if let expected = notice.expected {
+            setStatus(text("telegram_other_account_signed_out", notice.old, expected))
+        } else {
+            setStatus(text("telegram_unused_account_signed_out", notice.old))
         }
     }
 
@@ -132,7 +151,17 @@ final class TelegramController {
             guard let settled = await session.first(timeout: 30, where: { state in
                 switch state { case .ready, .needsPhoneNumber, .signedOut, .failed: true; default: false }
             }) else { return }
-            guard case .ready = settled else { health = .signedOut; return }
+            guard case let .ready(me) = settled else { health = .signedOut; return }
+            if let expected = link?.userId, expected != me.id {
+                // Signed in to another Telegram account than this Cablegram account's: the newest connection wins.
+                clearRecommendations()
+                await PhoneTelegram.signOutStale(oldName: me.displayName, expectedName: link?.displayName)
+                onUnlinked?()
+                showStaleNotice()
+                health = .notHere
+                updateConnectWatch()
+                return
+            }
             guard let chatId = link?.chatId, await session.isLibraryAvailable(chatId) else { health = .channelLost; return }
             // A channel linked before the logo existed gets it if it has no photo.
             _ = try? await session.openLibrary(knownChatId: chatId, allowCreate: false, logoPath: PhoneTelegram.logoPath())
@@ -271,11 +300,17 @@ final class TelegramController {
         defer { finishing = false }
         do {
             let client = catalog(), knownChat = link?.chatId, phoneId = pairing.phoneDeviceId
-            let (library, result) = try await withTimeout(seconds: 60) { () -> (TgLibrary, TelegramLinkResult) in
+            let (library, firstResult) = try await withTimeout(seconds: 60) { () -> (TgLibrary, TelegramLinkResult) in
                 guard let library = try await session.openLibrary(knownChatId: knownChat, allowCreate: true, logoPath: PhoneTelegram.logoPath()) else {
                     throw TgError(code: 0, name: "Could not open the Cablegram library channel")
                 }
                 return (library, try await client.putTelegramLink(token: token, telegramUserId: user.id, displayName: user.displayName, libraryChatId: library.chatId, phoneDeviceId: phoneId))
+            }
+            var result = firstResult
+            // The household uses another Telegram account: the newest connection wins, so this one replaces it.
+            let replacedName = result.conflictName
+            if replacedName != nil {
+                result = try await client.putTelegramLink(token: token, telegramUserId: user.id, displayName: user.displayName, libraryChatId: library.chatId, phoneDeviceId: phoneId, replace: true)
             }
             channelCreated = library.created
             if let conflict = result.conflictName {
@@ -288,7 +323,12 @@ final class TelegramController {
                 PhoneTelegram.setLinked(true)
                 prepareCommunityChannels(session, userId: user.id)
                 organizeFolder()
-                setStatus(L("ui_telegram_connected_videos_you_share_into_cablegram_lib_8c4c5d"))
+                if let replacedName {
+                    refresh()
+                    setStatus(text("telegram_replaced_account", user.displayName, replacedName))
+                } else {
+                    setStatus(L("ui_telegram_connected_videos_you_share_into_cablegram_lib_8c4c5d"))
+                }
                 onLinked?()
             }
         } catch is TimeoutError {

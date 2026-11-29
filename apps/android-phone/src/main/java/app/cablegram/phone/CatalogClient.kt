@@ -398,12 +398,15 @@ class CatalogClient(
         displayName: String,
         libraryChatId: Long,
         phoneDeviceId: String?,
+        /** The newest connection wins: replace the household's other Telegram account instead of refusing (409). */
+        replace: Boolean = false,
     ): TelegramLinkResult = withContext(Dispatchers.IO) {
         val body = json.encodeToString(buildJsonObject {
             put("telegram_user_id", telegramUserId.toString())
             put("display_name", displayName.take(128))
             put("library_chat_id", libraryChatId.toString())
             phoneDeviceId?.let { put("phone_device_id", it) }
+            if (replace) put("replace", true)
         })
         val request = Request.Builder()
             .url("${baseUrl.trimEnd('/')}/api/telegram/link")
