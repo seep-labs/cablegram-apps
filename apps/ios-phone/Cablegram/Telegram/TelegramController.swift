@@ -100,9 +100,28 @@ final class TelegramController {
     func loadLink() {
         guard let token else { return }
         Task {
-            link = await catalog().telegramLink(token: token) ?? link
+            let fresh = await catalog().telegramLink(token: token)
+            link = fresh ?? link
+            // This account uses no Telegram, but the phone is still signed in to one (another account's): the newest connection wins, so it
+            // is signed out here.
+            if let fresh, !fresh.linked, PhoneTelegram.wasLinked, let session = PhoneTelegram.existing(), case let .ready(held) = session.state {
+                clearRecommendations()
+                await PhoneTelegram.signOutStale(oldName: held.displayName, expectedName: nil)
+                onUnlinked?()
+            }
+            showStaleNotice()
             updateConnectWatch()
             checkHealth()
+        }
+    }
+
+    /// Tells the owner once that an old Telegram session was signed out on this phone, and why.
+    private func showStaleNotice() {
+        guard let notice = PhoneTelegram.takeStaleNotice() else { return }
+        if let expected = notice.expected {
+            setStatus(text("telegram_other_account_signed_out", notice.old, expected))
+        } else {
+            setStatus(text("telegram_unused_account_signed_out", notice.old))
         }
     }
 
@@ -132,7 +151,17 @@ final class TelegramController {
             guard let settled = await session.first(timeout: 30, where: { state in
                 switch state { case .ready, .needsPhoneNumber, .signedOut, .failed: true; default: false }
             }) else { return }
-            guard case .ready = settled else { health = .signedOut; return }
+            guard case let .ready(me) = settled else { health = .signedOut; return }
+            if let expected = link?.userId, expected != me.id {
+                // Signed in to another Telegram account than this Cablegram account's: the newest connection wins.
+                clearRecommendations()
+                await PhoneTelegram.signOutStale(oldName: me.displayName, expectedName: link?.displayName)
+                onUnlinked?()
+                showStaleNotice()
+                health = .notHere
+                updateConnectWatch()
+                return
+            }
             guard let chatId = link?.chatId, await session.isLibraryAvailable(chatId) else { health = .channelLost; return }
             // A channel linked before the logo existed gets it if it has no photo.
             _ = try? await session.openLibrary(knownChatId: chatId, allowCreate: false, logoPath: PhoneTelegram.logoPath())

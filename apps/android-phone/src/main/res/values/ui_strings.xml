@@ -1086,4 +1086,6 @@
     <string name="feedback_prompt_body" formatted="false">"Cablegram is new and still growing. Tell us what worked, what felt rough, or what you\'d like next."</string>
     <string name="feedback_prompt_send" formatted="false">"Send feedback"</string>
     <string name="feedback_prompt_later" formatted="false">"Not now"</string>
+    <string name="telegram_other_account_signed_out">"This phone was signed in to Telegram as %1$s, but this Cablegram account uses %2$s. Cablegram signed %1$s out on this phone. Connect %2$s here to add videos and approve TVs."</string>
+    <string name="telegram_unused_account_signed_out">"This phone was signed in to Telegram as %1$s, which this Cablegram account doesn\'t use. Cablegram signed it out on this phone."</string>
 </resources>

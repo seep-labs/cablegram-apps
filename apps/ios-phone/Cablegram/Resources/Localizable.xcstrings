@@ -11619,6 +11619,53 @@
         }
       }
     },
+    "telegram_other_account_signed_out": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كان هذا الهاتف مسجّلًا الدخول إلى Telegram باسم %1$@، لكن حساب Cablegram هذا يستخدم %2$@. سجّل Cablegram خروج %1$@ على هذا الهاتف. اربط %2$@ هنا لإضافة الفيديوهات والموافقة على أجهزة التلفاز."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Handy war in Telegram als %1$@ angemeldet, aber dieses Cablegram-Konto nutzt %2$@. Cablegram hat %1$@ auf diesem Handy abgemeldet. Verbinde hier %2$@, um Videos hinzuzufügen und Fernseher zu bestätigen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This phone was signed in to Telegram as %1$@, but this Cablegram account uses %2$@. Cablegram signed %1$@ out on this phone. Connect %2$@ here to add videos and approve TVs."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este teléfono tenía la sesión de Telegram iniciada como %1$@, pero esta cuenta de Cablegram usa %2$@. Cablegram cerró la sesión de %1$@ en este teléfono. Conecta %2$@ aquí para añadir vídeos y aprobar televisores."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این گوشی با حساب %1$@ وارد تلگرام شده بود، اما این حساب Cablegram از %2$@ استفاده می‌کند. Cablegram حساب %1$@ را روی این گوشی از تلگرام خارج کرد. برای افزودن ویدیو و تأیید تلویزیون‌ها، %2$@ را اینجا وصل کنید."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo telefono aveva l'accesso a Telegram come %1$@, ma questo account Cablegram usa %2$@. Cablegram ha disconnesso %1$@ su questo telefono. Collega %2$@ qui per aggiungere video e approvare le TV."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этом телефоне был выполнен вход в Telegram как %1$@, но этот аккаунт Cablegram использует %2$@. Cablegram вышел из %1$@ на этом телефоне. Подключите здесь %2$@, чтобы добавлять видео и подтверждать телевизоры."
+          }
+        }
+      }
+    },
     "telegram_separate_intro": {
       "extractionState": "manual",
       "localizations": {
@@ -12320,6 +12367,53 @@
           "stringUnit": {
             "state": "translated",
             "value": "Предпочитаете отдельный аккаунт Telegram?"
+          }
+        }
+      }
+    },
+    "telegram_unused_account_signed_out": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كان هذا الهاتف مسجّلًا الدخول إلى Telegram باسم %1$@، وهو حساب لا يستخدمه حساب Cablegram هذا. سجّل Cablegram خروجه على هذا الهاتف."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Handy war in Telegram als %1$@ angemeldet, das dieses Cablegram-Konto nicht nutzt. Cablegram hat es auf diesem Handy abgemeldet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This phone was signed in to Telegram as %1$@, which this Cablegram account doesn't use. Cablegram signed it out on this phone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este teléfono tenía la sesión de Telegram iniciada como %1$@, que esta cuenta de Cablegram no usa. Cablegram cerró esa sesión en este teléfono."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این گوشی با حساب %1$@ وارد تلگرام شده بود که این حساب Cablegram از آن استفاده نمی‌کند. Cablegram آن را روی این گوشی از تلگرام خارج کرد."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo telefono aveva l'accesso a Telegram come %1$@, che questo account Cablegram non usa. Cablegram l'ha disconnesso su questo telefono."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этом телефоне был выполнен вход в Telegram как %1$@, но этот аккаунт Cablegram его не использует. Cablegram вышел из него на этом телефоне."
           }
         }
       }

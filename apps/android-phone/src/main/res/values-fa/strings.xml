@@ -1123,4 +1123,6 @@
     <string name="feedback_prompt_body" formatted="false">"Cablegram تازه است و هنوز در حال رشد است. به ما بگویید چه چیزی خوب کار کرد، چه بخشی ناهماهنگ بود یا بعداً چه امکانی دوست دارید."</string>
     <string name="feedback_prompt_send" formatted="false">"ارسال بازخورد"</string>
     <string name="feedback_prompt_later" formatted="false">"فعلاً نه"</string>
+    <string name="telegram_other_account_signed_out">"این گوشی با حساب %1$s وارد تلگرام شده بود، اما این حساب Cablegram از %2$s استفاده می‌کند. Cablegram حساب %1$s را روی این گوشی از تلگرام خارج کرد. برای افزودن ویدیو و تأیید تلویزیون‌ها، %2$s را اینجا وصل کنید."</string>
+    <string name="telegram_unused_account_signed_out">"این گوشی با حساب %1$s وارد تلگرام شده بود که این حساب Cablegram از آن استفاده نمی‌کند. Cablegram آن را روی این گوشی از تلگرام خارج کرد."</string>
 </resources>

@@ -114,6 +114,28 @@ enum PhoneTelegram {
         set { defaults.set(newValue, forKey: "telegram_auto_approve_tvs") }
     }
 
+    /// The newest connection wins: this phone's Telegram session is another account than the one the Cablegram account now uses (the
+    /// phone switched Cablegram accounts, or another phone connected a different Telegram). Logs it out of Telegram, so it leaves the
+    /// person's Devices list, deletes it here, and keeps a notice for the app to show (Android `PhoneTelegram.signOutStale`).
+    static func signOutStale(oldName: String, expectedName: String?) async {
+        if let session = existing() {
+            let api = session.api
+            _ = try? await withTimeout(seconds: 10) { try await api.logOut() }
+        }
+        forget()
+        defaults.set(oldName, forKey: "telegram_stale_old")
+        defaults.set(expectedName ?? "", forKey: "telegram_stale_expected")
+    }
+
+    /// The notice of the last `signOutStale` (old account, expected account or nil), once.
+    static func takeStaleNotice() -> (old: String, expected: String?)? {
+        guard let old = defaults.string(forKey: "telegram_stale_old") else { return nil }
+        let expected = defaults.string(forKey: "telegram_stale_expected").flatMap { $0.isEmpty ? nil : $0 }
+        defaults.removeObject(forKey: "telegram_stale_old")
+        defaults.removeObject(forKey: "telegram_stale_expected")
+        return (old, expected)
+    }
+
     /// After log-out: drop the session and delete its database, pieces and key.
     static func forget() {
         // Spec 008: the discovery choice, counts, switches and thumbnail ledger go with the account.

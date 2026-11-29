@@ -1123,4 +1123,6 @@
     <string name="feedback_prompt_body" formatted="false">"Cablegram ещё новый и продолжает расти. Расскажите, что сработало хорошо, что показалось сырым или чего вам не хватает."</string>
     <string name="feedback_prompt_send" formatted="false">"Отправить отзыв"</string>
     <string name="feedback_prompt_later" formatted="false">"Не сейчас"</string>
+    <string name="telegram_other_account_signed_out">"На этом телефоне был выполнен вход в Telegram как %1$s, но этот аккаунт Cablegram использует %2$s. Cablegram вышел из %1$s на этом телефоне. Подключите здесь %2$s, чтобы добавлять видео и подтверждать телевизоры."</string>
+    <string name="telegram_unused_account_signed_out">"На этом телефоне был выполнен вход в Telegram как %1$s, но этот аккаунт Cablegram его не использует. Cablegram вышел из него на этом телефоне."</string>
 </resources>

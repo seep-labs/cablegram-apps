@@ -1599,9 +1599,25 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         if (!PhoneTelegram.configured) return
         val token = pairing.accountToken ?: return
         viewModelScope.launch {
-            telegramLink = catalog().telegramLink(token) ?: telegramLink
+            val fresh = catalog().telegramLink(token)
+            telegramLink = fresh ?: telegramLink
+            // This account uses no Telegram, but the phone is still signed in to one (another account's): the newest
+            // connection wins, so it is signed out here.
+            val held = (PhoneTelegram.existing()?.state?.value as? app.cablegram.telegram.TelegramState.Ready)?.user
+            if (fresh != null && !fresh.linked && PhoneTelegram.wasLinked(getApplication()) && held != null) {
+                clearTelegramRecommendations()
+                PhoneTelegram.signOutStale(getApplication(), held.displayName, null)
+            }
+            showStaleTelegramNotice()
             checkTelegramHealth()
         }
+    }
+
+    /** Tells the owner once that an old Telegram session was signed out on this phone, and why. */
+    private fun showStaleTelegramNotice() {
+        val (old, expected) = PhoneTelegram.takeStaleNotice(getApplication()) ?: return
+        status = if (expected != null) uiText(R.string.telegram_other_account_signed_out, old, expected)
+        else uiText(R.string.telegram_unused_account_signed_out, old)
     }
 
     /**
@@ -1625,6 +1641,15 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                         it is app.cablegram.telegram.TelegramState.SignedOut || it is app.cablegram.telegram.TelegramState.Failed
                 }
             } ?: return@launch
+            val expected = telegramLink?.userId
+            if (settled is app.cablegram.telegram.TelegramState.Ready && expected != null && settled.user.id != expected) {
+                // Signed in to another Telegram account than this Cablegram account's: the newest connection wins.
+                clearTelegramRecommendations()
+                PhoneTelegram.signOutStale(getApplication(), settled.user.displayName, telegramLink?.displayName)
+                showStaleTelegramNotice()
+                telegramHealth = TelegramHealth.NotHere
+                return@launch
+            }
             telegramHealth = when {
                 settled !is app.cablegram.telegram.TelegramState.Ready -> TelegramHealth.SignedOut
                 telegramLink?.chatId?.let { session.isLibraryAvailable(it) } != true -> TelegramHealth.ChannelLost

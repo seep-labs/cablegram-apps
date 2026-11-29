@@ -29,6 +29,7 @@ import app.cablegram.data.localIpv4
 import app.cablegram.data.localIpv4Addresses
 import app.cablegram.data.demoLibraryVideos
 import app.cablegram.data.demoPlaybackUrl
+import app.cablegram.data.extractHouseholdIdFromToken
 import app.cablegram.data.extractUserIdFromToken
 import app.cablegram.data.getRandomLoadingVideoUrl
 import app.cablegram.data.getRandomOpeningVideoUrl
@@ -700,6 +701,7 @@ class CablegramViewModel @JvmOverloads constructor(
                     userId = extractUserIdFromToken(poll.token),
                     lanCapability = poll.lanCapability?.takeIf { it.isNotBlank() },
                 )
+                replaceSameHousehold(pairedAccount)
                 authStore.saveAccount(pairedAccount)
                 accountCredentials = authStore.getAccounts()
                 connectedWelcome = true
@@ -1748,6 +1750,7 @@ class CablegramViewModel @JvmOverloads constructor(
                         userId = extractUserIdFromToken(pairedToken),
                         lanCapability = lanCapability,
                     )
+                    replaceSameHousehold(account)
                     authStore.saveAccount(account)
                     accountCredentials = authStore.getAccounts()
                     connectedWelcome = true
@@ -2271,6 +2274,24 @@ class CablegramViewModel @JvmOverloads constructor(
             profiles.isEmpty() -> loadProfiles()
             screen is ScreenState.ProfilePicker -> screen = ScreenState.ProfilePicker(profiles)
             else -> screen = ScreenState.SessionActions(profiles)
+        }
+    }
+
+    /**
+     * The account was already on this TV and paired again (for example with the phone after a Telegram sign-in): the
+     * server replaced its old sign-in, whose token now fails. Drop that one here first, handing its Telegram session to
+     * the new sign-in, so the 401 doesn't treat it as a removed account and wipe Telegram.
+     */
+    private suspend fun replaceSameHousehold(account: AccountCredential) {
+        val household = extractHouseholdIdFromToken(account.token) ?: return
+        for (old in authStore.getAccounts()) {
+            if (old.sessionId == account.sessionId || extractHouseholdIdFromToken(old.token) != household) continue
+            telegram.transferOwnership(old.sessionId, account.sessionId)
+            val profileIds = profileAccounts.filterValues { it.sessionId == old.sessionId }.keys
+            progressQueue.forgetAccount(old.sessionId, profileIds)
+            commandJournal.forgetAccount(old.sessionId)
+            authStore.removeAccount(old.sessionId)
+            PairLog.i("Same account paired again: replaced its old sign-in on this TV")
         }
     }
 
