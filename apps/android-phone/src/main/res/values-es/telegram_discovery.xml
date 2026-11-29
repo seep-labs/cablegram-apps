@@ -25,8 +25,8 @@
         <item quantity="other">"%1$d vídeos entre los últimos 100"</item>
     </plurals>
     <plurals name="discovery_videos_about">
-        <item quantity="one">"unos %1$d vídeo entre los últimos 100"</item>
-        <item quantity="other">"unos %1$d vídeos entre los últimos 100"</item>
+        <item quantity="one">"aproximadamente %1$d vídeo entre los últimos 100"</item>
+        <item quantity="other">"aproximadamente %1$d vídeos entre los últimos 100"</item>
     </plurals>
     <plurals name="discovery_files_maybe">
         <item quantity="one">"unos %1$d archivo grande que puede ser un vídeo entre los últimos 100"</item>

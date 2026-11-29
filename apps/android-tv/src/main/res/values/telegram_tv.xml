@@ -47,6 +47,7 @@
     <string name="welcome_pick_on_phone">"Pick a video on your phone and it plays here."</string>
     <string name="welcome_connect_telegram">"Connect Telegram, in the phone app or this TV’s Settings, to watch here even when your phone is off. Recommended."</string>
     <string name="welcome_subtitles">"Choose subtitles in your language from the phone."</string>
+    <string name="section_off">"Off"</string>
     <plurals name="tg_try_again_minutes">
         <item quantity="one">"Try again in %1$d minute."</item>
         <item quantity="other">"Try again in %1$d minutes."</item>

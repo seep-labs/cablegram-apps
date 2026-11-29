@@ -221,14 +221,14 @@ fun TelegramSectionScreen(
                             graph.controller.setSwitches(switches.copy(includePersonalChats = !switches.includePersonalChats))
                             refreshSnapshot()
                         }
-                    }) { Text(ui.getString(R.string.section_personal_chats, ui.getString(if (switches.includePersonalChats) R.string.section_on else R.string.ui_off_ca7981))) }
+                    }) { Text(ui.getString(R.string.section_personal_chats, ui.getString(if (switches.includePersonalChats) R.string.section_on else R.string.section_off))) }
 
                     OutlinedButton(onClick = {
                         scope.launch {
                             graph.controller.setSwitches(switches.copy(includeSavedMessages = !switches.includeSavedMessages))
                             refreshSnapshot()
                         }
-                    }) { Text(ui.getString(R.string.section_saved_messages, ui.getString(if (switches.includeSavedMessages) R.string.section_on else R.string.ui_off_ca7981))) }
+                    }) { Text(ui.getString(R.string.section_saved_messages, ui.getString(if (switches.includeSavedMessages) R.string.section_on else R.string.section_off))) }
                 }
                 Button(onClick = { screen = SectionScreen.Home }) { Text(ui.getString(R.string.ui_back_76900f)) }
             }

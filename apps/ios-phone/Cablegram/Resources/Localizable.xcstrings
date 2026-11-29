@@ -5362,13 +5362,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "unos %1$d vídeo entre los últimos 100"
+                  "value": "aproximadamente %1$d vídeo entre los últimos 100"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "unos %1$d vídeos entre los últimos 100"
+                  "value": "aproximadamente %1$d vídeos entre los últimos 100"
                 }
               }
             }
