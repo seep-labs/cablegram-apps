@@ -443,7 +443,11 @@ class CablegramViewModel @JvmOverloads constructor(
         val apiToClose = standaloneApi
         standaloneApi = null
         viewModelScope.launch {
-            if (apiToClose != null) runCatching { apiToClose.close() }
+            // Log out too, so a session cancelled after Telegram accepted it doesn't stay in the person's devices.
+            if (apiToClose != null) {
+                runCatching { apiToClose.logOut() }
+                runCatching { apiToClose.close() }
+            }
             withContext(Dispatchers.IO) { app.cablegram.telegram.TelegramDatabaseKey(getApplication()).wipeStandalone() }
         }
         standaloneTgState = null
@@ -648,9 +652,15 @@ class CablegramViewModel @JvmOverloads constructor(
             withContext(Dispatchers.IO) { app.cablegram.telegram.TelegramDatabaseKey(getApplication()).wipeStandalone() }
         }
 
-        val deadline = System.currentTimeMillis() + 30_000L
+        var deadline = System.currentTimeMillis() + 30_000L
         while (System.currentTimeMillis() < deadline) {
             val state = runCatching { api.telegramStartState(start.id, session.pairingToken) }.getOrNull()
+            if (state == "choosing" && standaloneTgState?.choosingAccount != true) {
+                // Several accounts use this Telegram: give the person time to pick one in the bot.
+                standaloneTgState = standaloneTgState?.copy(choosingAccount = true)
+                deadline = System.currentTimeMillis() + 5 * 60_000L
+            }
+            if (state == "expired") break
             if (state == "ambiguous") {
                 standaloneTgState = standaloneTgState?.copy(
                     step = app.cablegram.ui.StandaloneStep.Error,

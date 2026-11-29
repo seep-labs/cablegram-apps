@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -60,6 +61,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -182,7 +184,25 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                                 onCancel = viewModel::cancelStandaloneSignIn,
                             )
                             StandaloneStep.BotCompleting -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text("Signing in to Cablegram...", color = Color.White)
+                                BackHandler(onBack = viewModel::cancelStandaloneSignIn)
+                                if (st.choosingAccount) {
+                                    val cancelFocus = remember { FocusRequester() }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                        Text("Choose the account in Telegram", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+                                        Text(
+                                            "This Telegram account is used by more than one Cablegram account. The Cablegram bot sent you a message: choose the account for this TV there.",
+                                            color = Muted,
+                                            fontSize = 17.sp,
+                                            lineHeight = 24.sp,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.widthIn(max = 640.dp),
+                                        )
+                                        Button(onClick = viewModel::cancelStandaloneSignIn, modifier = Modifier.focusRequester(cancelFocus)) { Text("Cancel") }
+                                    }
+                                    LaunchedEffect(Unit) { runCatching { cancelFocus.requestFocus() } }
+                                } else {
+                                    Text("Signing in to Cablegram...", color = Color.White)
+                                }
                             }
                             StandaloneStep.Error -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {

@@ -45,6 +45,8 @@ data class StandaloneSignInState(
     val privacyVersion: String? = null,
     /** TDLib is waiting for a phone number: only then can the number be sent. */
     val phoneReady: Boolean = false,
+    /** Several Cablegram accounts use this Telegram: the person picks one in the Cablegram bot. */
+    val choosingAccount: Boolean = false,
 )
 
 fun mapStandaloneTgError(e: TgException, triesLeft: Int): Pair<String, Boolean> {
