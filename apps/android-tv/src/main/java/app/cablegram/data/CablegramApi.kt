@@ -650,6 +650,7 @@ class CablegramApi(
             it.kind == "telegram" && it.availability != "unavailable" && !it.originIdentity.isNullOrBlank()
         }
         val telegram = telegramSource?.originIdentity?.let { telegramUrl(it) }
+        PairLog.i("Playback sources: ${item.sources.joinToString { it.kind + "/" + (it.availability ?: "-") }}; telegram on TV: ${if (telegramSource == null) "no source" else if (telegram == null) "none" else "yes"}")
         // A phone copy that was freed up after Save to Telegram (archived, unavailable) is not a source to try.
         val source = item.sources.firstOrNull {
             it.isPhoneSource() && it.archiveState != "archived" && it.availability != "unavailable"
