@@ -1,6 +1,6 @@
 import { pbkdf2Sync } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { checkCode, clearSession, fromBase64, loginLink, LOGIN_LINK, newTvKeys, openSealed, saveSession, savedSession, toBase64 } from "../src/telegram-link";
+import { checkCode, clearSession, fromBase64, loginLink, LOGIN_LINK, moveSession, newTvKeys, openSealed, saveSession, savedSession, takeAllSessions, takeSession, toBase64 } from "../src/telegram-link";
 
 // Made by the Android implementation's test (PasswordSealTest.kt "it opens a password sealed by the other implementation").
 const PKCS8 = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgd6hz1VCMmSJHHZWjlI2PhgxKnPtmy7mkEWmn/jvuOd6hRANCAAS4ZZFtaUkrEOQIcHXzjWiBlfLi6F0yLnoVDFZ6+bK4YiLdRxS5lW3AyTMjSYGSvPu0OdblfqypzKmshPisH+S/";
@@ -54,7 +54,10 @@ describe("login link", () => {
 describe("session storage", () => {
   const memory = () => {
     const m = new Map<string, string>();
-    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
+    return {
+      getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k),
+      get length() { return m.size; }, key: (i: number) => [...m.keys()][i] ?? null,
+    };
   };
   it("keeps one session per account, falls back to the developer one, and clears both", () => {
     const s = memory();
@@ -66,5 +69,44 @@ describe("session storage", () => {
     expect(savedSession("b", s)).toBe("dev");
     clearSession("a", s);
     expect(savedSession("a", s)).toBeNull();
+  });
+
+  it("removing one account's session leaves the others (#219)", () => {
+    const s = memory();
+    saveSession("a", "A", s);
+    saveSession("b", "B", s);
+    expect(takeSession("a", s)).toBe("A");
+    expect(savedSession("a", s)).toBeNull();
+    expect(savedSession("b", s)).toBe("B");
+    expect(takeSession("a", s)).toBeNull();
+  });
+
+  it("the developer session is never taken for an account", () => {
+    const s = memory();
+    s.setItem("cablegram.tv.tgSession", "dev");
+    expect(takeSession("a", s)).toBeNull();
+    expect(s.getItem("cablegram.tv.tgSession")).toBe("dev");
+  });
+
+  it("an account paired again keeps its session; with a new one of its own the old is returned to sign out", () => {
+    const s = memory();
+    saveSession("old", "A", s);
+    expect(moveSession("old", "new", s)).toBeNull();
+    expect(savedSession("new", s)).toBe("A");
+    expect(savedSession("old", s)).toBeNull();
+    saveSession("older", "B", s);
+    expect(moveSession("older", "new", s)).toBe("B");
+    expect(savedSession("new", s)).toBe("A");
+    expect(savedSession("older", s)).toBeNull();
+  });
+
+  it("unpairing takes every account's session and nothing else", () => {
+    const s = memory();
+    saveSession("a", "A", s);
+    saveSession("b", "B", s);
+    s.setItem("cablegram.tv.accounts", "{}");
+    expect(takeAllSessions(s).sort()).toEqual(["A", "B"]);
+    expect(savedSession("a", s)).toBeNull();
+    expect(s.getItem("cablegram.tv.accounts")).toBe("{}");
   });
 });
