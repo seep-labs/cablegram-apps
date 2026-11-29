@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telegram sign-in, Telegram section and profile lock on the TV. -->
+<resources>
+    <string name="tg_sign_in_title">"تسجيل الدخول باستخدام Telegram"</string>
+    <string name="tg_consent_versions">"بالمتابعة، أنت توافق على شروط استخدام Cablegram (%1$s) وسياسة الخصوصية (%2$s)، على cablegram.app/terms و cablegram.app/privacy."</string>
+    <string name="tg_consent">"بالمتابعة، أنت توافق على شروط استخدام Cablegram وسياسة الخصوصية، على cablegram.app/terms و cablegram.app/privacy."</string>
+    <string name="tg_pair_instead_hint">"هل تستخدم Cablegram على هاتفك بالفعل؟ اربط التلفاز بهاتفك بدلًا من ذلك."</string>
+    <string name="tg_age_confirm">"أؤكد أنني بلغت السن المطلوبة لاستخدام Cablegram"</string>
+    <string name="tg_age_missing">"أكّد عمرك أولًا."</string>
+    <string name="tg_pair_with_phone">"الإقران بهاتفك"</string>
+    <string name="tg_qr_instructions">"افتح Telegram على هاتفك ← الإعدادات ← الأجهزة ← ربط جهاز سطح المكتب، وامسح هذا الرمز."</string>
+    <string name="tg_use_phone_number">"استخدام رقم الهاتف بدلًا من ذلك"</string>
+    <string name="tg_qr_description">"رمز QR لتسجيل الدخول إلى Telegram"</string>
+    <string name="tg_qr_loading">"جارٍ تحميل رمز QR…"</string>
+    <string name="tg_enter_phone">"أدخل رقم الهاتف"</string>
+    <string name="tg_enter_code">"أدخل رمز Telegram"</string>
+    <string name="tg_password_title">"كلمة مرور التحقق بخطوتين في Telegram"</string>
+    <string name="tg_submit">"إرسال"</string>
+    <string name="tg_phone_invalid">"رقم الهاتف هذا غير صالح."</string>
+    <string name="tg_code_wrong">"رمز خاطئ أو منتهي الصلاحية."</string>
+    <string name="tg_password_too_many">"كلمات مرور خاطئة كثيرة جدًا. ابدأ من جديد."</string>
+    <string name="tg_sign_in_failed">"تعذّر تسجيل الدخول إلى Telegram. حاول مرة أخرى."</string>
+    <string name="tg_choose_account_title">"اختر الحساب في Telegram"</string>
+    <string name="tg_choose_account_body">"يستخدم أكثر من حساب Cablegram حساب Telegram هذا. أرسل لك بوت Cablegram رسالة: اختر فيها الحساب لهذا التلفاز."</string>
+    <string name="tg_signing_in">"جارٍ تسجيل الدخول إلى Cablegram…"</string>
+    <string name="tg_ambiguous">"يستخدم أكثر من حساب Cablegram حساب Telegram هذا. اربط التلفاز بهاتفك بدلًا من ذلك."</string>
+    <string name="tg_other_account">"تم تسجيل الدخول بحساب Telegram مختلف."</string>
+    <string name="tg_bot_timeout">"لم يؤكّد بوت Cablegram في الوقت المحدد. حاول مرة أخرى."</string>
+    <string name="tg_lock_allow_title">"اسمح في Telegram"</string>
+    <string name="tg_lock_ask_again">"اسأل في Telegram مجددًا"</string>
+    <string name="tg_lock_bot_blocked">"بوت Cablegram محظور في Telegram. اختر «اسأل في Telegram مجددًا» لإلغاء حظره والمحاولة مرة أخرى."</string>
+    <string name="tg_lock_check_telegram">"تحقّق من Telegram: طلب منك بوت Cablegram السماح لهذا التلفاز."</string>
+    <string name="tg_lock_check_telegram_or_phone">"تحقّق من Telegram: طلب منك بوت Cablegram السماح لهذا التلفاز. أو اضغط «السماح» في تطبيق Cablegram على هاتفك."</string>
+    <string name="section_prompt_title">"على هذا التلفاز"</string>
+    <string name="section_prompt_body">"سيبحث Cablegram في قنواتك ومجموعاتك على هذا التلفاز عن الفيديوهات الطويلة. لا يغادر هذا التلفاز أي شيء من الدردشات الأخرى."</string>
+    <string name="section_prompt_lock">"من الآن فصاعدًا، يحتاج فتح هذا الحساب على هذا التلفاز إلى موافقتك في Telegram."</string>
+    <string name="section_looking">"جارٍ البحث عن فيديوهات على هذا التلفاز…"</string>
+    <string name="section_personal_chats">"الدردشات الشخصية: %1$s"</string>
+    <string name="section_saved_messages">"الرسائل المحفوظة: %1$s"</string>
+    <string name="section_on">"تشغيل"</string>
+    <string name="section_untitled_chat">"دردشة بلا اسم"</string>
+    <string name="section_connect_on_phone">"اربط Telegram في تطبيق Cablegram على الهاتف لإضافة الفيديوهات إلى مكتبتك."</string>
+    <string name="section_added">"تمت إضافة «%1$s» إلى المكتبة."</string>
+    <string name="section_back_to_chats">"العودة إلى دردشاتي في Telegram"</string>
+    <string name="section_my_chats">"دردشاتي في Telegram"</string>
+    <string name="section_look_again">"البحث مجددًا"</string>
+    <string name="welcome_pick_on_phone">"اختر فيديو على هاتفك ليُعرض هنا."</string>
+    <string name="welcome_connect_telegram">"اربط Telegram في تطبيق الهاتف أو في إعدادات هذا التلفاز لتشاهد هنا حتى عندما يكون هاتفك مطفأً. يُنصح بذلك."</string>
+    <string name="welcome_subtitles">"اختر الترجمة بلغتك من الهاتف."</string>
+    <plurals name="tg_try_again_minutes">
+        <item quantity="zero">"حاول مرة أخرى بعد %1$d دقيقة."</item>
+        <item quantity="one">"حاول مرة أخرى بعد %1$d دقيقة."</item>
+        <item quantity="two">"حاول مرة أخرى بعد %1$d دقيقتين."</item>
+        <item quantity="few">"حاول مرة أخرى بعد %1$d دقائق."</item>
+        <item quantity="many">"حاول مرة أخرى بعد %1$d دقيقة."</item>
+        <item quantity="other">"حاول مرة أخرى بعد %1$d دقيقة."</item>
+    </plurals>
+    <plurals name="tg_password_wrong">
+        <item quantity="zero">"كلمة مرور خاطئة (تبقّت %1$d محاولة)."</item>
+        <item quantity="one">"كلمة مرور خاطئة (تبقّت %1$d محاولة)."</item>
+        <item quantity="two">"كلمة مرور خاطئة (تبقّت %1$d محاولتان)."</item>
+        <item quantity="few">"كلمة مرور خاطئة (تبقّت %1$d محاولات)."</item>
+        <item quantity="many">"كلمة مرور خاطئة (تبقّت %1$d محاولة)."</item>
+        <item quantity="other">"كلمة مرور خاطئة (تبقّت %1$d محاولة)."</item>
+    </plurals>
+    <string name="discovery_look" formatted="false">"البحث عن مقاطع فيديو"</string>
+    <string name="discovery_not_now" formatted="false">"ليس الآن"</string>
+    <string name="discovery_stop" formatted="false">"إيقاف"</string>
+    <string name="discovery_manage" formatted="false">"إدارة المحادثات"</string>
+    <string name="discovery_advanced" formatted="false">"الإعدادات المتقدمة"</string>
+    <string name="discovery_kind_saved" formatted="false">"الرسائل المحفوظة"</string>
+    <string name="discovery_show_empty" formatted="false">"عرض %1$d محادثة بلا مقاطع فيديو"</string>
+    <string name="discovery_checked" formatted="false">"تم فحص %1$d من %2$d محادثة"</string>
+    <plurals name="discovery_videos">
+        <item quantity="zero">"%1$d مقطع فيديو ضمن آخر 100"</item>
+        <item quantity="one">"مقطع فيديو واحد (%1$d) ضمن آخر 100"</item>
+        <item quantity="two">"مقطعا فيديو (%1$d) ضمن آخر 100"</item>
+        <item quantity="few">"%1$d مقاطع فيديو ضمن آخر 100"</item>
+        <item quantity="many">"%1$d مقطع فيديو ضمن آخر 100"</item>
+        <item quantity="other">"%1$d مقطع فيديو ضمن آخر 100"</item>
+    </plurals>
+    <plurals name="discovery_videos_about">
+        <item quantity="zero">"حوالي %1$d مقطع فيديو ضمن آخر 100"</item>
+        <item quantity="one">"حوالي مقطع فيديو واحد (%1$d) ضمن آخر 100"</item>
+        <item quantity="two">"حوالي مقطعي فيديو (%1$d) ضمن آخر 100"</item>
+        <item quantity="few">"حوالي %1$d مقاطع فيديو ضمن آخر 100"</item>
+        <item quantity="many">"حوالي %1$d مقطع فيديو ضمن آخر 100"</item>
+        <item quantity="other">"حوالي %1$d مقطع فيديو ضمن آخر 100"</item>
+    </plurals>
+    <string name="advanced_min_option" formatted="false">"%1$d د"</string>
+    <string name="advanced_min_any" formatted="false">"أي مدة"</string>
+    <string name="ui_next_1ff57a" formatted="false">"التالي"</string>
+    <string name="ui_delete_e2d0a5" formatted="false">"حذف"</string>
+    <string name="ui_add_to_library_2bf9ea" formatted="false">"إضافة إلى المكتبة"</string>
+    <string name="picker_in_library" formatted="false">"في المكتبة"</string>
+</resources>

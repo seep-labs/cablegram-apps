@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telegram sign-in, Telegram section and profile lock on the TV. -->
+<resources>
+    <string name="tg_sign_in_title">"Войти через Telegram"</string>
+    <string name="tg_consent_versions">"Продолжая, вы принимаете Условия использования (%1$s) и Политику конфиденциальности (%2$s) Cablegram на cablegram.app/terms и cablegram.app/privacy."</string>
+    <string name="tg_consent">"Продолжая, вы принимаете Условия использования и Политику конфиденциальности Cablegram на cablegram.app/terms и cablegram.app/privacy."</string>
+    <string name="tg_pair_instead_hint">"Уже пользуетесь Cablegram на телефоне? Тогда подключите телевизор через телефон."</string>
+    <string name="tg_age_confirm">"Подтверждаю, что мне достаточно лет для использования Cablegram"</string>
+    <string name="tg_age_missing">"Сначала подтвердите свой возраст."</string>
+    <string name="tg_pair_with_phone">"Подключить через телефон"</string>
+    <string name="tg_qr_instructions">"Откройте Telegram на телефоне → Настройки → Устройства → Подключить устройство и отсканируйте этот код."</string>
+    <string name="tg_use_phone_number">"Войти по номеру телефона"</string>
+    <string name="tg_qr_description">"QR-код для входа в Telegram"</string>
+    <string name="tg_qr_loading">"Загрузка QR-кода…"</string>
+    <string name="tg_enter_phone">"Введите номер телефона"</string>
+    <string name="tg_enter_code">"Введите код из Telegram"</string>
+    <string name="tg_password_title">"Пароль двухэтапной аутентификации Telegram"</string>
+    <string name="tg_submit">"Отправить"</string>
+    <string name="tg_phone_invalid">"Этот номер телефона недействителен."</string>
+    <string name="tg_code_wrong">"Неверный или просроченный код."</string>
+    <string name="tg_password_too_many">"Слишком много неверных паролей. Начните заново."</string>
+    <string name="tg_sign_in_failed">"Не удалось войти в Telegram. Попробуйте ещё раз."</string>
+    <string name="tg_choose_account_title">"Выберите аккаунт в Telegram"</string>
+    <string name="tg_choose_account_body">"Этот аккаунт Telegram используется несколькими аккаунтами Cablegram. Бот Cablegram прислал вам сообщение: выберите там аккаунт для этого телевизора."</string>
+    <string name="tg_signing_in">"Вход в Cablegram…"</string>
+    <string name="tg_ambiguous">"Этот аккаунт Telegram используется несколькими аккаунтами Cablegram. Подключите телевизор через телефон."</string>
+    <string name="tg_other_account">"Выполнен вход в другой аккаунт Telegram."</string>
+    <string name="tg_bot_timeout">"Бот Cablegram не подтвердил вовремя. Попробуйте ещё раз."</string>
+    <string name="tg_lock_allow_title">"Разрешите в Telegram"</string>
+    <string name="tg_lock_ask_again">"Спросить в Telegram снова"</string>
+    <string name="tg_lock_bot_blocked">"Бот Cablegram заблокирован в Telegram. Выберите «Спросить в Telegram снова», чтобы разблокировать его и повторить попытку."</string>
+    <string name="tg_lock_check_telegram">"Проверьте Telegram: бот Cablegram попросил вас разрешить этот телевизор."</string>
+    <string name="tg_lock_check_telegram_or_phone">"Проверьте Telegram: бот Cablegram попросил вас разрешить этот телевизор. Или нажмите «Разрешить» в приложении Cablegram на телефоне."</string>
+    <string name="section_prompt_title">"На этом телевизоре"</string>
+    <string name="section_prompt_body">"Cablegram поищет длинные видео в ваших каналах и группах на этом телевизоре. Ничего из других чатов не покидает этот телевизор."</string>
+    <string name="section_prompt_lock">"Теперь, чтобы открыть этот аккаунт на этом телевизоре, нужно ваше подтверждение в Telegram."</string>
+    <string name="section_looking">"Поиск видео на этом телевизоре…"</string>
+    <string name="section_personal_chats">"Личные чаты: %1$s"</string>
+    <string name="section_saved_messages">"Избранное: %1$s"</string>
+    <string name="section_on">"Включено"</string>
+    <string name="section_untitled_chat">"Чат без названия"</string>
+    <string name="section_connect_on_phone">"Подключите Telegram в приложении Cablegram на телефоне, чтобы добавлять видео в медиатеку."</string>
+    <string name="section_added">"«%1$s» добавлено в медиатеку."</string>
+    <string name="section_back_to_chats">"Назад к моим чатам Telegram"</string>
+    <string name="section_my_chats">"Мои чаты Telegram"</string>
+    <string name="section_look_again">"Искать снова"</string>
+    <string name="welcome_pick_on_phone">"Выберите видео на телефоне, и оно воспроизведётся здесь."</string>
+    <string name="welcome_connect_telegram">"Подключите Telegram в приложении на телефоне или в настройках этого телевизора, чтобы смотреть здесь, даже когда телефон выключен. Рекомендуется."</string>
+    <string name="welcome_subtitles">"Выбирайте субтитры на своём языке с телефона."</string>
+    <plurals name="tg_try_again_minutes">
+        <item quantity="one">"Попробуйте снова через %1$d минуту."</item>
+        <item quantity="few">"Попробуйте снова через %1$d минуты."</item>
+        <item quantity="many">"Попробуйте снова через %1$d минут."</item>
+        <item quantity="other">"Попробуйте снова через %1$d минуты."</item>
+    </plurals>
+    <plurals name="tg_password_wrong">
+        <item quantity="one">"Неверный пароль (осталась %1$d попытка)."</item>
+        <item quantity="few">"Неверный пароль (осталось %1$d попытки)."</item>
+        <item quantity="many">"Неверный пароль (осталось %1$d попыток)."</item>
+        <item quantity="other">"Неверный пароль (осталось %1$d попытки)."</item>
+    </plurals>
+    <string name="discovery_look" formatted="false">"Искать видео"</string>
+    <string name="discovery_not_now" formatted="false">"Не сейчас"</string>
+    <string name="discovery_stop" formatted="false">"Остановить"</string>
+    <string name="discovery_manage" formatted="false">"Управление чатами"</string>
+    <string name="discovery_advanced" formatted="false">"Дополнительные настройки"</string>
+    <string name="discovery_kind_saved" formatted="false">"Избранное"</string>
+    <string name="discovery_show_empty" formatted="false">"Показать чаты без видео: %1$d"</string>
+    <string name="discovery_checked" formatted="false">"Проверено чатов: %1$d из %2$d"</string>
+    <plurals name="discovery_videos">
+        <item quantity="one">"%1$d видео среди последних 100"</item>
+        <item quantity="few">"%1$d видео среди последних 100"</item>
+        <item quantity="many">"%1$d видео среди последних 100"</item>
+        <item quantity="other">"%1$d видео среди последних 100"</item>
+    </plurals>
+    <plurals name="discovery_videos_about">
+        <item quantity="one">"около %1$d видео среди последних 100"</item>
+        <item quantity="few">"около %1$d видео среди последних 100"</item>
+        <item quantity="many">"около %1$d видео среди последних 100"</item>
+        <item quantity="other">"около %1$d видео среди последних 100"</item>
+    </plurals>
+    <string name="advanced_min_option" formatted="false">"%1$d мин"</string>
+    <string name="advanced_min_any" formatted="false">"Любая длительность"</string>
+    <string name="ui_next_1ff57a" formatted="false">"Далее"</string>
+    <string name="ui_delete_e2d0a5" formatted="false">"Удалить"</string>
+    <string name="ui_add_to_library_2bf9ea" formatted="false">"Добавить в библиотеку"</string>
+    <string name="picker_in_library" formatted="false">"В медиатеке"</string>
+</resources>

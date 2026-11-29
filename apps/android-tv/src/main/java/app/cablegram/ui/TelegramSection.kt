@@ -1,5 +1,6 @@
 package app.cablegram.ui
 
+import app.cablegram.R
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -99,6 +100,7 @@ fun TelegramSectionScreen(
     var showZero by remember { mutableStateOf(false) }
     var activeChat by remember { mutableStateOf<StoredChoice?>(null) }
     var videos by remember { mutableStateOf<List<DiscoveryVideo>>(emptyList()) }
+    val ui = androidx.compose.ui.platform.LocalContext.current.resources
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var scanProgress by remember { mutableStateOf(0 to 0) }
     var scanResults by remember { mutableStateOf<List<TvScanRow>>(emptyList()) }
@@ -118,14 +120,14 @@ fun TelegramSectionScreen(
     ) {
         when (screen) {
             SectionScreen.Prompt -> {
-                Text("On this TV", style = MaterialTheme.typography.headlineMedium, color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text(ui.getString(R.string.section_prompt_title), style = MaterialTheme.typography.headlineMedium, color = Color.White, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "Cablegram will look in your channels and groups on this TV for long videos. Nothing from other chats leaves this TV.",
+                    ui.getString(R.string.section_prompt_body),
                     color = Color(0xFFD0D4DC),
                 )
                 if (isFirstTime) {
                     Text(
-                        "From now on, opening this account on this TV needs your OK in Telegram.",
+                        ui.getString(R.string.section_prompt_lock),
                         color = Color(0xFF9BA3B4),
                     )
                 }
@@ -148,21 +150,21 @@ fun TelegramSectionScreen(
                             refreshSnapshot()
                             screen = SectionScreen.Results
                         }
-                    }) { Text("Look for videos") }
+                    }) { Text(ui.getString(R.string.discovery_look)) }
                     OutlinedButton(onClick = {
                         if (snapshot.choice.isNotEmpty()) screen = SectionScreen.Home else onBackToMenu()
-                    }) { Text("Not now") }
+                    }) { Text(ui.getString(R.string.discovery_not_now)) }
                 }
             }
 
             SectionScreen.Scanning -> {
-                Text("Looking for videos on this TV...", style = MaterialTheme.typography.headlineMedium, color = Color.White)
-                Text("${scanProgress.first} / ${scanProgress.second} chats", color = Color(0xFFD0D4DC))
+                Text(ui.getString(R.string.section_looking), style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                Text(ui.getString(R.string.discovery_checked, scanProgress.first, scanProgress.second), color = Color(0xFFD0D4DC))
                 Button(onClick = {
                     graph.controller.endScan()
                     refreshSnapshot()
                     screen = SectionScreen.Results
-                }) { Text("Stop") }
+                }) { Text(ui.getString(R.string.discovery_stop)) }
             }
 
             SectionScreen.Results -> {
@@ -170,14 +172,15 @@ fun TelegramSectionScreen(
                 val withVideos = scanResults.filter { it.count.total > 0 }
                 val zeroVideos = scanResults.filter { it.count.total == 0 }
                 val visible = if (showZero) scanResults else withVideos
-                Text("Manage chats", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                Text(ui.getString(R.string.discovery_manage), style = MaterialTheme.typography.headlineMedium, color = Color.White)
                 LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(visible, key = { it.chat.id.raw }) { row ->
                         val checked = ticked.contains(row.chat.id.raw)
                         OutlinedButton(onClick = {
                             ticked = if (checked) ticked - row.chat.id.raw else ticked + row.chat.id.raw
                         }) {
-                            val label = if (row.count.approximate) "about ${row.count.total} videos" else "${row.count.videos} videos"
+                            val label = if (row.count.approximate) ui.getQuantityString(R.plurals.discovery_videos_about, row.count.total, row.count.total)
+                                else ui.getQuantityString(R.plurals.discovery_videos, row.count.videos, row.count.videos)
                             Text("${if (checked) "[x]" else "[ ]"} ${row.chat.title} — $label")
                         }
                     }
@@ -185,7 +188,7 @@ fun TelegramSectionScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     if (!showZero && zeroVideos.isNotEmpty()) {
                         OutlinedButton(onClick = { showZero = true }) {
-                            Text("Show ${zeroVideos.size} chats without videos")
+                            Text(ui.getString(R.string.discovery_show_empty, zeroVideos.size))
                         }
                     }
                     Button(onClick = {
@@ -194,15 +197,15 @@ fun TelegramSectionScreen(
                             refreshSnapshot()
                             screen = if (snapshot.choice.isNotEmpty()) SectionScreen.Home else SectionScreen.Prompt
                         }
-                    }) { Text("Done") }
+                    }) { Text(ui.getString(R.string.ui_done_11a676)) }
                 }
             }
 
             SectionScreen.Advanced -> {
-                Text("Advanced settings", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                Text(ui.getString(R.string.discovery_advanced), style = MaterialTheme.typography.headlineMedium, color = Color.White)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (sec in listOf(300, 600, 900, 1800, 0)) {
-                        val label = if (sec == 0) "Any" else "${sec / 60}m"
+                        val label = if (sec == 0) ui.getString(R.string.advanced_min_any) else ui.getString(R.string.advanced_min_option, sec / 60)
                         val selected = snapshot.minVideoSeconds == sec
                         if (selected) {
                             Button(onClick = { graph.controller.setMinVideoSeconds(sec); refreshSnapshot() }) { Text(label) }
@@ -218,21 +221,21 @@ fun TelegramSectionScreen(
                             graph.controller.setSwitches(switches.copy(includePersonalChats = !switches.includePersonalChats))
                             refreshSnapshot()
                         }
-                    }) { Text("Personal chats: ${if (switches.includePersonalChats) "On" else "Off"}") }
+                    }) { Text(ui.getString(R.string.section_personal_chats, ui.getString(if (switches.includePersonalChats) R.string.section_on else R.string.ui_off_ca7981))) }
 
                     OutlinedButton(onClick = {
                         scope.launch {
                             graph.controller.setSwitches(switches.copy(includeSavedMessages = !switches.includeSavedMessages))
                             refreshSnapshot()
                         }
-                    }) { Text("Saved Messages: ${if (switches.includeSavedMessages) "On" else "Off"}") }
+                    }) { Text(ui.getString(R.string.section_saved_messages, ui.getString(if (switches.includeSavedMessages) R.string.section_on else R.string.ui_off_ca7981))) }
                 }
-                Button(onClick = { screen = SectionScreen.Home }) { Text("Back") }
+                Button(onClick = { screen = SectionScreen.Home }) { Text(ui.getString(R.string.ui_back_76900f)) }
             }
 
             SectionScreen.Chat -> {
                 val chat = activeChat
-                Text(chat?.title ?: "Chat", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                Text(chat?.title ?: ui.getString(R.string.section_untitled_chat), style = MaterialTheme.typography.headlineMedium, color = Color.White)
                 if (statusMessage != null) {
                     Text(statusMessage!!, color = Color(0xFF9BE7FF))
                 }
@@ -241,20 +244,20 @@ fun TelegramSectionScreen(
                         val inLib = inLibraryUniqueIds.contains(v.uniqueId)
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Button(onClick = { onPlayVideo(v) }) {
-                                Text("${v.title}${if (inLib) " · In library" else ""}")
+                                Text(if (inLib) "${v.title} · ${ui.getString(R.string.picker_in_library)}" else v.title)
                             }
                             if (!v.protectedContent) {
                                 OutlinedButton(onClick = {
                                     if (!hasLibraryChannel) {
-                                        statusMessage = "Connect Telegram in the Cablegram phone app to add videos to your library."
+                                        statusMessage = ui.getString(R.string.section_connect_on_phone)
                                     } else {
                                         scope.launch {
                                             graph.discovery.forwardToLibrary(listOf(v))
                                             onAddedToLibrary()
-                                            statusMessage = "Added \"${v.title}\" to library."
+                                            statusMessage = ui.getString(R.string.section_added, v.title)
                                         }
                                     }
-                                }) { Text("Add to library") }
+                                }) { Text(ui.getString(R.string.ui_add_to_library_2bf9ea)) }
                             }
                         }
                     }
@@ -263,11 +266,11 @@ fun TelegramSectionScreen(
                     activeChat = null
                     statusMessage = null
                     screen = SectionScreen.Home
-                }) { Text("Back to My Telegram chats") }
+                }) { Text(ui.getString(R.string.section_back_to_chats)) }
             }
 
             SectionScreen.Home -> {
-                Text("My Telegram chats", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                Text(ui.getString(R.string.section_my_chats), style = MaterialTheme.typography.headlineMedium, color = Color.White)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(snapshot.choice, key = { it.chatId }) { chat ->
                         Button(onClick = {
@@ -280,13 +283,13 @@ fun TelegramSectionScreen(
                         }) { Text(chat.title) }
                     }
                     item {
-                        OutlinedButton(onClick = { screen = SectionScreen.Prompt }) { Text("Look again") }
+                        OutlinedButton(onClick = { screen = SectionScreen.Prompt }) { Text(ui.getString(R.string.section_look_again)) }
                     }
                     item {
-                        OutlinedButton(onClick = { screen = SectionScreen.Results }) { Text("Manage chats") }
+                        OutlinedButton(onClick = { screen = SectionScreen.Results }) { Text(ui.getString(R.string.discovery_manage)) }
                     }
                     item {
-                        OutlinedButton(onClick = { screen = SectionScreen.Advanced }) { Text("Advanced settings") }
+                        OutlinedButton(onClick = { screen = SectionScreen.Advanced }) { Text(ui.getString(R.string.discovery_advanced)) }
                     }
                 }
             }

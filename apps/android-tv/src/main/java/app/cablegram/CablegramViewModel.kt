@@ -475,7 +475,7 @@ class CablegramViewModel @JvmOverloads constructor(
                 throw e
             } catch (e: Exception) {
                 android.util.Log.w("CablegramTgSignIn", "Telegram sign-in start failed", e)
-                standaloneTgState = standaloneTgState?.copy(errorText = "Telegram sign-in failed. Please try again.")
+                standaloneTgState = standaloneTgState?.copy(errorText = uiText(R.string.tg_sign_in_failed))
             }
         }
     }
@@ -542,11 +542,11 @@ class CablegramViewModel @JvmOverloads constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: app.cablegram.telegram.TgException) {
-                val (msg, _) = app.cablegram.ui.mapStandaloneTgError(e, 3)
+                val (msg, _) = app.cablegram.ui.mapStandaloneTgError(e, 3, uiResources())
                 standaloneTgState = standaloneTgState?.copy(errorText = msg)
             } catch (e: Exception) {
                 android.util.Log.w("CablegramTgSignIn", "Telegram client failed", e)
-                standaloneTgState = standaloneTgState?.copy(errorText = "Telegram sign-in failed. Please try again.")
+                standaloneTgState = standaloneTgState?.copy(errorText = uiText(R.string.tg_sign_in_failed))
             }
         }
     }
@@ -610,7 +610,7 @@ class CablegramViewModel @JvmOverloads constructor(
                     tg.checkCode(st.code)
                 }
             } catch (e: app.cablegram.telegram.TgException) {
-                val (msg, _) = app.cablegram.ui.mapStandaloneTgError(e, st.passwordTriesLeft)
+                val (msg, _) = app.cablegram.ui.mapStandaloneTgError(e, st.passwordTriesLeft, uiResources())
                 standaloneTgState = standaloneTgState?.copy(errorText = msg)
             }
         }
@@ -623,7 +623,7 @@ class CablegramViewModel @JvmOverloads constructor(
             try {
                 tg.checkPassword(password)
             } catch (e: app.cablegram.telegram.TgException) {
-                val (msg, fatal) = app.cablegram.ui.mapStandaloneTgError(e, st.passwordTriesLeft)
+                val (msg, fatal) = app.cablegram.ui.mapStandaloneTgError(e, st.passwordTriesLeft, uiResources())
                 if (fatal) {
                     cancelStandaloneSignIn()
                 } else {
@@ -665,7 +665,7 @@ class CablegramViewModel @JvmOverloads constructor(
             if (state == "ambiguous") {
                 standaloneTgState = standaloneTgState?.copy(
                     step = app.cablegram.ui.StandaloneStep.Error,
-                    errorText = "This Telegram account is used by more than one Cablegram account. Pair the TV with your phone instead.",
+                    errorText = uiText(R.string.tg_ambiguous),
                 )
                 discardTelegram()
                 return
@@ -677,7 +677,7 @@ class CablegramViewModel @JvmOverloads constructor(
                     runCatching { api.revokeSelf(poll.token) }
                     standaloneTgState = standaloneTgState?.copy(
                         step = app.cablegram.ui.StandaloneStep.Error,
-                        errorText = "Signed in to a different Telegram account",
+                        errorText = uiText(R.string.tg_other_account),
                     )
                     discardTelegram()
                     return
@@ -708,7 +708,7 @@ class CablegramViewModel @JvmOverloads constructor(
         }
         standaloneTgState = standaloneTgState?.copy(
             step = app.cablegram.ui.StandaloneStep.Error,
-            errorText = "Telegram bot did not confirm in time.",
+            errorText = uiText(R.string.tg_bot_timeout),
         )
         discardTelegram()
     }

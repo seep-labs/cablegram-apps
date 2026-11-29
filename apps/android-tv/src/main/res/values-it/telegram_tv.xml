@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telegram sign-in, Telegram section and profile lock on the TV. -->
+<resources>
+    <string name="tg_sign_in_title">"Accedi con Telegram"</string>
+    <string name="tg_consent_versions">"Continuando accetti i Termini di utilizzo (%1$s) e l’Informativa sulla privacy (%2$s) di Cablegram, su cablegram.app/terms e cablegram.app/privacy."</string>
+    <string name="tg_consent">"Continuando accetti i Termini di utilizzo e l’Informativa sulla privacy di Cablegram, su cablegram.app/terms e cablegram.app/privacy."</string>
+    <string name="tg_pair_instead_hint">"Usi già Cablegram sul telefono? Associa invece la TV al telefono."</string>
+    <string name="tg_age_confirm">"Confermo di avere l’età per usare Cablegram"</string>
+    <string name="tg_age_missing">"Prima conferma la tua età."</string>
+    <string name="tg_pair_with_phone">"Associa con il telefono"</string>
+    <string name="tg_qr_instructions">"Apri Telegram sul telefono → Impostazioni → Dispositivi → Collega dispositivo desktop e scansiona questo codice."</string>
+    <string name="tg_use_phone_number">"Usa invece il numero di telefono"</string>
+    <string name="tg_qr_description">"Codice QR per l’accesso a Telegram"</string>
+    <string name="tg_qr_loading">"Caricamento del codice QR…"</string>
+    <string name="tg_enter_phone">"Inserisci il numero di telefono"</string>
+    <string name="tg_enter_code">"Inserisci il codice di Telegram"</string>
+    <string name="tg_password_title">"Password della verifica in due passaggi di Telegram"</string>
+    <string name="tg_submit">"Invia"</string>
+    <string name="tg_phone_invalid">"Questo numero di telefono non è valido."</string>
+    <string name="tg_code_wrong">"Codice errato o scaduto."</string>
+    <string name="tg_password_too_many">"Troppe password errate. Ricomincia da capo."</string>
+    <string name="tg_sign_in_failed">"Accesso a Telegram non riuscito. Riprova."</string>
+    <string name="tg_choose_account_title">"Scegli l’account in Telegram"</string>
+    <string name="tg_choose_account_body">"Questo account Telegram è usato da più account Cablegram. Il bot di Cablegram ti ha inviato un messaggio: scegli lì l’account per questa TV."</string>
+    <string name="tg_signing_in">"Accesso a Cablegram in corso…"</string>
+    <string name="tg_ambiguous">"Questo account Telegram è usato da più account Cablegram. Associa invece la TV al telefono."</string>
+    <string name="tg_other_account">"È stato effettuato l’accesso con un altro account Telegram."</string>
+    <string name="tg_bot_timeout">"Il bot di Cablegram non ha confermato in tempo. Riprova."</string>
+    <string name="tg_lock_allow_title">"Consenti in Telegram"</string>
+    <string name="tg_lock_ask_again">"Chiedi di nuovo su Telegram"</string>
+    <string name="tg_lock_bot_blocked">"Il bot di Cablegram è bloccato in Telegram. Scegli «Chiedi di nuovo su Telegram» per sbloccarlo e riprovare."</string>
+    <string name="tg_lock_check_telegram">"Controlla Telegram: il bot di Cablegram ti ha chiesto di consentire questa TV."</string>
+    <string name="tg_lock_check_telegram_or_phone">"Controlla Telegram: il bot di Cablegram ti ha chiesto di consentire questa TV. Oppure tocca «Consenti» nell’app Cablegram sul telefono."</string>
+    <string name="section_prompt_title">"Su questa TV"</string>
+    <string name="section_prompt_body">"Cablegram cercherà video lunghi nei tuoi canali e gruppi su questa TV. Niente delle altre chat lascia questa TV."</string>
+    <string name="section_prompt_lock">"D’ora in poi, aprire questo account su questa TV richiede il tuo OK in Telegram."</string>
+    <string name="section_looking">"Ricerca di video su questa TV…"</string>
+    <string name="section_personal_chats">"Chat personali: %1$s"</string>
+    <string name="section_saved_messages">"Messaggi salvati: %1$s"</string>
+    <string name="section_on">"Attivo"</string>
+    <string name="section_untitled_chat">"Chat senza nome"</string>
+    <string name="section_connect_on_phone">"Collega Telegram nell’app Cablegram sul telefono per aggiungere video alla tua libreria."</string>
+    <string name="section_added">"«%1$s» aggiunto alla libreria."</string>
+    <string name="section_back_to_chats">"Torna a Le mie chat di Telegram"</string>
+    <string name="section_my_chats">"Le mie chat di Telegram"</string>
+    <string name="section_look_again">"Cerca di nuovo"</string>
+    <string name="welcome_pick_on_phone">"Scegli un video sul telefono e viene riprodotto qui."</string>
+    <string name="welcome_connect_telegram">"Collega Telegram nell’app del telefono o nelle Impostazioni di questa TV per guardare qui anche a telefono spento. Consigliato."</string>
+    <string name="welcome_subtitles">"Scegli i sottotitoli nella tua lingua dal telefono."</string>
+    <plurals name="tg_try_again_minutes">
+        <item quantity="one">"Riprova tra %1$d minuto."</item>
+        <item quantity="other">"Riprova tra %1$d minuti."</item>
+    </plurals>
+    <plurals name="tg_password_wrong">
+        <item quantity="one">"Password errata (resta %1$d tentativo)."</item>
+        <item quantity="other">"Password errata (restano %1$d tentativi)."</item>
+    </plurals>
+    <string name="discovery_look" formatted="false">"Cerca video"</string>
+    <string name="discovery_not_now" formatted="false">"Non ora"</string>
+    <string name="discovery_stop" formatted="false">"Interrompi"</string>
+    <string name="discovery_manage" formatted="false">"Gestisci chat"</string>
+    <string name="discovery_advanced" formatted="false">"Impostazioni avanzate"</string>
+    <string name="discovery_kind_saved" formatted="false">"Messaggi salvati"</string>
+    <string name="discovery_show_empty" formatted="false">"Mostra %1$d chat senza video"</string>
+    <string name="discovery_checked" formatted="false">"Controllate %1$d chat su %2$d"</string>
+    <plurals name="discovery_videos">
+        <item quantity="one">"%1$d video tra gli ultimi 100"</item>
+        <item quantity="other">"%1$d video tra gli ultimi 100"</item>
+    </plurals>
+    <plurals name="discovery_videos_about">
+        <item quantity="one">"circa %1$d video tra gli ultimi 100"</item>
+        <item quantity="other">"circa %1$d video tra gli ultimi 100"</item>
+    </plurals>
+    <string name="advanced_min_option" formatted="false">"%1$d min"</string>
+    <string name="advanced_min_any" formatted="false">"Qualsiasi durata"</string>
+    <string name="ui_next_1ff57a" formatted="false">"Avanti"</string>
+    <string name="ui_delete_e2d0a5" formatted="false">"Elimina"</string>
+    <string name="ui_add_to_library_2bf9ea" formatted="false">"Aggiungi alla libreria"</string>
+    <string name="picker_in_library" formatted="false">"Nella libreria"</string>
+</resources>
