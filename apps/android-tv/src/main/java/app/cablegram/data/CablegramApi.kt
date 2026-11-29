@@ -372,11 +372,13 @@ class CablegramApi(
      * An iPhone-only household has no Cablegram phone app to link Telegram, so a TV that signed in by its own
      * QR code links it. The server accepts this only while the household has no link (403 otherwise).
      */
-    suspend fun putTelegramLink(token: String, telegramUserId: Long, displayName: String, libraryChatId: Long): TelegramLinkDto {
+    /** [replace]: the newest connection wins, so a Home TV's Telegram account replaces the household's other one. */
+    suspend fun putTelegramLink(token: String, telegramUserId: Long, displayName: String, libraryChatId: Long, replace: Boolean = false): TelegramLinkDto {
         val body = json.encodeToString(buildJsonObject {
             put("telegram_user_id", telegramUserId)
             put("display_name", displayName)
             put("library_chat_id", libraryChatId)
+            if (replace) put("replace", true)
         })
         return execute(authenticatedRequest("api/telegram/link", token).put(body.toRequestBody(jsonMediaType)).build())
     }

@@ -622,8 +622,11 @@ class TvTelegram(
             is TelegramState.Ready -> {
                 checkingPassword = false
                 val expected = expectedUserId
-                if (expected != null && state.user.id != expected) {
-                    // Scanned with a different account than the household's (US2 acceptance 3).
+                // Signed in to another Telegram account than the household's. The newest connection wins: a Home TV
+                // makes it the household's account. A temporary TV never changes the account and signs out (US2).
+                if (expected != null && state.user.id != expected &&
+                    !(!prefs.getBoolean(PREF_TEMPORARY, false) && replaceHouseholdTelegram(current, state.user))
+                ) {
                     signOutAndWipe()
                     val wanted = expectedName?.takeIf { it.isNotBlank() }
                     _status.value = TvTelegramStatus.Problem(
@@ -724,6 +727,26 @@ class TvTelegram(
         }
         standalone = false
         expectedUserId = user.id
+        libraryChatId = chatId
+        return true
+    }
+
+    /**
+     * The newest connection wins: this Home TV was just signed in to another Telegram account than the household's, so
+     * that account replaces it (its own library channel, found or created). The server tells the household's other TVs
+     * to log out of the old account, and its phone signs that one out with a notice. False when the server refused.
+     */
+    private suspend fun replaceHouseholdTelegram(current: TelegramSession, user: app.cablegram.telegram.TgUser): Boolean {
+        val currentToken = token ?: return false
+        val chatId = runCatching { current.openLibrary(knownChatId = null, allowCreate = true)?.chatId }.getOrNull() ?: return false
+        val replaced = runCatching { api.putTelegramLink(currentToken, user.id, user.displayName, chatId, replace = true) }
+        if (replaced.isFailure) {
+            PairLog.i("Telegram replace refused: ${(replaced.exceptionOrNull() as? ApiException)?.error ?: "not_ready"}")
+            return false
+        }
+        PairLog.i("Telegram on TV: replaced the household's Telegram account with this one")
+        expectedUserId = user.id
+        expectedName = user.displayName
         libraryChatId = chatId
         return true
     }
