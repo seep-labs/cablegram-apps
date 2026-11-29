@@ -1816,7 +1816,12 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                     logoPath = PhoneTelegram.logoPath(getApplication()),
                 ) ?: error("Could not open the Cablegram library channel")
                 telegramChannelCreated = library.created
-                val result = catalog().putTelegramLink(token, user.id, user.displayName, library.chatId, pairing.phoneDeviceId)
+                var result = catalog().putTelegramLink(token, user.id, user.displayName, library.chatId, pairing.phoneDeviceId)
+                // The household uses another Telegram account: the newest connection wins, so this one replaces it.
+                val replacedName = result.conflictName
+                if (replacedName != null) {
+                    result = catalog().putTelegramLink(token, user.id, user.displayName, library.chatId, pairing.phoneDeviceId, replace = true)
+                }
                 if (result.conflictName != null) {
                     telegramMessage = uiText(R.string.ui_this_household_already_uses_the_telegram_account_of_7d8c2e, result.conflictName) +
                         uiText(R.string.ui_disconnect_it_first_or_sign_in_with_that_account_693723)
@@ -1828,7 +1833,10 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                     PhoneTelegram.setLinked(getApplication(), true)
                     prepareCommunityChannels(session, user.id)
                     organizeTelegramFolder()
-                    status = uiText(R.string.ui_telegram_connected_videos_you_share_into_cablegram_lib_8c4c5d)
+                    status = if (replacedName != null) {
+                        refresh()
+                        uiText(R.string.telegram_replaced_account, user.displayName, replacedName)
+                    } else uiText(R.string.ui_telegram_connected_videos_you_share_into_cablegram_lib_8c4c5d)
                 }
             }
         } catch (e: TimeoutCancellationException) {

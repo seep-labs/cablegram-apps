@@ -300,11 +300,17 @@ final class TelegramController {
         defer { finishing = false }
         do {
             let client = catalog(), knownChat = link?.chatId, phoneId = pairing.phoneDeviceId
-            let (library, result) = try await withTimeout(seconds: 60) { () -> (TgLibrary, TelegramLinkResult) in
+            let (library, firstResult) = try await withTimeout(seconds: 60) { () -> (TgLibrary, TelegramLinkResult) in
                 guard let library = try await session.openLibrary(knownChatId: knownChat, allowCreate: true, logoPath: PhoneTelegram.logoPath()) else {
                     throw TgError(code: 0, name: "Could not open the Cablegram library channel")
                 }
                 return (library, try await client.putTelegramLink(token: token, telegramUserId: user.id, displayName: user.displayName, libraryChatId: library.chatId, phoneDeviceId: phoneId))
+            }
+            var result = firstResult
+            // The household uses another Telegram account: the newest connection wins, so this one replaces it.
+            let replacedName = result.conflictName
+            if replacedName != nil {
+                result = try await client.putTelegramLink(token: token, telegramUserId: user.id, displayName: user.displayName, libraryChatId: library.chatId, phoneDeviceId: phoneId, replace: true)
             }
             channelCreated = library.created
             if let conflict = result.conflictName {
@@ -317,7 +323,12 @@ final class TelegramController {
                 PhoneTelegram.setLinked(true)
                 prepareCommunityChannels(session, userId: user.id)
                 organizeFolder()
-                setStatus(L("ui_telegram_connected_videos_you_share_into_cablegram_lib_8c4c5d"))
+                if let replacedName {
+                    refresh()
+                    setStatus(text("telegram_replaced_account", user.displayName, replacedName))
+                } else {
+                    setStatus(L("ui_telegram_connected_videos_you_share_into_cablegram_lib_8c4c5d"))
+                }
                 onLinked?()
             }
         } catch is TimeoutError {

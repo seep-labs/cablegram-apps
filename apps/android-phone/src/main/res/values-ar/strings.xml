@@ -1125,4 +1125,5 @@
     <string name="feedback_prompt_later" formatted="false">"ليس الآن"</string>
     <string name="telegram_other_account_signed_out">"كان هذا الهاتف مسجّلًا الدخول إلى Telegram باسم %1$s، لكن حساب Cablegram هذا يستخدم %2$s. سجّل Cablegram خروج %1$s على هذا الهاتف. اربط %2$s هنا لإضافة الفيديوهات والموافقة على أجهزة التلفاز."</string>
     <string name="telegram_unused_account_signed_out">"كان هذا الهاتف مسجّلًا الدخول إلى Telegram باسم %1$s، وهو حساب لا يستخدمه حساب Cablegram هذا. سجّل Cablegram خروجه على هذا الهاتف."</string>
+    <string name="telegram_replaced_account">"أصبح Telegram %1$s يحل محل %2$s لحساب Cablegram هذا. لم تعد الفيديوهات من قناة مكتبة %2$s متاحة، وستسجّل أجهزة التلفاز المسجّلة باسم %2$s الخروج."</string>
 </resources>
