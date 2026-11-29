@@ -31,6 +31,7 @@ import app.cablegram.data.demoLibraryVideos
 import app.cablegram.data.demoPlaybackUrl
 import app.cablegram.data.extractUserIdFromToken
 import app.cablegram.data.getRandomLoadingVideoUrl
+import app.cablegram.data.getRandomOpeningVideoUrl
 import app.cablegram.data.findRemoteTitle
 import app.cablegram.data.hasCompletedIngest
 import app.cablegram.data.isDemoVideoId
@@ -117,6 +118,7 @@ internal fun ScreenState.acceptsCommandPolling(): Boolean =
 class CablegramViewModel @JvmOverloads constructor(
     application: Application,
     private val signatureUrl: () -> String = ::getRandomLoadingVideoUrl,
+    private val openingUrl: () -> String = ::getRandomOpeningVideoUrl,
 ) : AndroidViewModel(application) {
     private val supportedLanguages: Set<String> by lazy {
         getApplication<Application>().resources.getStringArray(R.array.ui_languages).toSet()
@@ -251,7 +253,7 @@ class CablegramViewModel @JvmOverloads constructor(
                 screen = player.copy(playback = player.playback.copy(resumePositionSeconds = position.second))
             }
         }
-        openingSignature = OpeningSignature(java.util.UUID.randomUUID().toString(), signatureUrl())
+        openingSignature = OpeningSignature(java.util.UUID.randomUUID().toString(), openingUrl())
     }
 
     fun finishOpeningSignature(id: String) {

@@ -327,7 +327,14 @@ const val SIGNATURE_CLIP_BASE = "https://media.cablegram.app"
 /** The same bucket's r2.dev address: a fallback only, it is rate-limited. */
 const val LEGACY_CLIP_BASE = "https://pub-e1061ea99e4c4c17bf26411787d5a160.r2.dev"
 
+/** The waiting clip: the Cablegram TV holding a "Your ad here" banner. It has no sound track, so it never holds the
+ * TV's audio while a film starts. The older brand clips are still in the bucket. */
 val DEFAULT_LOADING_VIDEOS = listOf(
+    "$SIGNATURE_CLIP_BASE/gemini_generated_video_70f03baf-nosound.mp4",
+)
+
+/** The clips the opening plays on a cold launch, with their sound: the brand clips, not the ad placeholder above. */
+val OPENING_VIDEOS = listOf(
     "$SIGNATURE_CLIP_BASE/71d5c9fa12bcb2c00065650ec0a9c036_1788595470(1).mp4",
     "$SIGNATURE_CLIP_BASE/8ce3920ad5938019cd4da4a35b10e4d3_1788596836%20copy.mp4",
     "$SIGNATURE_CLIP_BASE/Italy.mp4",
@@ -344,6 +351,8 @@ val DEFAULT_LOADING_VIDEOS = listOf(
     "$SIGNATURE_CLIP_BASE/mexico.mp4",
     "$SIGNATURE_CLIP_BASE/russia.mp4",
 )
+
+fun getRandomOpeningVideoUrl(): String = if (SignatureClips.enabled) SignatureClips.pick(OPENING_VIDEOS) else ""
 
 fun getRandomLoadingVideoUrl(): String = if (SignatureClips.enabled) SignatureClips.pick(DEFAULT_LOADING_VIDEOS) else ""
 

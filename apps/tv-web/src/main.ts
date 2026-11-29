@@ -2,7 +2,7 @@ import "./abort-polyfill"; // first, before anything creates an AbortController
 import "./style.css";
 import { keepFitted } from "./fit-window";
 import { ApiError, createApi, preflight, relayMessage } from "./api";
-import { API_BASE, WEB_APP_BASE } from "./config";
+import { API_BASE, LOADING_CLIP_URL, WEB_APP_BASE } from "./config";
 import {
   ASPECTS, AUTO_HIDE_MS, formatSpeed, formatTime, hideControls, initialHud, menuOpen, menuOptions, reduceHud, SCRUB_COMMIT_MS,
   SEEK_FLASH_MS, SEEK_STEP_MS, SPEEDS, timelineActive,
@@ -1776,6 +1776,33 @@ function diagnosticsScreen(back: () => void = () => libraryScreen()) {
 
 // ---- Playback ----------------------------------------------------------------------------------------------------
 
+/**
+ * The silent waiting clip, looping. Leaving the screen releases it fully (no src, reloaded empty), not just pauses it:
+ * many TVs have one hardware video decoder, and the film's player needs it.
+ */
+function loadingClip(): { el: HTMLVideoElement; release: () => void } | null {
+  if (!LOADING_CLIP_URL) return null;
+  const el = document.createElement("video");
+  el.className = "start-clip";
+  el.muted = true;
+  el.setAttribute("muted", "");
+  el.loop = true;
+  el.autoplay = true;
+  el.setAttribute("playsinline", "");
+  // Decoration only: a clip that can't load disappears and the card still shows.
+  el.onerror = () => { el.style.display = "none"; };
+  el.src = LOADING_CLIP_URL;
+  return {
+    el,
+    release: () => {
+      el.onerror = null;
+      el.pause();
+      el.removeAttribute("src");
+      el.load();
+    },
+  };
+}
+
 async function startPlayback(v: Title) {
   const entry = current;
   if (!entry) return;
@@ -1787,10 +1814,13 @@ async function startPlayback(v: Title) {
     controller.abort();
     back();
   };
+  const clip = loadingClip();
   show([h("div", "player-start", undefined, [h("div", "start-card", undefined, [
+    ...(clip ? [clip.el] : []),
     h("div", "start-title", "Starting playback…"),
     h("div", "start-sub", displayTitle(v)),
   ])])], cancel);
+  if (clip) screenCleanup.push(clip.release);
   let playback: Playback;
   try {
     playback = await api.resolvePlayback(v, entry.account.lanCapability, {
@@ -1856,6 +1886,7 @@ async function startPlayback(v: Title) {
   // A missing subtitle never stops playback.
   const smart = await api.subtitles(v.id).catch(() => [] as SmartSubtitle[]);
   if (cancelled) return;
+  clip?.release(); // before the film's <video> exists, so it gets the decoder
   playerScreen(v, entry.profile, playback.url ?? "", undefined, 0, smart, playback.engine ? "engine" : "plain", playback.telegram);
 }
 
