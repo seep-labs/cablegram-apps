@@ -361,7 +361,7 @@ async function telegramQrSignInScreen(
   };
 
   const qrHost = h("div", "qr-white");
-  const statusEl = h("div", "qr-caption", "Open Telegram on your phone -> Settings -> Devices -> Link Desktop Device and scan this.");
+  const statusEl = h("div", "qr-caption", "Open Telegram on your phone → Settings → Devices → Link Desktop Device and scan this.");
   show([h("div", "pairing", undefined, [
     h("div", "pairing-text", undefined, [
       brandMark(),

@@ -1,6 +1,7 @@
 package app.cablegram.ui
 
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,6 +13,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
@@ -37,6 +40,11 @@ data class StandaloneSignInState(
     val code: String = "",
     val passwordTriesLeft: Int = 3,
     val errorText: String? = null,
+    /** Terms and privacy versions from the server, shown on the consent screen and accepted with it. */
+    val termsVersion: String? = null,
+    val privacyVersion: String? = null,
+    /** TDLib is waiting for a phone number: only then can the number be sent. */
+    val phoneReady: Boolean = false,
 )
 
 fun mapStandaloneTgError(e: TgException, triesLeft: Int): Pair<String, Boolean> {
@@ -53,18 +61,23 @@ fun mapStandaloneTgError(e: TgException, triesLeft: Int): Pair<String, Boolean> 
             if (triesLeft <= 1) "Too many wrong passwords. Please start again." to true
             else "Wrong password (${triesLeft - 1} tries left)." to false
         }
-        else -> "Telegram sign-in failed (${e.name})." to false
+        else -> "Telegram sign-in failed. Please try again." to false
     }
 }
 
 @Composable
 fun TelegramSignInConsentScreen(
-    termsVersion: String,
-    privacyVersion: String,
+    termsVersion: String?,
+    privacyVersion: String?,
     onContinue: () -> Unit,
     onPairWithPhone: () -> Unit,
 ) {
     var ageConfirmed by remember { mutableStateOf(false) }
+    var ageMissing by remember { mutableStateOf(false) }
+    val ageFocus = remember { FocusRequester() }
+    val continueFocus = remember { FocusRequester() }
+    BackHandler(onBack = onPairWithPhone)
+    LaunchedEffect(Unit) { runCatching { ageFocus.requestFocus() } }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -80,7 +93,11 @@ fun TelegramSignInConsentScreen(
             fontWeight = FontWeight.SemiBold,
         )
         Text(
-            "By continuing you accept Cablegram's Terms ($termsVersion) and Privacy Policy ($privacyVersion).",
+            if (termsVersion != null && privacyVersion != null) {
+                "By continuing you accept Cablegram's Terms of Use ($termsVersion) and Privacy Policy ($privacyVersion), at cablegram.app/terms and cablegram.app/privacy."
+            } else {
+                "By continuing you accept Cablegram's Terms of Use and Privacy Policy, at cablegram.app/terms and cablegram.app/privacy."
+            },
             style = MaterialTheme.typography.bodyLarge,
             color = Color(0xFFD0D4DC),
         )
@@ -89,11 +106,24 @@ fun TelegramSignInConsentScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = Color(0xFF9BA3B4),
         )
-        OutlinedButton(onClick = { ageConfirmed = !ageConfirmed }) {
+        OutlinedButton(
+            onClick = {
+                ageConfirmed = !ageConfirmed
+                ageMissing = false
+                if (ageConfirmed) runCatching { continueFocus.requestFocus() }
+            },
+            modifier = Modifier.focusRequester(ageFocus),
+        ) {
             Text("${if (ageConfirmed) "[x]" else "[ ]"} I confirm I am old enough to use Cablegram")
         }
+        if (ageMissing) {
+            Text("Confirm your age first.", color = Color(0xFFFF6B6B), style = MaterialTheme.typography.bodyMedium)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Button(onClick = { if (ageConfirmed) onContinue() }) {
+            Button(
+                onClick = { if (ageConfirmed) onContinue() else ageMissing = true },
+                modifier = Modifier.focusRequester(continueFocus),
+            ) {
                 Text("Continue")
             }
             OutlinedButton(onClick = onPairWithPhone) {
@@ -110,6 +140,9 @@ fun TelegramQrSignInScreen(
     onUsePhoneNumber: () -> Unit,
     onCancel: () -> Unit,
 ) {
+    val firstFocus = remember { FocusRequester() }
+    BackHandler(onBack = onCancel)
+    LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
     Row(
         modifier = Modifier
             .fillMaxSize()
@@ -126,7 +159,7 @@ fun TelegramQrSignInScreen(
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                "Open Telegram on your phone -> Settings -> Devices -> Link Desktop Device and scan this.",
+                "Open Telegram on your phone → Settings → Devices → Link Desktop Device and scan this.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = Color(0xFFD0D4DC),
             )
@@ -134,7 +167,7 @@ fun TelegramQrSignInScreen(
                 Text(errorText, color = Color(0xFFFF6B6B), style = MaterialTheme.typography.bodyMedium)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Button(onClick = onUsePhoneNumber) { Text("Use phone number instead") }
+                Button(onClick = onUsePhoneNumber, modifier = Modifier.focusRequester(firstFocus)) { Text("Use phone number instead") }
                 OutlinedButton(onClick = onCancel) { Text("Cancel") }
             }
         }
@@ -163,9 +196,13 @@ fun TelegramPhoneSignInScreen(
     onDelete: () -> Unit,
     onSubmitPhoneOrCode: () -> Unit,
     onSubmitPassword: (String) -> Unit,
+    onBack: () -> Unit,
     onCancel: () -> Unit,
 ) {
     var password by remember { mutableStateOf("") }
+    val firstFocus = remember { FocusRequester() }
+    BackHandler(onBack = onBack)
+    LaunchedEffect(step) { runCatching { firstFocus.requestFocus() } }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -194,6 +231,7 @@ fun TelegramPhoneSignInScreen(
                 textStyle = TextStyle(color = Color.White, fontSize = 18.sp),
                 cursorBrush = SolidColor(Color.White),
                 modifier = Modifier
+                    .focusRequester(firstFocus)
                     .width(360.dp)
                     .border(1.dp, Color(0xFF3E4554), RoundedCornerShape(8.dp))
                     .padding(14.dp),
@@ -206,7 +244,10 @@ fun TelegramPhoneSignInScreen(
             Text(value, style = MaterialTheme.typography.headlineSmall, color = Color.White)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (d in "1234567890") {
-                    OutlinedButton(onClick = { onDigit(d) }) { Text(d.toString()) }
+                    OutlinedButton(
+                        onClick = { onDigit(d) },
+                        modifier = if (d == '1') Modifier.focusRequester(firstFocus) else Modifier,
+                    ) { Text(d.toString()) }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {

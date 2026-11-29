@@ -21,6 +21,13 @@ class StandaloneTelegramSignInTest {
     }
 
     @Test
+    fun `unknown Telegram errors do not show TDLib wording`() {
+        val (msg, fatal) = mapStandaloneTgError(TgException(400, "Call to setAuthenticationPhoneNumber unexpected"), 3)
+        assertEquals("Telegram sign-in failed. Please try again.", msg)
+        assertEquals(false, fatal)
+    }
+
+    @Test
     fun `password error counts down 3 tries and becomes fatal on 3rd failure`() {
         val (m1, f1) = mapStandaloneTgError(TgException(400, "PASSWORD_HASH_INVALID"), 3)
         assertEquals("Wrong password (2 tries left).", m1)

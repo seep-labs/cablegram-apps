@@ -157,8 +157,8 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                     if (st != null) {
                         when (st.step) {
                             StandaloneStep.Consent -> TelegramSignInConsentScreen(
-                                termsVersion = "current",
-                                privacyVersion = "current",
+                                termsVersion = st.termsVersion,
+                                privacyVersion = st.privacyVersion,
                                 onContinue = viewModel::confirmStandaloneConsent,
                                 onPairWithPhone = viewModel::cancelStandaloneSignIn,
                             )
@@ -176,6 +176,7 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                                 onDelete = viewModel::deleteStandaloneDigit,
                                 onSubmitPhoneOrCode = viewModel::submitStandalonePhoneOrCode,
                                 onSubmitPassword = viewModel::submitStandalonePassword,
+                                onBack = viewModel::backFromStandalonePhone,
                                 onCancel = viewModel::cancelStandaloneSignIn,
                             )
                             StandaloneStep.BotCompleting -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -184,6 +185,7 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                             StandaloneStep.Error -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                     Text(st.errorText ?: "Telegram sign-in failed", color = Color(0xFFFF6B6B))
+                                    BackHandler(onBack = viewModel::cancelStandaloneSignIn)
                                     Button(onClick = viewModel::cancelStandaloneSignIn) { Text("Back") }
                                 }
                             }
