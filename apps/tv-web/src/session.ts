@@ -79,6 +79,25 @@ function save(next: Stored) {
 
 export const accounts = (): Account[] => load().accounts;
 
+/** The household (the Cablegram account) a TV sign-in's token belongs to, or undefined when it can't be read. */
+export function householdOf(token: string): string | undefined {
+  try {
+    const part = token.split(".")[1];
+    if (!part) return undefined;
+    const json = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "=")));
+    return typeof json.household_id === "string" && json.household_id ? json.household_id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The other sign-ins on this TV of the same account as [account] (it paired again; the server replaced them). */
+export function sameAccount(account: Account): Account[] {
+  const household = householdOf(account.token);
+  if (!household) return [];
+  return accounts().filter((a) => a.sessionId !== account.sessionId && householdOf(a.token) === household);
+}
+
 export function addAccount(account: Account) {
   const s = load();
   save({ ...s, accounts: s.accounts.filter((a) => a.sessionId !== account.sessionId).concat(account), activeSessionId: account.sessionId });

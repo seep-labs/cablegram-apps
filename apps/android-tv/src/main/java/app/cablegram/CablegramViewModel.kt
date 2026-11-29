@@ -682,17 +682,11 @@ class CablegramViewModel @JvmOverloads constructor(
                     discardTelegram()
                     return
                 }
-                // The session becomes this TV's Telegram for the new account, unless another account on this TV
-                // already holds one: then this account plays Telegram videos through its phone, as on any shared TV.
-                if (telegram.holdsSession()) {
-                    PairLog.i("Telegram sign-in: TV already holds another account's Telegram session; discarding the new one")
-                    discardTelegram()
-                } else {
-                    standaloneApi = null
-                    runCatching { tg.close() }
-                    val adopted = withContext(Dispatchers.IO) { telegram.adoptStandaloneSession(session.sessionId) }
-                    if (!adopted) withContext(Dispatchers.IO) { app.cablegram.telegram.TelegramDatabaseKey(getApplication()).wipeStandalone() }
-                }
+                // The session becomes this account's Telegram on this TV; other accounts keep their own (#219).
+                standaloneApi = null
+                runCatching { tg.close() }
+                val adopted = withContext(Dispatchers.IO) { telegram.adoptStandaloneSession(session.sessionId) }
+                if (!adopted) withContext(Dispatchers.IO) { app.cablegram.telegram.TelegramDatabaseKey(getApplication()).wipeStandalone() }
                 standaloneTgState = null
                 pairingJob?.cancel()
                 val pairedAccount = AccountCredential(
@@ -2297,14 +2291,14 @@ class CablegramViewModel @JvmOverloads constructor(
 
     /**
      * CAB-37: an account revoked or removed from this TV leaves nothing of its own here: its credential, unsent
-     * progress, remote-command journal, the offline pairing PIN, and the Telegram session when it was that household's.
+     * progress, remote-command journal, the offline pairing PIN, and its own Telegram session (#219).
      */
     private suspend fun forgetAccount(account: AccountCredential) {
         val profileIds = profileAccounts.filterValues { it.sessionId == account.sessionId }.keys
         authStore.removeAccount(account.sessionId)
         progressQueue.forgetAccount(account.sessionId, profileIds)
         commandJournal.forgetAccount(account.sessionId)
-        telegram.signOutIfOwnedBy(account.sessionId)
+        telegram.forgetAccount(account.sessionId)
         if (authStore.getAccounts().isEmpty()) {
             telegram.signOutAndWipe()
             forgetAllAccountData()

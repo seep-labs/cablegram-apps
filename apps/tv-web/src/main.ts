@@ -23,7 +23,7 @@ import { engineFailureMessage, EMBEDDED, lazySource, openEngine, silentVideoNoti
 import { SourceError } from "tv-media";
 import type { ByteSource } from "tv-media";
 import type { TelegramRef } from "./telegram-identity";
-import { checkCode, clearSession, newTvKeys, openSealed, saveSession, savedSession } from "./telegram-link";
+import { checkCode, clearSession, moveSession, newTvKeys, openSealed, saveSession, savedSession, takeAllSessions, takeSession } from "./telegram-link";
 import { DiscoveryController, DiscoveryStore } from "./telegram-discovery";
 import { formatFloodWaitMinutes, mapTelegramError, runQrSignInLoop, verifyTelegramUserIdMatch } from "./telegram-standalone";
 import { renderTelegramSection } from "./telegram-section";
@@ -283,7 +283,7 @@ async function pair(canCancel = profileEntries.length > 0) {
       if (run !== pairingRun) return;
       if (status.status === "paired" && status.accessToken) {
         pairingRun++;
-        store.addAccount({ sessionId: session.sessionId, token: status.accessToken, lanCapability: status.lanCapability });
+        addPairedAccount({ sessionId: session.sessionId, token: status.accessToken, lanCapability: status.lanCapability });
         connectedWelcome = true;
         void loadProfiles();
       } else if (status.status === "expired") pair(canCancel);
@@ -569,7 +569,7 @@ async function finishStandaloneTelegramSignIn(
           return;
         }
         saveSession(session.sessionId, auth.sessionString, localStorage);
-        store.addAccount({ sessionId: session.sessionId, token: p.accessToken, lanCapability: p.lanCapability });
+        addPairedAccount({ sessionId: session.sessionId, token: p.accessToken, lanCapability: p.lanCapability });
         connectedWelcome = true;
         void loadProfiles();
         return;
@@ -608,7 +608,7 @@ function reviewerCodeScreen(session: DeviceSession, email: string, canCancel: bo
       await api.reviewerSignIn(session, email, digits);
       const paired = await api.pairingStatus(session);
       if (paired.status !== "paired" || !paired.accessToken) throw new Error(paired.status);
-      store.addAccount({ sessionId: session.sessionId, token: paired.accessToken, lanCapability: paired.lanCapability });
+      addPairedAccount({ sessionId: session.sessionId, token: paired.accessToken, lanCapability: paired.lanCapability });
       connectedWelcome = true;
       void loadProfiles();
     } catch (e) {
@@ -659,7 +659,7 @@ async function fetchProfileEntries(): Promise<{ entries: ProfileEntry[]; failed:
     try {
       (await api.profiles(account.token)).forEach((profile) => entries.push({ profile, account }));
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) store.removeAccount(account.sessionId);
+      if (e instanceof ApiError && e.status === 401) forgetAccount(account.sessionId);
       else failed = true;
     }
   }
@@ -883,7 +883,10 @@ function confirmUnpair(onUnpair: () => void, title = "Unpair this TV?",
 
 async function unpairEverything() {
   loading("Unpairing…");
+  // Every account's Telegram on this TV signs out too; the application's Telegram identity is fetched while a sign-in still works.
+  const config = telegramConfigForSignOut();
   await Promise.all(store.accounts().map((a) => api.revokeSelf(a.token).catch(() => {})));
+  signOutTelegram(takeAllSessions(), config);
   store.clearAccounts();
   stopLive();
   current = null; videos = []; profileEntries = [];
@@ -894,11 +897,50 @@ async function removeCurrentAccount() {
   const account = current?.account;
   if (!account) return;
   loading("Removing this account…");
+  const config = telegramConfigForSignOut();
   await api.revokeSelf(account.token).catch(() => {});
-  store.removeAccount(account.sessionId);
+  forgetAccount(account.sessionId, config);
   stopLive();
   current = null; videos = [];
   void loadProfiles();
+}
+
+/**
+ * A pairing finished. The same account paired again replaces its old sign-ins here (the server already did), and their
+ * Telegram session moves to the new one, so the TV keeps streaming (issue #219).
+ */
+function addPairedAccount(account: store.Account) {
+  for (const old of store.sameAccount(account)) {
+    const dropped = moveSession(old.sessionId, account.sessionId);
+    if (dropped) signOutTelegram([dropped]);
+    store.removeAccount(old.sessionId);
+  }
+  store.addAccount(account);
+}
+
+/** An account left this TV: its sign-in and its own Telegram session go; the other accounts keep theirs. */
+function forgetAccount(sessionId: string, config?: Promise<TelegramConfig | null>) {
+  const session = takeSession(sessionId);
+  if (session) signOutTelegram([session], config);
+  store.removeAccount(sessionId);
+}
+
+type TelegramConfig = { apiId: number; apiHash: string };
+
+function telegramConfigForSignOut(): Promise<TelegramConfig | null> {
+  if (import.meta.env.VITE_TG_DIRECT !== "1") return Promise.resolve(null);
+  return api.telegramClientConfig().catch(() => null);
+}
+
+/** Ends Telegram sessions this TV no longer keeps, so they leave the person's Telegram devices. Best effort, in the background. */
+function signOutTelegram(sessions: string[], config: Promise<TelegramConfig | null> = telegramConfigForSignOut()) {
+  if (!sessions.length || import.meta.env.VITE_TG_DIRECT !== "1") return;
+  void (async () => {
+    const cfg = await config;
+    if (!cfg) return;
+    const mod = await telegramModule();
+    for (const session of sessions) await mod.signOut(cfg, session).catch(() => {});
+  })().catch(() => {});
 }
 
 /** Shown once over the library right after pairing. "Start watching" has focus, so OK or Back closes it. */
@@ -1084,7 +1126,7 @@ async function loadLibrary() {
   try {
     videos = await api.catalog(entry.profile.id);
   } catch (e) {
-    if (e instanceof ApiError && e.status === 401) { store.removeAccount(entry.account.sessionId); stopLive(); current = null; void loadProfiles(); return; }
+    if (e instanceof ApiError && e.status === 401) { forgetAccount(entry.account.sessionId); stopLive(); current = null; void loadProfiles(); return; }
     errorScreen("Can't load your library", "Check the TV's internet connection and try again.",
       [button("Try again", () => loadLibrary())], () => picker());
     return;
@@ -1676,8 +1718,7 @@ function settingsPanel(): HTMLElement {
           const st = await api.deleteAccountTelegramStatus(del.id, del.pollToken);
           if (st.status === "deleted") {
             new DiscoveryStore(current.account.sessionId, localStorage).clear();
-            clearSession(current.account.sessionId, localStorage);
-            store.removeAccount(current.account.sessionId);
+            forgetAccount(current.account.sessionId, Promise.resolve(cfg));
             current = null;
             void pair(false);
             return;

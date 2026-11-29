@@ -95,3 +95,55 @@ export function saveSession(accountId: string, session: string, store: KeyValueS
 export function clearSession(accountId: string, store: KeyValueStore | null = defaultStore()): void {
   try { store?.removeItem(`${SESSION_PREFIX}.${accountId}`); store?.removeItem(SESSION_PREFIX); } catch { /* storage blocked */ }
 }
+
+/** The session saved for exactly [accountId], without the developer override. */
+function ownSession(accountId: string, store: KeyValueStore): string | null {
+  try { return store.getItem(`${SESSION_PREFIX}.${accountId}`) || null; } catch { return null; }
+}
+
+/**
+ * The same Cablegram account paired this TV again under a new sign-in (issue #219): its Telegram session moves along, so
+ * the TV keeps streaming. When the new sign-in brought its own session, the newest wins: the old one is returned, to be
+ * signed out, and removed here.
+ */
+export function moveSession(from: string, to: string, store: KeyValueStore | null = defaultStore()): string | null {
+  if (!store || from === to) return null;
+  const old = ownSession(from, store);
+  if (!old) return null;
+  try {
+    store.removeItem(`${SESSION_PREFIX}.${from}`);
+    if (ownSession(to, store)) return old;
+    store.setItem(`${SESSION_PREFIX}.${to}`, old);
+  } catch { /* storage blocked */ }
+  return null;
+}
+
+/**
+ * Removes [accountId]'s Telegram session (its account left this TV) and returns it, so it can be signed out too. Other
+ * accounts' sessions stay.
+ */
+export function takeSession(accountId: string, store: KeyValueStore | null = defaultStore()): string | null {
+  if (!store) return null;
+  const session = ownSession(accountId, store);
+  try { store.removeItem(`${SESSION_PREFIX}.${accountId}`); } catch { /* storage blocked */ }
+  return session;
+}
+
+/** Removes every account's Telegram session (the TV was unpaired) and returns them, so they can be signed out. */
+export function takeAllSessions(store: (KeyValueStore & { readonly length: number; key(i: number): string | null }) | null = defaultStore() as Storage | null): string[] {
+  if (!store) return [];
+  const taken: string[] = [];
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < store.length; i++) {
+      const k = store.key(i);
+      if (k && k.startsWith(`${SESSION_PREFIX}.`)) keys.push(k);
+    }
+    for (const k of keys) {
+      const session = store.getItem(k);
+      if (session) taken.push(session);
+      store.removeItem(k);
+    }
+  } catch { /* storage blocked */ }
+  return taken;
+}
