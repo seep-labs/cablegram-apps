@@ -202,6 +202,11 @@ class TvTelegram(
         return accountId != null && owner != accountId && (session != null || TelegramDatabaseKey(context).hasLocalData())
     }
 
+    /** The Telegram user this TV's session is signed in as, remembered across restarts; null when unknown. */
+    private fun heldTelegramUserId(): Long? =
+        (session?.state?.value as? TelegramState.Ready)?.user?.id
+            ?: prefs.getLong(PREF_OWNER_TELEGRAM_USER, 0L).takeIf { it != 0L && TelegramDatabaseKey(context).hasLocalData() }
+
     private fun pauseForOtherAccount() {
         if (!pausedForOther) PairLog.i("Telegram session belongs to another account on this TV: paused")
         pausedForOther = true
@@ -222,7 +227,7 @@ class TvTelegram(
         if (!configured) return
         token = currentToken
         account = accountId
-        val other = heldByOther(accountId)
+        var other = heldByOther(accountId)
         // Stop the owner's channel sync before anything runs with this account's token.
         if (other) pauseForOtherAccount() else ownerToken = currentToken
         scope.launch {
@@ -231,6 +236,14 @@ class TvTelegram(
                 .getOrNull() ?: return@launch
             linkedPhoneId = link.phoneDeviceId
             twoStep = link.twoStep
+            if (other && link.linked && link.userId != null && link.userId == heldTelegramUserId()) {
+                // Another account on this TV, but the same Telegram account: one session serves both, so this account
+                // takes it over instead of playing its Telegram titles through a phone.
+                PairLog.i("Telegram session on this TV is this account's Telegram too: shared")
+                prefs.edit().putString(PREF_OWNER, accountId).apply()
+                ownerToken = currentToken
+                other = false
+            }
             if (other) {
                 // Nothing this account's link says may sign out or wipe the owner's session (CAB-66).
                 if (link.logoutRequired) runCatching { api.telegramLogoutAck(currentToken) }
@@ -497,7 +510,7 @@ class TvTelegram(
 
     /** Unpair, revocation, household disconnect: log out and delete everything Telegram left here. */
     fun signOutAndWipe() {
-        prefs.edit().remove(PREF_OWNER).apply()
+        prefs.edit().remove(PREF_OWNER).remove(PREF_OWNER_TELEGRAM_USER).apply()
         pausedForOther = false
         ownerToken = null
         val current = session
@@ -636,6 +649,7 @@ class TvTelegram(
                     return
                 }
                 if (standalone && !linkStandalone(current, state.user)) return
+                prefs.edit().putLong(PREF_OWNER_TELEGRAM_USER, state.user.id).apply()
                 // Only the household's channel, by id (FR-005); a TV never creates or searches for one,
                 // except in the standalone sign-in handled above.
                 val library = libraryChatId?.let { current.openLibrary(knownChatId = it, allowCreate = false) }
@@ -867,6 +881,8 @@ class TvTelegram(
         const val PREF_VIA_PHONE = "telegram_via_phone"
         /** The TV account (pairing session) whose household this TV's Telegram session belongs to (CAB-37). */
         const val PREF_OWNER = "telegram_owner_account"
+        /** The Telegram user id of the session [PREF_OWNER] holds (no secret), to share it with accounts using it too. */
+        const val PREF_OWNER_TELEGRAM_USER = "telegram_owner_telegram_user"
         const val PHONE_LOGIN_POLL_MS = 4_000L
         /** Polled only while a phone prompt is open, so the TV picks up the password within a second (CAB-73). */
         const val PASSWORD_POLL_MS = 1_000L
