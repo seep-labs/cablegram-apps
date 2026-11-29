@@ -19,6 +19,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -58,6 +61,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -152,18 +156,81 @@ fun CablegramApp(viewModel: CablegramViewModel) {
         ) { screen ->
             when (screen) {
                 ScreenState.Loading -> LoadingScreen()
-                is ScreenState.Pairing -> PairingScreen(
-                    screen.session,
-                    screen.nameRequired,
-                    viewModel::retry,
-                    viewModel::cancelProfilePairing,
-                    canCancel = viewModel.hasProfiles,
-                    tvLanIp = viewModel.tvLanIp,
-                    ownServerUrl = viewModel.serverUrl.takeIf { !viewModel.usesDefaultServer },
-                    checkOwnServer = viewModel::checkOwnServer,
-                    onUseOwnServer = viewModel::setServerUrl,
-                    onReturnToCablegram = viewModel::returnToCablegram,
-                )
+                is ScreenState.Pairing -> {
+                    val st = viewModel.standaloneTgState
+                    if (st != null) {
+                        when (st.step) {
+                            StandaloneStep.Consent -> TelegramSignInConsentScreen(
+                                termsVersion = st.termsVersion,
+                                privacyVersion = st.privacyVersion,
+                                onContinue = viewModel::confirmStandaloneConsent,
+                                onPairWithPhone = viewModel::cancelStandaloneSignIn,
+                            )
+                            StandaloneStep.Qr -> TelegramQrSignInScreen(
+                                qrBitmap = st.qrLink?.let { createQrBitmap(it, 520) },
+                                errorText = st.errorText,
+                                onUsePhoneNumber = viewModel::switchToStandalonePhone,
+                                onCancel = viewModel::cancelStandaloneSignIn,
+                            )
+                            StandaloneStep.Phone, StandaloneStep.Code, StandaloneStep.Password -> TelegramPhoneSignInScreen(
+                                step = st.step,
+                                value = if (st.step == StandaloneStep.Phone) st.phone else st.code,
+                                errorText = st.errorText,
+                                onDigit = viewModel::appendStandaloneDigit,
+                                onDelete = viewModel::deleteStandaloneDigit,
+                                onSubmitPhoneOrCode = viewModel::submitStandalonePhoneOrCode,
+                                onSubmitPassword = viewModel::submitStandalonePassword,
+                                onBack = viewModel::backFromStandalonePhone,
+                                onCancel = viewModel::cancelStandaloneSignIn,
+                            )
+                            StandaloneStep.BotCompleting -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                BackHandler(onBack = viewModel::cancelStandaloneSignIn)
+                                if (st.choosingAccount) {
+                                    val cancelFocus = remember { FocusRequester() }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                        Text("Choose the account in Telegram", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+                                        Text(
+                                            "This Telegram account is used by more than one Cablegram account. The Cablegram bot sent you a message: choose the account for this TV there.",
+                                            color = Muted,
+                                            fontSize = 17.sp,
+                                            lineHeight = 24.sp,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.widthIn(max = 640.dp),
+                                        )
+                                        Button(onClick = viewModel::cancelStandaloneSignIn, modifier = Modifier.focusRequester(cancelFocus)) { Text("Cancel") }
+                                    }
+                                    LaunchedEffect(Unit) { runCatching { cancelFocus.requestFocus() } }
+                                } else {
+                                    Text("Signing in to Cablegram...", color = Color.White)
+                                }
+                            }
+                            StandaloneStep.Error -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    Text(st.errorText ?: "Telegram sign-in failed", color = Color(0xFFFF6B6B))
+                                    BackHandler(onBack = viewModel::cancelStandaloneSignIn)
+                                    Button(onClick = viewModel::cancelStandaloneSignIn) { Text("Back") }
+                                }
+                            }
+                        }
+                    } else {
+                        PairingScreen(
+                            screen.session,
+                            screen.nameRequired,
+                            viewModel::retry,
+                            viewModel::cancelProfilePairing,
+                            canCancel = viewModel.hasProfiles,
+                            tvLanIp = viewModel.tvLanIp,
+                            ownServerUrl = viewModel.serverUrl.takeIf { !viewModel.usesDefaultServer },
+                            checkOwnServer = viewModel::checkOwnServer,
+                            onUseOwnServer = viewModel::setServerUrl,
+                            onReturnToCablegram = viewModel::returnToCablegram,
+                            offerReviewerSignIn = viewModel.tvReviewerEmail != null,
+                            reviewerSignIn = viewModel::reviewerSignIn,
+                            offerTelegramSignIn = viewModel.telegramBotUsername != null,
+                            onTelegramSignIn = { viewModel.startStandaloneTelegramSignIn(screen.session) },
+                        )
+                    }
+                }
                 is ScreenState.ProfilePicker -> {
                     var digits by remember(screen.pinPromptFor?.id, screen.pinError) { mutableStateOf("") }
                     // Back returns to the library after "switch profile"; at app start it asks before exiting.
@@ -206,6 +273,10 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                             viewModel.cancelProfilePin()
                         },
                         pinBuffer = digits,
+                        botLinked = viewModel.awaitingBotLinked,
+                        telegramOnly = viewModel.awaitingTelegramOnly,
+                        botBlocked = viewModel.awaitingBotBlocked,
+                        onAskTelegramAgain = viewModel::askTelegramAgain,
                         onApprovalCancel = viewModel::cancelProfileApproval,
                     )
                     Unit
@@ -243,6 +314,22 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                     onTelegramCancel = viewModel.telegram::cancelConnect,
                     serverUrl = viewModel.serverUrl,
                     onReturnToCablegram = viewModel::returnToCablegram.takeIf { !viewModel.usesDefaultServer },
+                    showTelegramSection = viewModel.hasTelegramSession(),
+                    telegramSectionContent = { onBackToMenu ->
+                        val g = viewModel.discoveryGraphForCurrentAccount()
+                        if (g != null) {
+                            TelegramSectionScreen(
+                                graph = g,
+                                hasLibraryChannel = (viewModel.telegram.status.collectAsState().value as? app.cablegram.TvTelegramStatus.Connected)?.libraryChatId != null,
+                                isFirstTime = g.store.snapshot().choice.isEmpty() && g.store.snapshot().scan.isEmpty(),
+                                inLibraryUniqueIds = emptySet(),
+                                onFirstConsentAgreed = { viewModel.onFirstTvDiscoveryConsent() },
+                                onPlayVideo = { _ -> },
+                                onAddedToLibrary = { viewModel.refreshLibrary() },
+                                onBackToMenu = onBackToMenu,
+                            )
+                        }
+                    },
                 )
                 ConnectedWelcomeDialog(viewModel.connectedWelcome, viewModel::dismissConnectedWelcome) }
                 is ScreenState.Resolving -> PrepareStatusScreen(
@@ -257,6 +344,14 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                     playback = screen.playback,
                     isLive = screen.video.mediaType == "live",
                     durationSeconds = screen.video.durationSeconds,
+                    waitingScreen = viewModel.waitingClipUrl?.let { clip ->
+                        {
+                            PrepareStatusScreen(
+                                ScreenState.Resolving(screen.video, loadingVideoUrl = clip, signatureAttemptId = screen.video.id),
+                                onCancel = viewModel::closePlayer,
+                            )
+                        }
+                    },
                     onState = { position, duration, isPlaying, volume, muted, engine -> viewModel.reportPlaybackState(screen.video.id, position, duration, isPlaying, volume, muted, engine) },
                     remoteCommand = viewModel.pendingPlayerCommand,
                     remoteTitleCommandId = viewModel.pendingRemoteTitleId,
@@ -285,6 +380,10 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                     // On a shared TV only the open account can be removed here; never every account (CAB-65).
                     onSignOut = if (screen.canSignOut && (!viewModel.sharedTv || viewModel.hasActiveAccount)) viewModel::unpairFromHere else null,
                     onBack = if (screen.canGoBack) viewModel::closePlayer else null,
+                    primaryActionLabel = screen.primaryActionLabel,
+                    onPrimaryAction = screen.onPrimaryAction,
+                    secondaryActionLabel = screen.secondaryActionLabel,
+                    onSecondaryAction = screen.onSecondaryAction,
                 )
             }
         }
@@ -305,11 +404,23 @@ private fun ProfilePickerScreen(
     onPinDelete: () -> Unit,
     onPinCancel: () -> Unit,
     pinBuffer: String,
+    botLinked: Boolean = false,
+    telegramOnly: Boolean = false,
+    botBlocked: Boolean = false,
+    onAskTelegramAgain: (Profile) -> Unit = {},
     onApprovalCancel: () -> Unit,
 ) {
     val ui = androidx.compose.ui.platform.LocalContext.current.resources
     state.awaitingPhoneFor?.let { profile ->
-        PhoneApprovalPanel(profile, sharedTv, onApprovalCancel)
+        PhoneApprovalPanel(
+            profile = profile,
+            sharedTv = sharedTv,
+            botLinked = botLinked,
+            telegramOnly = telegramOnly,
+            botBlocked = botBlocked,
+            onAskTelegramAgain = { onAskTelegramAgain(profile) },
+            onCancel = onApprovalCancel,
+        )
         return
     }
     // R-4 / FR-008: PIN entry overlay for a protected profile; a 4-8 digit code
@@ -442,7 +553,15 @@ private fun ProfilePickerScreen(
 
 /** Profile lock: the TV waits until a phone in the household allows this profile. */
 @Composable
-private fun PhoneApprovalPanel(profile: Profile, sharedTv: Boolean, onCancel: () -> Unit) {
+private fun PhoneApprovalPanel(
+    profile: Profile,
+    sharedTv: Boolean,
+    botLinked: Boolean = false,
+    telegramOnly: Boolean = false,
+    botBlocked: Boolean = false,
+    onAskTelegramAgain: () -> Unit = {},
+    onCancel: () -> Unit,
+) {
     val ui = androidx.compose.ui.platform.LocalContext.current.resources
     BackHandler(onBack = onCancel)
     val cancelFocus = remember { FocusRequester() }
@@ -458,25 +577,38 @@ private fun PhoneApprovalPanel(profile: Profile, sharedTv: Boolean, onCancel: ()
         ) {
             BrandMark()
             Spacer(Modifier.height(24.dp))
-            Text(ui.getString(R.string.ui_allow_on_your_phone_f78aa2), color = Muted, fontSize = 16.sp)
+            Text(
+                if (botLinked) "Allow in Telegram" else ui.getString(R.string.ui_allow_on_your_phone_f78aa2),
+                color = Muted,
+                fontSize = 16.sp,
+            )
             Text(profile.name, color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(14.dp))
             Text(
-                if (sharedTv) {
-                    ui.getString(R.string.ui_other_accounts_use_this_tv_too_so_this_account_s_phone_9a6f28)
-                } else {
-                    ui.getString(R.string.ui_this_account_is_locked_open_cablegram_on_a_phone_signe_af553c)
+                when {
+                    botBlocked -> "Cablegram's bot is blocked in Telegram. Tap Ask Telegram again to unblock and retry."
+                    botLinked && telegramOnly -> "Check Telegram: the Cablegram bot asked you to allow this TV."
+                    botLinked -> "Check Telegram: the Cablegram bot asked you to allow this TV. Or tap Allow in the Cablegram app on your phone."
+                    sharedTv -> ui.getString(R.string.ui_other_accounts_use_this_tv_too_so_this_account_s_phone_9a6f28)
+                    else -> ui.getString(R.string.ui_this_account_is_locked_open_cablegram_on_a_phone_signe_af553c)
                 },
                 color = Muted,
                 fontSize = 18.sp,
             )
             Spacer(Modifier.height(26.dp))
-            Button(
-                onClick = onCancel,
-                colors = ButtonDefaults.colors(containerColor = PanelRaised),
-                modifier = Modifier.focusRequester(cancelFocus),
-            ) {
-                Text(ui.getString(R.string.ui_cancel_19766e))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (botBlocked) {
+                    Button(onClick = onAskTelegramAgain, colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
+                        Text("Ask Telegram again")
+                    }
+                }
+                Button(
+                    onClick = onCancel,
+                    colors = ButtonDefaults.colors(containerColor = PanelRaised),
+                    modifier = Modifier.focusRequester(cancelFocus),
+                ) {
+                    Text(ui.getString(R.string.ui_cancel_19766e))
+                }
             }
         }
     }
@@ -733,9 +865,18 @@ private fun PairingScreen(
     checkOwnServer: suspend (String) -> app.cablegram.data.ServerProbe = { app.cablegram.data.ServerProbe.Unreachable },
     onUseOwnServer: (String) -> Unit = {},
     onReturnToCablegram: () -> Unit = {},
+    offerReviewerSignIn: Boolean = false,
+    reviewerSignIn: suspend (String) -> String? = { null },
+    offerTelegramSignIn: Boolean = false,
+    onTelegramSignIn: () -> Unit = {},
 ) {
     val ui = androidx.compose.ui.platform.LocalContext.current.resources
     var enteringServer by remember { mutableStateOf(false) }
+    var enteringReviewerCode by remember { mutableStateOf(false) }
+    if (enteringReviewerCode) {
+        ReviewerSignInForm(signIn = reviewerSignIn, onCancel = { enteringReviewerCode = false })
+        return
+    }
     if (enteringServer) {
         OwnServerForm(check = checkOwnServer, onUse = { enteringServer = false; onUseOwnServer(it) }, onCancel = { enteringServer = false })
         return
@@ -791,7 +932,10 @@ private fun PairingScreen(
                 }
             }
             Spacer(Modifier.height(26.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Up to five buttons: wrap them. In a Row the last one was squeezed to a sliver, its label one letter per
+            // line, which made the screen taller than the TV and scrolled the PIN and QR code half out of view.
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val newPinFocus = remember { FocusRequester() }
                 var newPinFocused by remember { mutableStateOf(false) }
                 LaunchedEffect(session.sessionId) {
@@ -811,6 +955,16 @@ private fun PairingScreen(
                     colors = ButtonDefaults.colors(containerColor = PanelRaised),
                 ) {
                     Text(ui.getString(R.string.ui_new_pin_6d8849))
+                }
+                if (offerTelegramSignIn) {
+                    Button(onClick = onTelegramSignIn, colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
+                        Text("Sign in with Telegram")
+                    }
+                }
+                if (offerReviewerSignIn) {
+                    Button(onClick = { enteringReviewerCode = true }, colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
+                        Text(ui.getString(R.string.reviewer_sign_in))
+                    }
                 }
                 if (ownServerUrl == null) {
                     Button(onClick = { enteringServer = true }, colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
@@ -882,36 +1036,52 @@ internal fun ErrorScreen(
     onSignOut: (() -> Unit)?,
     onBack: (() -> Unit)? = null,
     errorVideoUrl: String? = null,
+    primaryActionLabel: String? = null,
+    onPrimaryAction: (() -> Unit)? = null,
+    secondaryActionLabel: String? = null,
+    onSecondaryAction: (() -> Unit)? = null,
 ) {
     val ui = androidx.compose.ui.platform.LocalContext.current.resources
-    if (onBack != null) BackHandler(onBack = onBack)
+    val effectiveBack = onPrimaryAction ?: onBack
+    if (effectiveBack != null) BackHandler(onBack = effectiveBack)
     UnhappyScenarioFrame(eventKey = "$title:$message", videoUrl = errorVideoUrl) {
             Text("CABLEGRAM", color = Coral, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Text(title, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Paper, lineHeight = 31.sp)
             Text(message, color = Muted, fontSize = 16.sp, lineHeight = 23.sp)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val retryFocus = remember { FocusRequester() }
+                val actionFocus = remember { FocusRequester() }
                 LaunchedEffect(Unit) {
                     // Let the Button start observing focus before focusing it.
                     androidx.compose.runtime.withFrameNanos { }
-                    runCatching { retryFocus.requestFocus() }
+                    runCatching { actionFocus.requestFocus() }
                 }
-                // After a deleted video, "Try again" reloads the library; "Back to library" leaves at once.
-                if (onBack != null) {
-                    Button(onClick = onBack, modifier = Modifier.focusRequester(retryFocus)) { Text(ui.getString(R.string.ui_back_to_library_008e42)) }
-                    Button(onClick = onRetry, colors = ButtonDefaults.colors(containerColor = Panel)) { Text(ui.getString(R.string.ui_try_again_d8b839)) }
+                if (primaryActionLabel != null && onPrimaryAction != null) {
+                    Button(onClick = onPrimaryAction, modifier = Modifier.focusRequester(actionFocus)) {
+                        Text(primaryActionLabel)
+                    }
+                    if (secondaryActionLabel != null && onSecondaryAction != null) {
+                        Button(onClick = onSecondaryAction, colors = ButtonDefaults.colors(containerColor = Panel)) {
+                            Text(secondaryActionLabel)
+                        }
+                    }
                 } else {
-                    Button(onClick = onRetry, modifier = Modifier.focusRequester(retryFocus)) { Text(ui.getString(R.string.ui_try_again_d8b839)) }
-                }
-                if (onConvert != null) Button(onClick = onConvert) { Text(ui.getString(R.string.ui_convert_anyway_2c1857)) }
-                if (onRemove != null) {
-                    Button(onClick = onRemove, colors = ButtonDefaults.colors(containerColor = Coral)) { Text(ui.getString(R.string.ui_remove_c3812f)) }
-                }
-                if (onSignOut != null) {
-                    val unpair = remember { UnpairConfirmState() }
-                    UnpairConfirmDialog(unpair, onSignOut)
-                    Button(onClick = unpair::ask, colors = ButtonDefaults.colors(containerColor = Panel)) {
-                        Text(ui.getString(R.string.ui_unpair_tv_fbd044))
+                    // After a deleted video, "Try again" reloads the library; "Back to library" leaves at once.
+                    if (onBack != null) {
+                        Button(onClick = onBack, modifier = Modifier.focusRequester(actionFocus)) { Text(ui.getString(R.string.ui_back_to_library_008e42)) }
+                        Button(onClick = onRetry, colors = ButtonDefaults.colors(containerColor = Panel)) { Text(ui.getString(R.string.ui_try_again_d8b839)) }
+                    } else {
+                        Button(onClick = onRetry, modifier = Modifier.focusRequester(actionFocus)) { Text(ui.getString(R.string.ui_try_again_d8b839)) }
+                    }
+                    if (onConvert != null) Button(onClick = onConvert) { Text(ui.getString(R.string.ui_convert_anyway_2c1857)) }
+                    if (onRemove != null) {
+                        Button(onClick = onRemove, colors = ButtonDefaults.colors(containerColor = Coral)) { Text(ui.getString(R.string.ui_remove_c3812f)) }
+                    }
+                    if (onSignOut != null) {
+                        val unpair = remember { UnpairConfirmState() }
+                        UnpairConfirmDialog(unpair, onSignOut)
+                        Button(onClick = unpair::ask, colors = ButtonDefaults.colors(containerColor = Panel)) {
+                            Text(ui.getString(R.string.ui_unpair_tv_fbd044))
+                        }
                     }
                 }
             }

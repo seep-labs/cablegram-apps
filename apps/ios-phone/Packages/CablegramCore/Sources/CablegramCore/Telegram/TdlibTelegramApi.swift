@@ -55,7 +55,28 @@ public final class TdlibTelegramApi: TelegramApi, @unchecked Sendable {
     }
 
     public var fileUpdates: AsyncStream<TgFile> { mapped("updateFile") { Self.file($0.object("file") ?? $0) } }
-    public var newMessages: AsyncStream<TgMessage> { mapped("updateNewMessage") { Self.message($0.object("message") ?? $0) } }
+    /// A message this account is still sending (a forward, an upload) first arrives with a temporary id that TDLib replaces once Telegram accepts it,
+    /// and the library channel is read by the real id (the TV looks the message up by it). So a pending message is skipped, and the final one is
+    /// announced by `updateMessageSendSucceeded`.
+    public var newMessages: AsyncStream<TgMessage> {
+        let updates = td.updates
+        return AsyncStream { continuation in
+            let task = Task {
+                for await update in updates {
+                    switch update.type {
+                    case "updateNewMessage":
+                        let message = update.object("message") ?? update
+                        if message.object("sending_state") == nil { continuation.yield(Self.message(message)) }
+                    case "updateMessageSendSucceeded":
+                        if let message = update.object("message") { continuation.yield(Self.message(message)) }
+                    default: break
+                    }
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
     public var editedMessages: AsyncStream<TgMessage> {
         mapped("updateMessageContent") { Self.message(chatId: $0.int64("chat_id"), messageId: $0.int64("message_id"), date: 0, content: $0.object("new_content") ?? TdObject([:])) }
     }
@@ -96,6 +117,7 @@ public final class TdlibTelegramApi: TelegramApi, @unchecked Sendable {
 
     public func requestQrLogin() async throws { try await call("requestQrCodeAuthentication", ["other_user_ids": [Int64]()]) }
     public func setPhoneNumber(_ phone: String) async throws { try await call("setAuthenticationPhoneNumber", ["phone_number": phone]) }
+    public func resendCode() async throws { try await call("resendAuthenticationCode") }
     public func checkCode(_ code: String) async throws { try await call("checkAuthenticationCode", ["code": code]) }
     public func checkPassword(_ password: String) async throws { try await call("checkAuthenticationPassword", ["password": password]) }
     public func confirmQrLogin(_ link: String) async throws { try await call("confirmQrCodeAuthentication", ["link": link]) }
@@ -458,6 +480,22 @@ public final class TdlibTelegramApi: TelegramApi, @unchecked Sendable {
 
     public func terminateSession(_ sessionId: Int64) async throws { try await call("terminateSession", ["session_id": sessionId]) }
 
+    public func sendBotStartMessage(botUsername: String, startParam: String) async throws {
+        let (chatId, userId) = try await botChat(botUsername)
+        try await call("sendBotStartMessage", ["bot_user_id": userId, "chat_id": chatId, "parameter": startParam])
+    }
+
+    public func unblockBot(botUsername: String) async throws {
+        let (_, userId) = try await botChat(botUsername)
+        try await call("setMessageSenderBlockList", ["sender_id": ["@type": "messageSenderUser", "user_id": userId]])
+    }
+
+    private func botChat(_ username: String) async throws -> (chatId: Int64, userId: Int64) {
+        let chat = try await call("searchPublicChat", ["username": username])
+        guard let type = chat.object("type"), type.type == "chatTypePrivate" else { throw TgError(code: 400, name: "BOT_NOT_FOUND") }
+        return (chat.int64("id"), type.int64("user_id"))
+    }
+
     // MARK: Mapping
 
     static let downloadPriority = 32
@@ -472,11 +510,24 @@ public final class TdlibTelegramApi: TelegramApi, @unchecked Sendable {
                       downloadedSize: local.int64("downloaded_size"), completed: local.bool("is_downloading_completed"))
     }
 
+    static func codeInfo(_ info: TdObject) -> TgCodeInfo {
+        TgCodeInfo(phone: "+" + info.string("phone_number").filter(\.isNumber), sentBy: delivery(info.object("type")), nextBy: info.object("next_type").map { delivery($0) }, resendAfterSeconds: info.int("timeout"))
+    }
+
+    static func delivery(_ type: TdObject?) -> TgCodeDelivery {
+        switch type?.type {
+        case "authenticationCodeTypeTelegramMessage": .telegramApp
+        case "authenticationCodeTypeSms", "authenticationCodeTypeSmsWord", "authenticationCodeTypeSmsPhrase": .sms
+        case "authenticationCodeTypeCall", "authenticationCodeTypeFlashCall", "authenticationCodeTypeMissedCall": .call
+        default: .other
+        }
+    }
+
     static func authState(_ state: TdObject) -> TgAuthState {
         switch state.type {
         case "authorizationStateWaitTdlibParameters": .waitParameters
         case "authorizationStateWaitPhoneNumber": .waitPhoneNumber
-        case "authorizationStateWaitCode": .waitCode
+        case "authorizationStateWaitCode": .waitCode(codeInfo(state.object("code_info") ?? TdObject([:])))
         case "authorizationStateWaitPassword": .waitPassword(hint: state.string("password_hint"))
         case "authorizationStateWaitOtherDeviceConfirmation": .waitOtherDevice(link: state.string("link"))
         case "authorizationStateReady": .ready
@@ -486,8 +537,12 @@ public final class TdlibTelegramApi: TelegramApi, @unchecked Sendable {
         }
     }
 
+    /// A channel or message that forbids saving its content ("Restrict saving content") never offers a video: Cablegram doesn't get around
+    /// that restriction. TDLib always sends `can_be_saved`. Edits only carry hint text (TelegramLibrarySync), so they need no check.
     static func message(_ message: TdObject) -> TgMessage {
-        self.message(chatId: message.int64("chat_id"), messageId: message.int64("id"), date: message.int64("date"), content: message.object("content") ?? TdObject([:]))
+        var mapped = self.message(chatId: message.int64("chat_id"), messageId: message.int64("id"), date: message.int64("date"), content: message.object("content") ?? TdObject([:]))
+        if message.fields["can_be_saved"] != nil && !message.bool("can_be_saved") { mapped.video = nil }
+        return mapped
     }
 
     static func message(chatId: Int64, messageId: Int64, date: Int64, content: TdObject) -> TgMessage {

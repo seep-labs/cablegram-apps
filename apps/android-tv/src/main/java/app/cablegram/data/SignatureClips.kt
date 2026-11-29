@@ -40,11 +40,11 @@ object SignatureClips {
         directory = dir
         if (prefetch) scope.launch {
             if (!enabled) return@launch
-            // Enough for the usual journeys: two waiting clips to vary between and the password clip. Error
-            // animations are bundled in the app.
-            val missingLoading = DEFAULT_LOADING_VIDEOS.filterNot(::isCached).shuffled()
-                .take((2 - DEFAULT_LOADING_VIDEOS.count(::isCached)).coerceAtLeast(0))
-            (missingLoading + TELEGRAM_PASSWORD_VIDEO_URL).forEach(::fetch)
+            // Enough for the usual journeys: up to two waiting clips, two opening clips to vary between, and the
+            // password clip. Error animations are bundled in the app.
+            fun missing(urls: List<String>) = urls.filterNot(::isCached).shuffled()
+                .take((2 - urls.count(::isCached)).coerceAtLeast(0))
+            (missing(DEFAULT_LOADING_VIDEOS) + missing(OPENING_VIDEOS) + TELEGRAM_PASSWORD_VIDEO_URL).forEach(::fetch)
         }
     }
 

@@ -1,30 +1,38 @@
+import "./abort-polyfill"; // first, before anything creates an AbortController
 import "./style.css";
+import { keepFitted } from "./fit-window";
 import { ApiError, createApi, preflight, relayMessage } from "./api";
-import { API_BASE, WEB_APP_BASE } from "./config";
+import { API_BASE, LOADING_CLIP_URL, WEB_APP_BASE } from "./config";
 import {
   ASPECTS, AUTO_HIDE_MS, formatSpeed, formatTime, hideControls, initialHud, menuOpen, menuOptions, reduceHud, SCRUB_COMMIT_MS,
   SEEK_FLASH_MS, SEEK_STEP_MS, SPEEDS, timelineActive,
 } from "./hud";
 import type { Aspect, DpadKey, HudContext, HudEffect, HudState, HudTrack, SettingsRow } from "./hud";
 import {
-  allGenres, buildShelves, displayTitle, entryBackdrop, entryHint, entryIds, entryInMyList, entryMetadata, entryOverview,
+  allGenres, allTitles, buildShelves, displayTitle, entryBackdrop, entryHint, entryIds, entryInMyList, entryMetadata, entryOverview,
   entryProgress, entryRemaining, entrySourceBadge, episodeBadge, episodeCaption, metadataParts, monogram, nextEpisode,
-  placeholderColors, privateThumbnail, progressFraction, remainingLabel, seasonSummary, showTitle, sourceBadge, toEntries,
+  placeholderColors, privateThumbnail, progressFraction, remainingLabel, seasonSummary, showTitle, sourceBadge, TITLES_SORT_LABEL, TITLES_SORTS, toEntries,
 } from "./library";
-import type { Entry, LibraryType, Show } from "./library";
+import type { Entry, LibraryType, Show, TitlesSort } from "./library";
 import { focusEl, focusFirst, keyFromEvent, moveFocus, registerPlatformKeys } from "./nav";
 import type { Key } from "./nav";
 import { pairLink, qrCanvas } from "./pairlink";
 import * as diag from "./diagnostics";
+import { loadNotice, nextScrollTop, readText } from "./legal";
 import { engineFailureMessage, EMBEDDED, lazySource, openEngine, silentVideoNotice } from "./engine-adapter";
 import { SourceError } from "tv-media";
 import type { ByteSource } from "tv-media";
 import type { TelegramRef } from "./telegram-identity";
-import { checkCode, clearSession, newTvKeys, openSealed, saveSession, savedSession } from "./telegram-link";
+import { checkCode, clearSession, moveSession, newTvKeys, openSealed, saveSession, savedSession, takeAllSessions, takeSession } from "./telegram-link";
+import { DiscoveryController, DiscoveryStore } from "./telegram-discovery";
+import { formatFloodWaitMinutes, mapTelegramError, runQrSignInLoop, verifyTelegramUserIdMatch } from "./telegram-standalone";
+import { renderTelegramSection } from "./telegram-section";
 import type { EngineHandle } from "./engine-adapter";
 import { cueText, parseVtt, saveChoice, savedChoice, startWithSmart } from "./subtitles";
 import type { Cue, SmartSubtitle } from "./subtitles";
 import * as store from "./session";
+import { startLive } from "./live";
+import type { Live, LiveChange } from "./live";
 import type { Account } from "./session";
 import type { DeviceSession, Playback, Profile, SwitchRequest, Title } from "./types";
 
@@ -32,6 +40,7 @@ import type { DeviceSession, Playback, Profile, SwitchRequest, Title } from "./t
 // same layout, copy, colours and remote behaviour. Sizes are the Android dp values doubled (a 1080p TV is 960 dp wide).
 
 const root = document.getElementById("app")!;
+keepFitted(root);
 interface ProfileEntry { profile: Profile; account: Account }
 let current: ProfileEntry | null = null;
 const api = createApi({
@@ -231,9 +240,21 @@ async function pair(canCancel = profileEntries.length > 0) {
     return;
   }
   if (run !== pairingRun) return;
+  const reviewerEmail = store.serverUrl() ? undefined : await api.tvReviewerEmail();
+  const telegramBot = import.meta.env.VITE_TG_DIRECT === "1" && !store.serverUrl()
+    ? await api.telegramBotMethod()
+    : undefined;
+  if (run !== pairingRun) return;
   const link = pairLink(WEB_APP_BASE, session.pin, deviceName());
   const qr = qrCanvas(link, 544);
   const buttons = [button("New PIN", () => pair(canCancel), "raised", true)];
+  if (telegramBot) {
+    buttons.push(button("Sign in with Telegram", () => {
+      pairingRun++;
+      void telegramConsentScreen(session, canCancel);
+    }, "raised"));
+  }
+  if (reviewerEmail) buttons.push(button("Sign in with a code", () => { pairingRun++; reviewerCodeScreen(session, reviewerEmail, canCancel); }, "raised"));
   if (canCancel) buttons.push(button("Cancel", () => { pairingRun++; picker(); }, "raised"));
   if (store.serverUrl()) buttons.push(button("Return to Cablegram", () => { pairingRun++; store.setServerUrl(null); void pair(false); }, "raised"));
   buttons.push(button("Check this TV", () => { pairingRun++; diagnosticsScreen(() => void pair(canCancel)); }, "raised"));
@@ -262,7 +283,7 @@ async function pair(canCancel = profileEntries.length > 0) {
       if (run !== pairingRun) return;
       if (status.status === "paired" && status.accessToken) {
         pairingRun++;
-        store.addAccount({ sessionId: session.sessionId, token: status.accessToken, lanCapability: status.lanCapability });
+        addPairedAccount({ sessionId: session.sessionId, token: status.accessToken, lanCapability: status.lanCapability });
         connectedWelcome = true;
         void loadProfiles();
       } else if (status.status === "expired") pair(canCancel);
@@ -270,6 +291,357 @@ async function pair(canCancel = profileEntries.length > 0) {
       if (e instanceof ApiError && (e.status === 404 || e.status === 410)) pair(canCancel);
     }
   });
+}
+
+async function telegramConsentScreen(session: DeviceSession, canCancel: boolean) {
+  loading("Loading terms…");
+  let legal: { terms: { version: string; url: string }; privacy: { version: string; url: string } };
+  try {
+    legal = await api.legalDocuments();
+  } catch {
+    errorScreen("Can't reach Cablegram", "Check your internet connection and try again.", [
+      button("Back", () => pair(canCancel), "raised", true),
+    ], () => pair(canCancel));
+    return;
+  }
+  let ageConfirmed = false;
+  const ageBtn = button("I am old enough to use Cablegram: No", () => {
+    ageConfirmed = !ageConfirmed;
+    ageBtn.textContent = `I am old enough to use Cablegram: ${ageConfirmed ? "Yes" : "No"}`;
+    continueBtn.style.opacity = ageConfirmed ? "1" : "0.5";
+  }, "panel");
+  const continueBtn = button("Continue", async () => {
+    if (!ageConfirmed) return;
+    loading("Starting Telegram sign-in…");
+    try {
+      const startInfo = await api.telegramStart(session, {
+        terms_version: legal.terms.version,
+        privacy_version: legal.privacy.version,
+      });
+      await telegramQrSignInScreen(session, startInfo, canCancel);
+    } catch {
+      errorScreen("Telegram sign-in unavailable", "Try pairing with your phone instead.", [
+        button("Pair with your phone", () => pair(canCancel), "raised", true),
+      ], () => pair(canCancel));
+    }
+  }, "raised", true);
+  continueBtn.style.opacity = "0.5";
+
+  show([h("div", "center-screen pad", undefined, [h("div", "session-panel", undefined, [
+    brandMark(),
+    h("div", "screen-title", "Sign in with Telegram"),
+    h("div", "settings-text", `By continuing you accept Cablegram's Terms (${legal.terms.version}) and Privacy Policy (${legal.privacy.version}).`),
+    h("div", "settings-text small", "Already use Cablegram on your phone? Pair with your phone instead."),
+    ageBtn,
+    h("div", "row-buttons", undefined, [
+      continueBtn,
+      button("Pair with your phone", () => pair(canCancel), "panel"),
+    ]),
+  ])])], () => pair(canCancel));
+}
+
+async function telegramQrSignInScreen(
+  session: DeviceSession,
+  startInfo: { id: string; apiId: number; apiHash: string; botUsername: string; startParam: string; expiresAt: string },
+  canCancel: boolean,
+) {
+  const tg = await telegramModule();
+  if (!tg) {
+    errorScreen("Telegram unavailable", "This build does not include direct Telegram sign-in.", [
+      button("Back", () => pair(canCancel), "raised", true),
+    ], () => pair(canCancel));
+    return;
+  }
+  const backend = await tg.createStandaloneBackend({ apiId: startInfo.apiId, apiHash: startInfo.apiHash });
+  let cancelled = false;
+  const cancel = () => {
+    cancelled = true;
+    void backend.disconnect();
+    void pair(canCancel);
+  };
+
+  const qrHost = h("div", "qr-white");
+  const statusEl = h("div", "qr-caption", "Open Telegram on your phone → Settings → Devices → Link Desktop Device and scan this.");
+  show([h("div", "pairing", undefined, [
+    h("div", "pairing-text", undefined, [
+      brandMark(),
+      h("div", "screen-title", "Sign in with Telegram"),
+      statusEl,
+      h("div", "row-buttons", undefined, [
+        button("Use phone number instead", () => {
+          cancelled = true;
+          void telegramPhoneSignInScreen(session, backend, startInfo, canCancel);
+        }, "raised", true),
+        button("Cancel", cancel, "panel"),
+      ]),
+    ]),
+    h("div", "qr-card", undefined, [qrHost]),
+  ])], cancel);
+
+  try {
+    const auth = await runQrSignInLoop(backend, (link) => {
+      qrHost.innerHTML = "";
+      qrHost.appendChild(qrCanvas(link, 544));
+    }, () => cancelled);
+    await finishStandaloneTelegramSignIn(session, backend, startInfo, auth, canCancel);
+  } catch (e) {
+    if (cancelled) return;
+    const mapped = mapTelegramError(e);
+    const msg = mapped.code === "FLOOD_WAIT" && mapped.floodSeconds
+      ? formatFloodWaitMinutes(mapped.floodSeconds)
+      : String((e as Error)?.message ?? "").includes("QR_EXPIRED_5M")
+        ? "QR code expired. Try again."
+        : "Telegram sign-in failed.";
+    void backend.disconnect();
+    errorScreen("Sign in with Telegram", msg, [
+      button("Try again", () => pair(canCancel), "raised", true),
+    ], () => pair(canCancel));
+  }
+}
+
+async function telegramPhoneSignInScreen(
+  session: DeviceSession,
+  backend: Awaited<ReturnType<NonNullable<Awaited<ReturnType<typeof telegramModule>>>["createStandaloneBackend"]>>,
+  startInfo: { id: string; apiId: number; apiHash: string; botUsername: string; startParam: string; expiresAt: string },
+  canCancel: boolean,
+) {
+  let step: "phone" | "code" | "password" = "phone";
+  let phone = "+";
+  let code = "";
+  let phoneCodeHash = "";
+  let passwordTries = 0;
+  let errText = "";
+
+  const draw = () => {
+    const cancel = () => { void backend.disconnect(); void pair(canCancel); };
+    if (step === "password") {
+      const pwInput = document.createElement("input");
+      pwInput.type = "password";
+      pwInput.placeholder = "Two-step verification password";
+      pwInput.className = "focusable";
+      pwInput.setAttribute("data-autofocus", "1");
+      const submit = button("Submit password", async () => {
+        try {
+          const auth = await backend.signInWithPassword(pwInput.value);
+          await finishStandaloneTelegramSignIn(session, backend, startInfo, auth, canCancel);
+        } catch (e) {
+          const mapped = mapTelegramError(e);
+          passwordTries++;
+          if (mapped.code === "FLOOD_WAIT" && mapped.floodSeconds) {
+            errText = formatFloodWaitMinutes(mapped.floodSeconds);
+          } else if (passwordTries >= 3) {
+            void backend.disconnect();
+            errorScreen("Too many wrong passwords", "Please start Telegram sign-in again.", [
+              button("Back", () => pair(canCancel), "raised", true),
+            ], () => pair(canCancel));
+            return;
+          } else {
+            errText = `Wrong password (${3 - passwordTries} tries left).`;
+          }
+          draw();
+        }
+      }, "raised");
+      show([h("div", "center-screen pad", undefined, [h("div", "session-panel", undefined, [
+        brandMark(),
+        h("div", "screen-title", "Telegram password"),
+        errText ? h("div", "pin-error", errText) : h("div", "settings-text small", "Enter your Telegram two-step verification password."),
+        pwInput,
+        h("div", "row-buttons", undefined, [submit, button("Cancel", cancel, "panel")]),
+      ])])], cancel);
+      return;
+    }
+
+    const value = step === "phone" ? phone : code;
+    const digits = "1234567890".split("").map((d) => button(d, () => {
+      if (step === "phone") phone += d;
+      else code += d;
+      draw();
+    }, "panel"));
+    digits.push(button("Del", () => {
+      if (step === "phone" && phone.length > 1) phone = phone.slice(0, -1);
+      else if (step === "code" && code.length > 0) code = code.slice(0, -1);
+      draw();
+    }, "panel"));
+    digits.push(button("Next", async () => {
+      errText = "";
+      try {
+        if (step === "phone") {
+          const sent = await backend.sendPhoneCode(phone);
+          phoneCodeHash = sent.phoneCodeHash;
+          step = "code";
+          draw();
+        } else {
+          const res = await backend.signInWithCode(phone, phoneCodeHash, code);
+          if (res.kind === "password_required") {
+            step = "password";
+            draw();
+          } else {
+            await finishStandaloneTelegramSignIn(session, backend, startInfo, res, canCancel);
+          }
+        }
+      } catch (e) {
+        const mapped = mapTelegramError(e);
+        if (mapped.code === "FLOOD_WAIT" && mapped.floodSeconds) errText = formatFloodWaitMinutes(mapped.floodSeconds);
+        else if (mapped.code === "PHONE_NUMBER_INVALID") errText = "That phone number isn't valid.";
+        else if (mapped.code === "PHONE_CODE_INVALID") errText = "Wrong or expired code.";
+        else errText = "Telegram sign-in failed.";
+        draw();
+      }
+    }, "raised", true));
+
+    show([h("div", "center-screen pad", undefined, [h("div", "session-panel", undefined, [
+      brandMark(),
+      h("div", "screen-title", step === "phone" ? "Enter phone number" : "Enter Telegram code"),
+      h("div", "pin-boxes ltr", value || " "),
+      errText ? h("div", "pin-error", errText) : h("div"),
+      h("div", "row-buttons", undefined, digits),
+      button("Cancel", cancel, "panel"),
+    ])])], cancel);
+  };
+
+  draw();
+}
+
+async function finishStandaloneTelegramSignIn(
+  session: DeviceSession,
+  backend: Awaited<ReturnType<NonNullable<Awaited<ReturnType<typeof telegramModule>>>["createStandaloneBackend"]>>,
+  startInfo: { id: string; apiId: number; apiHash: string; botUsername: string; startParam: string; expiresAt: string },
+  auth: { sessionString: string; userId: string },
+  canCancel: boolean,
+) {
+  loading("Signing in to Cablegram…");
+  try {
+    await backend.startBot(startInfo.botUsername, startInfo.startParam);
+  } catch {
+    void backend.disconnect();
+    errorScreen("Bot unreachable", "Could not reach the Cablegram bot in Telegram.", [
+      button("Try again", () => pair(canCancel), "raised", true),
+    ], () => pair(canCancel));
+    return;
+  }
+  void backend.disconnect();
+
+  let deadline = Date.now() + 30_000;
+  let choosing = false;
+  let cancelled = false;
+  while (Date.now() < deadline && !cancelled) {
+    try {
+      const st = await api.telegramStartState(session, startInfo.id);
+      if (cancelled) return;
+      if (st.state === "choosing" && !choosing) {
+        // Several Cablegram accounts use this Telegram: the person picks one in the bot, so wait longer.
+        choosing = true;
+        deadline = Date.now() + 5 * 60_000;
+        const cancel = () => { cancelled = true; void pair(canCancel); };
+        const cancelButton = button("Cancel", cancel, "raised", true);
+        cancelButton.setAttribute("data-autofocus", "");
+        show([h("div", "unhappy", undefined, [
+          h("div", "unhappy-text", undefined, [
+            h("div", "eyebrow coral", "CABLEGRAM"),
+            h("div", "unhappy-title", "Choose the account in Telegram"),
+            h("div", "unhappy-message", "This Telegram account is used by more than one Cablegram account. The Cablegram bot sent you a message: choose the account for this TV there."),
+            h("div", "stack", undefined, [cancelButton]),
+          ]),
+        ])], cancel);
+      }
+      if (st.state === "expired") break;
+      if (st.state === "ambiguous") {
+        errorScreen(
+          "Multiple Cablegram accounts",
+          "This Telegram account is used by more than one Cablegram account. Pair the TV with your phone instead.",
+          [button("Pair with your phone", () => pair(canCancel), "raised", true)],
+          () => pair(canCancel),
+        );
+        return;
+      }
+      const p = await api.pairingStatus(session);
+      if (cancelled) return;
+      if (p.status === "paired" && p.accessToken) {
+        const me = await api.me(p.accessToken);
+        if (!verifyTelegramUserIdMatch(me.user?.telegramUserId, auth.userId)) {
+          await api.revokeSelf(p.accessToken).catch(() => {});
+          errorScreen(
+            "Signed in to a different Telegram account",
+            "The Cablegram account didn't match this TV's Telegram session.",
+            [button("Back", () => pair(canCancel), "raised", true)],
+            () => pair(canCancel),
+          );
+          return;
+        }
+        saveSession(session.sessionId, auth.sessionString, localStorage);
+        addPairedAccount({ sessionId: session.sessionId, token: p.accessToken, lanCapability: p.lanCapability });
+        connectedWelcome = true;
+        void loadProfiles();
+        return;
+      }
+    } catch { /* keep polling */ }
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  if (cancelled) return;
+  errorScreen("Sign-in timed out", "Telegram bot did not confirm in time.", [
+    button("Try again", () => pair(canCancel), "raised", true),
+  ], () => pair(canCancel));
+}
+
+/**
+ * Store review: a reviewer signs this TV in with the code from the review notes, with no phone or website. The pairing
+ * screen offers it only while the server says so.
+ */
+function reviewerCodeScreen(session: DeviceSession, email: string, canCancel: boolean, error?: string) {
+  let digits = "";
+  let pending = false;
+  const back = () => void pair(canCancel);
+  const dots = h("div", "pin-dots ltr");
+  const status = h("div", `pin-status${error ? " warning" : ""}`, error ?? "Enter the 6-digit code from the review notes.");
+  const draw = () => {
+    dots.textContent = "";
+    for (let i = 0; i < 6; i++) dots.appendChild(h("i", i < digits.length ? "on" : undefined));
+  };
+  const add = (d: string) => { if (!pending && digits.length < 6) { digits += d; draw(); } };
+  const del = () => { if (!pending) { digits = digits.slice(0, -1); draw(); } };
+  const submit = async () => {
+    if (pending || digits.length !== 6) return;
+    pending = true;
+    status.className = "pin-status";
+    status.textContent = "Signing in…";
+    try {
+      await api.reviewerSignIn(session, email, digits);
+      const paired = await api.pairingStatus(session);
+      if (paired.status !== "paired" || !paired.accessToken) throw new Error(paired.status);
+      addPairedAccount({ sessionId: session.sessionId, token: paired.accessToken, lanCapability: paired.lanCapability });
+      connectedWelcome = true;
+      void loadProfiles();
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "pin_expired") { back(); return; }
+      reviewerCodeScreen(session, email, canCancel, e instanceof ApiError && e.code === "invalid_code"
+        ? "That code isn't right. Check it and try again."
+        : "Couldn't sign in. Check the TV's connection and try again.");
+    }
+  };
+  draw();
+  const key = (label: string, onSelect: () => void, first = false) => {
+    const k = focusable("div", "pin-key", onSelect, [], label);
+    if (first) k.setAttribute("data-autofocus", "");
+    return k;
+  };
+  const rows = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"]].map((r) =>
+    h("div", "pin-key-row", undefined, r.map((d) => key(d, () => add(d), d === "1"))));
+  rows.push(h("div", "pin-key-row", undefined, [key("⌫", del), key("0", () => add("0")), key("OK", () => void submit())]));
+  show([h("div", "center-screen pad", undefined, [h("div", "pin-panel", undefined, [
+    h("div", "pin-info", undefined, [
+      brandMark(),
+      h("div", "pin-eyebrow", "Store review"),
+      h("div", "pin-name", "Sign in with a code"),
+      dots, status,
+      button("Cancel", back, "raised"),
+    ]),
+    h("div", "keypad ltr", undefined, rows),
+  ])])], back);
+  screenKeys = (k, e) => {
+    if (k === "digit") { add(String.fromCharCode(e.keyCode)); return true; }
+    if (k === "delete" || e.keyCode === 8) { del(); return true; }
+    return false;
+  };
 }
 
 // ---- Profiles ----------------------------------------------------------------------------------------------------
@@ -280,21 +652,25 @@ let connectedWelcome = false;
 const sharedTv = () => store.accounts().length > 1;
 
 /** Profiles of every account on this TV; an account the server no longer knows is dropped. */
-async function loadProfiles() {
-  const list = store.accounts();
-  if (!list.length) { profileEntries = []; current = null; void pair(false); return; }
-  if (!root.querySelector(".picker")) loading();
-  void api.server().catch(() => undefined);
+async function fetchProfileEntries(): Promise<{ entries: ProfileEntry[]; failed: boolean }> {
   const entries: ProfileEntry[] = [];
   let failed = false;
-  for (const account of list) {
+  for (const account of store.accounts()) {
     try {
       (await api.profiles(account.token)).forEach((profile) => entries.push({ profile, account }));
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) store.removeAccount(account.sessionId);
+      if (e instanceof ApiError && e.status === 401) forgetAccount(account.sessionId);
       else failed = true;
     }
   }
+  return { entries, failed };
+}
+
+async function loadProfiles() {
+  if (!store.accounts().length) { profileEntries = []; current = null; stopLive(); void pair(false); return; }
+  if (!root.querySelector(".picker")) loading();
+  void api.server().catch(() => undefined);
+  const { entries, failed } = await fetchProfileEntries();
   profileEntries = entries;
   if (!store.accounts().length) { void pair(false); return; }
   if (!entries.length && failed) {
@@ -409,33 +785,69 @@ async function proceedWithProfile(entry: ProfileEntry) {
   let waiting = true;
   const cancel = () => {
     waiting = false;
+    backToCurrentAccount();
     void api.cancelProfileSwitch(requestId, token).catch(() => {});
     picker();
   };
+  // The answer arrives on the requesting account's socket.
+  ensureLive(entry.account);
+  let meInfo: Awaited<ReturnType<typeof api.me>> | undefined;
+  try { meInfo = await api.me(token); } catch { /* ignore */ }
+  const isTelegramOnly = meInfo?.user?.email === null;
+  const botLinked = meInfo?.household.telegramBotLinked === true;
+  const approvalButtons: Node[] = [];
+  if (request.botBlocked && import.meta.env.VITE_TG_DIRECT === "1") {
+    const session = savedSession(entry.account.sessionId, localStorage);
+    if (session) {
+      approvalButtons.push(button("Ask Telegram again", async () => {
+        try {
+          const cfg = await api.telegramClientConfig();
+          const linkStart = await api.telegramBotLinkStart();
+          const tg = await telegramModule();
+          if (tg) await tg.sendBotStartWithSession(cfg, session, linkStart.botUsername, linkStart.startParam, true);
+          waiting = false;
+          void proceedWithProfile(entry);
+        } catch { /* ignore */ }
+      }, "raised"));
+    }
+  }
+  approvalButtons.push(button("Cancel", cancel, "raised", !request.botBlocked));
+  const approvalText = request.botBlocked
+    ? "Cablegram's bot is blocked in Telegram. Tap Ask Telegram again to unblock and retry."
+    : botLinked
+      ? (isTelegramOnly
+        ? "Check Telegram: the Cablegram bot asked you to allow this TV."
+        : "Check Telegram: the Cablegram bot asked you to allow this TV. Or tap Allow in the Cablegram app on your phone.")
+      : sharedTv()
+        ? "Other accounts use this TV too, so this account's phone has to allow it. Open Cablegram on that phone and tap Allow."
+        : "This account is locked. Open Cablegram on a phone signed in to it and tap Allow.";
   show([h("div", "center-screen pad", undefined, [h("div", "approval-panel", undefined, [
     brandMark(),
-    h("div", "pin-eyebrow", "Allow on your phone"),
+    h("div", "pin-eyebrow", botLinked ? "Allow in Telegram" : "Allow on your phone"),
     h("div", "pin-name", entry.profile.name),
-    h("div", "approval-text", sharedTv()
-      ? "Other accounts use this TV too, so this account's phone has to allow it. Open Cablegram on that phone and tap Allow."
-      : "This account is locked. Open Cablegram on a phone signed in to it and tap Allow."),
-    button("Cancel", cancel, "raised", true),
+    h("div", "approval-text", approvalText),
+    ...approvalButtons,
   ])])], cancel);
-  every(2_000, async () => {
+  const check = async () => {
     if (!waiting) return;
     let status: string | undefined;
     // A missed poll (Wi-Fi blip) keeps waiting; the server expires the request.
     try { status = (await api.profileSwitch(requestId, token)).status; } catch { return; }
     if (!waiting) return;
     if (status === "approved") { waiting = false; void openProfile(entry); }
-    else if (status === "denied") { waiting = false; picker(`Your phone didn't allow ${entry.profile.name}.`); }
-    else if (status === "expired") { waiting = false; picker(`Nobody allowed ${entry.profile.name} on a phone in time. Try again.`); }
-  });
+    else if (status === "denied") { waiting = false; backToCurrentAccount(); picker(`Your phone didn't allow ${entry.profile.name}.`); }
+    else if (status === "expired") { waiting = false; backToCurrentAccount(); picker(`Nobody allowed ${entry.profile.name} on a phone in time. Try again.`); }
+  };
+  // The server pushes the answer; this slower poll covers a missed push or a socket that is down.
+  switchNudge = check;
+  screenCleanup.push(() => { if (switchNudge === check) switchNudge = null; });
+  every(10_000, check);
 }
 
 async function openProfile(entry: ProfileEntry) {
   current = entry;
   store.setActive(entry.account.sessionId, entry.profile.id);
+  ensureLive(entry.account);
   libraryState = { rail: "home", type: "all", genre: null, show: null, focusId: null };
   await loadLibrary();
 }
@@ -450,7 +862,7 @@ function sessionActions() {
     h("div", "session-title", "TV session"),
     h("div", "muted session-sub", "Choose an action"),
     button("Switch profile", () => picker(), "primary", true),
-    button("Sign out", () => { current = null; videos = []; void loadProfiles(); }),
+    button("Sign out", () => { current = null; videos = []; stopLive(); void loadProfiles(); }),
     // On a shared TV this removes only the open account; with one account it unpairs the TV.
     button(shared ? "Remove this account from this TV" : "Unpair this TV",
       () => (shared ? confirmUnpair(removeCurrentAccount, "Remove this account from this TV?",
@@ -471,8 +883,12 @@ function confirmUnpair(onUnpair: () => void, title = "Unpair this TV?",
 
 async function unpairEverything() {
   loading("Unpairing…");
+  // Every account's Telegram on this TV signs out too; the application's Telegram identity is fetched while a sign-in still works.
+  const config = telegramConfigForSignOut();
   await Promise.all(store.accounts().map((a) => api.revokeSelf(a.token).catch(() => {})));
+  signOutTelegram(takeAllSessions(), config);
   store.clearAccounts();
+  stopLive();
   current = null; videos = []; profileEntries = [];
   void pair(false);
 }
@@ -481,10 +897,50 @@ async function removeCurrentAccount() {
   const account = current?.account;
   if (!account) return;
   loading("Removing this account…");
+  const config = telegramConfigForSignOut();
   await api.revokeSelf(account.token).catch(() => {});
-  store.removeAccount(account.sessionId);
+  forgetAccount(account.sessionId, config);
+  stopLive();
   current = null; videos = [];
   void loadProfiles();
+}
+
+/**
+ * A pairing finished. The same account paired again replaces its old sign-ins here (the server already did), and their
+ * Telegram session moves to the new one, so the TV keeps streaming (issue #219).
+ */
+function addPairedAccount(account: store.Account) {
+  for (const old of store.sameAccount(account)) {
+    const dropped = moveSession(old.sessionId, account.sessionId);
+    if (dropped) signOutTelegram([dropped]);
+    store.removeAccount(old.sessionId);
+  }
+  store.addAccount(account);
+}
+
+/** An account left this TV: its sign-in and its own Telegram session go; the other accounts keep theirs. */
+function forgetAccount(sessionId: string, config?: Promise<TelegramConfig | null>) {
+  const session = takeSession(sessionId);
+  if (session) signOutTelegram([session], config);
+  store.removeAccount(sessionId);
+}
+
+type TelegramConfig = { apiId: number; apiHash: string };
+
+function telegramConfigForSignOut(): Promise<TelegramConfig | null> {
+  if (import.meta.env.VITE_TG_DIRECT !== "1") return Promise.resolve(null);
+  return api.telegramClientConfig().catch(() => null);
+}
+
+/** Ends Telegram sessions this TV no longer keeps, so they leave the person's Telegram devices. Best effort, in the background. */
+function signOutTelegram(sessions: string[], config: Promise<TelegramConfig | null> = telegramConfigForSignOut()) {
+  if (!sessions.length || import.meta.env.VITE_TG_DIRECT !== "1") return;
+  void (async () => {
+    const cfg = await config;
+    if (!cfg) return;
+    const mod = await telegramModule();
+    for (const session of sessions) await mod.signOut(cfg, session).catch(() => {});
+  })().catch(() => {});
 }
 
 /** Shown once over the library right after pairing. "Start watching" has focus, so OK or Back closes it. */
@@ -502,10 +958,164 @@ function showConnectedWelcome() {
   ]), closeModal);
 }
 
+// ---- Live sync ---------------------------------------------------------------------------------------------------
+// The server pushes "something changed" hints over a socket. A hint only makes the TV refetch over REST; the screen
+// is redrawn in place (same rail, filter, open show and focused card) and never while a video is playing.
+
+let live: Live | null = null;
+let liveSession: string | null = null;
+let liveWasDown = false;
+/** The profile-switch wait screen's "check now". */
+let switchNudge: (() => void) | null = null;
+let refreshing = false;
+let refreshAgain = false;
+
+const libraryOnShow = () => !!root.querySelector(".library");
+const playerOnShow = () => !!root.querySelector("video");
+
+function ensureLive(account: Account) {
+  if (live && liveSession === account.sessionId) return;
+  stopLive();
+  liveSession = account.sessionId;
+  const token = account.token;
+  live = startLive({
+    ticket: () => api.socketTicket(token),
+    socketUrl: (ticket) => api.socketUrl(ticket),
+    onChanged: onLiveChange,
+    // Whatever happened while the socket was down is picked up when it returns.
+    onState: (up) => { if (up && liveWasDown) { void refreshQuietly(); void refreshProfilesQuietly(); } liveWasDown = !up; },
+  });
+}
+
+function stopLive() {
+  live?.stop();
+  live = null; liveSession = null; liveWasDown = false;
+}
+
+/** After a refused or cancelled switch the socket goes back to the account whose library is still on screen. */
+function backToCurrentAccount() {
+  if (current) ensureLive(current.account);
+}
+
+function onLiveChange(change: LiveChange) {
+  if (change.scope === "catalog") {
+    // A My List change belongs to one profile; other profiles' TVs have nothing to refresh.
+    if (change.profileId && current && change.profileId !== current.profile.id) return;
+    void refreshQuietly();
+  } else if (change.scope === "profiles") void refreshProfilesQuietly();
+  else if (switchNudge) switchNudge();
+}
+
+/** Refetches the catalog without a loading screen and redraws only if something differs. */
+async function refreshQuietly() {
+  const entry = current;
+  // The player's exit reloads the library, so a change during playback needs nothing now.
+  if (!entry || playerOnShow()) return;
+  if (refreshing) { refreshAgain = true; return; }
+  refreshing = true;
+  try {
+    const next = await api.catalog(entry.profile.id);
+    if (current !== entry || playerOnShow()) return;
+    if (JSON.stringify(next) !== JSON.stringify(videos)) {
+      videos = next;
+      redrawLibraryInPlace();
+    }
+  } catch { /* the slow poll or the next hint tries again */ }
+  finally {
+    refreshing = false;
+    if (refreshAgain) { refreshAgain = false; void refreshQuietly(); }
+  }
+}
+
+/** The ids of the cards in a shelf, in order, so focus can land on a neighbour when its card is gone. */
+function shelfIds(shelf: string | null): string[] {
+  if (shelf === null) return [];
+  return Array.prototype.slice.call(root.querySelectorAll(`.card[data-shelf="${cssEscape(shelf)}"]`))
+    .map((c: Element) => c.getAttribute("data-id") ?? "");
+}
+
+function redrawLibraryInPlace(attempt = 0) {
+  if (!libraryOnShow()) return; // another screen is up; Back redraws from the fresh `videos`
+  if (modal) {
+    // A dialog is open; the redraw would close it. Try again shortly.
+    if (attempt < 20) window.setTimeout(() => { if (current && libraryOnShow()) redrawLibraryInPlace(attempt + 1); }, 1_500);
+    return;
+  }
+  const active = document.activeElement as HTMLElement | null;
+  const onCard = !!active && active.classList.contains("card") && !!active.getAttribute("data-id");
+  const shelf = onCard ? active!.getAttribute("data-shelf") : null;
+  const cardId = onCard ? active!.getAttribute("data-id") : null;
+  const siblings = shelfIds(shelf);
+  const elId = !onCard && active && active.id ? active.id : null;
+  const pills = Array.prototype.slice.call(root.querySelectorAll(".topbar .pill")) as HTMLElement[];
+  const pillIndex = !onCard && active ? pills.indexOf(active) : -1;
+  const open = libraryState.show;
+  if (open && !toEntries(videos).some((e) => e.kind === "show" && e.id === open.id)) {
+    libraryState = { ...libraryState, show: null, focusId: null }; // the open show was removed
+  }
+  libraryScreen();
+  if (cardId) {
+    const find = (id: string) => root.querySelector(`.card[data-shelf="${cssEscape(shelf ?? "")}"][data-id="${cssEscape(id)}"]`) as HTMLElement | null
+      ?? root.querySelector(`.card[data-id="${cssEscape(id)}"]`) as HTMLElement | null;
+    let target = find(cardId);
+    if (!target) {
+      // Its title is gone: the next card in the row, else the one before it.
+      const at = siblings.indexOf(cardId);
+      const order = siblings.slice(at + 1).concat(siblings.slice(0, at).reverse());
+      for (let i = 0; i < order.length && !target; i++) target = find(order[i]);
+    }
+    if (target) { libraryState = { ...libraryState, focusId: target.getAttribute("data-id") }; focusCard(target); }
+  } else if (elId) {
+    const el = document.getElementById(elId);
+    if (el) focusEl(el);
+  } else if (pillIndex >= 0) {
+    const again = root.querySelectorAll(".topbar .pill")[pillIndex] as HTMLElement | undefined;
+    if (again) focusEl(again);
+  }
+}
+
+/** The profile list for the picker (and a deleted profile), without touching the screen unless the picker is up. */
+async function refreshProfilesQuietly() {
+  if (!store.accounts().length) return;
+  const { entries, failed } = await fetchProfileEntries();
+  if (failed && !entries.length) return;
+  profileEntries = entries;
+  const entry = current;
+  if (entry) {
+    const same = entries.filter((x) => x.profile.id === entry.profile.id && x.account.sessionId === entry.account.sessionId)[0];
+    if (same) entry.profile = same.profile;
+    else if (!playerOnShow()) { current = null; videos = []; picker(); return; } // that profile was deleted
+  }
+  if (root.querySelector(".picker")) {
+    const tiles = Array.prototype.slice.call(root.querySelectorAll(".picker .profile-tile")) as Element[];
+    const at = tiles.indexOf(document.activeElement as Element);
+    const message = (root.querySelector(".picker-message") as HTMLElement | null)?.textContent ?? undefined;
+    const pending = !!root.querySelector(".profile-tile.disabled");
+    picker(message && message !== "Choose your profile" ? message : undefined, pending);
+    const after = root.querySelectorAll(".picker .profile-tile")[Math.min(at, tiles.length - 1)] as HTMLElement | undefined;
+    if (at >= 0 && after) focusEl(after);
+  }
+}
+
+function foreground() {
+  live?.nudge(true);
+  void refreshQuietly();
+  void refreshProfilesQuietly();
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") foreground(); });
+document.addEventListener("webOSRelaunch", foreground);
+window.addEventListener("online", () => live?.nudge());
+// Fallback: while the socket is down the library is refetched every 30 s (only on the library screen, never over a video).
+window.setInterval(() => { if (current && !(live && live.isUp()) && libraryOnShow()) void refreshQuietly(); }, 30_000);
+
 // ---- Library -----------------------------------------------------------------------------------------------------
 
-type Rail = "home" | "player" | "library" | "settings";
-interface LibraryState { rail: Rail; type: LibraryType; genre: string | null; show: Show | null; focusId: string | null }
+type Rail = "home" | "player" | "library" | "telegram" | "settings";
+interface LibraryState {
+  rail: Rail; type: LibraryType; genre: string | null; show: Show | null; focusId: string | null;
+  /** The "All titles" grid's type chip and sort order (default: all, recently added). */
+  titlesType?: "all" | "movie" | "tv"; titlesSort?: TitlesSort;
+}
 let libraryState: LibraryState = { rail: "home", type: "all", genre: null, show: null, focusId: null };
 let videos: Title[] = [];
 
@@ -516,7 +1126,7 @@ async function loadLibrary() {
   try {
     videos = await api.catalog(entry.profile.id);
   } catch (e) {
-    if (e instanceof ApiError && e.status === 401) { store.removeAccount(entry.account.sessionId); current = null; void loadProfiles(); return; }
+    if (e instanceof ApiError && e.status === 401) { forgetAccount(entry.account.sessionId); stopLive(); current = null; void loadProfiles(); return; }
     errorScreen("Can't load your library", "Check the TV's internet connection and try again.",
       [button("Try again", () => loadLibrary())], () => picker());
     return;
@@ -574,12 +1184,14 @@ function libraryScreen() {
   avatarBtn.id = "rail-avatar";
   avatarBtn.addEventListener("focus", () => { avatarLabel.textContent = "Switch"; });
   avatarBtn.addEventListener("blur", () => { avatarLabel.textContent = entry.profile.name; });
+  const hasTgSession = import.meta.env.VITE_TG_DIRECT === "1" && !!savedSession(entry.account.sessionId, localStorage);
   const rail = h("div", "rail", undefined, [
     avatarBtn,
     h("div", "rail-gap"),
     railItem("rail-home", "home", "Home", "home", () => go("home", "all")),
     railItem("rail-player", "player", "Continue", "player", () => go("player", "watchlist")),
     railItem("rail-library", "library", "My List", "library", () => go("library", "mylist")),
+    ...(hasTgSession ? [railItem("rail-telegram", "telegram", "Telegram", "telegram", () => go("telegram", st.type))] : []),
     h("div", "rail-spacer"),
     railItem("rail-settings", "settings", "Settings", "settings", () => go("settings", st.type)),
   ]);
@@ -598,6 +1210,7 @@ function libraryScreen() {
       pill("All", st.type === "all", setType("all")),
       pill("Movies", st.type === "movie", setType("movie")),
       pill("TV Shows", st.type === "tv", setType("tv")),
+      pill("All titles", st.type === "titles", setType("titles")),
       pill(`Genre: ${st.genre ?? "All"}`, !!st.genre, () => {
         if (!genres.length) return;
         const i = st.genre ? genres.indexOf(st.genre) : -1;
@@ -607,7 +1220,7 @@ function libraryScreen() {
       }, true),
     ]));
   } else {
-    top.appendChild(h("div", "topbar-title", ({ home: "Home", player: "Continue watching", library: "My List", settings: "Settings" } as const)[st.rail]));
+    top.appendChild(h("div", "topbar-title", ({ home: "Home", player: "Continue watching", library: "My List", telegram: "Telegram", settings: "Settings" } as const)[st.rail]));
   }
   top.appendChild(h("div", "flex"));
   top.appendChild(clock());
@@ -662,7 +1275,67 @@ function libraryScreen() {
     void startPlayback(v);
   };
 
-  if (st.rail === "settings") {
+  if (st.rail === "telegram") {
+    const tgHost = h("div", "tg-section-host");
+    main.appendChild(tgHost);
+    const tgSession = savedSession(entry.account.sessionId, localStorage);
+    if (tgSession && import.meta.env.VITE_TG_DIRECT === "1") {
+      void (async () => {
+        const tg = await telegramModule();
+        const cfg = await api.telegramClientConfig();
+        if (!tg) return;
+        const discStore = new DiscoveryStore(entry.account.sessionId, localStorage);
+        const transport = tg.createGramJsDiscoveryTransport(cfg, tgSession);
+        let libraryChatId: string | null = null;
+        try {
+          const link = await api.telegramLink();
+          if (link.linked) libraryChatId = "library";
+        } catch { /* ignore */ }
+        const controller = new DiscoveryController(transport, discStore, () => libraryChatId);
+        renderTelegramSection(tgHost, {
+          controller,
+          hasLibraryChannel: () => !!libraryChatId,
+          isFirstTime: () => discStore.load().scanResults.length === 0 && discStore.load().chosenChats.length === 0,
+          onFirstConsentAgreed: async () => {
+            await api.setTelegramSection(true).catch(() => {});
+            try {
+              const me = await api.me();
+              if (!me.household.telegramBotLinked) {
+                const ls = await api.telegramBotLinkStart();
+                await tg.sendBotStartWithSession(cfg, tgSession, ls.botUsername, ls.startParam);
+              }
+            } catch { /* ignore */ }
+          },
+          onPlayVideo: (v) => {
+            void (async () => {
+              const source = await tg.openTelegramSource({ chatId: v.chatId, messageId: v.messageId }, cfg, tgSession);
+              const placeholderTitle = {
+                id: `tg:${v.chatId}:${v.messageId}`,
+                title: v.title,
+                durationSeconds: v.durationSeconds,
+                mediaType: "movie",
+                inMyList: false,
+                sources: [{ kind: "telegram", isPrivate: false }],
+                genres: [],
+                addedAt: "",
+                isPrivate: false,
+                sourceKinds: ["telegram"],
+              };
+              const placeholderEntry = toEntries([placeholderTitle])[0];
+              void placeholderEntry;
+              void source;
+            })();
+          },
+          onAddedToLibrary: async () => {
+            await loadLibrary();
+          },
+          onBackToMenu: () => go("home", "all"),
+          inLibraryIds: () => new Set<string>(),
+        });
+        focusFirst(tgHost);
+      })();
+    }
+  } else if (st.rail === "settings") {
     main.appendChild(settingsPanel());
     show([h("div", "library", undefined, [ambient, h("div", "lib-row", undefined, [rail, main])])], libraryBack);
     focusEl(document.getElementById("rail-settings")!);
@@ -702,6 +1375,74 @@ function libraryScreen() {
     show([h("div", "library", undefined, [ambient, h("div", "lib-row", undefined, [rail, main])])], closeShow);
     const focusTarget = strip.querySelector(`[data-id="${cssEscape(target)}"]`) as HTMLElement | null;
     if (focusTarget) focusCard(focusTarget);
+    installLibraryKeys(rail, () => lastContent, (el) => { lastContent = el; });
+    return;
+  }
+
+  if (st.type === "titles" && st.rail === "home" && videos.length) {
+    // ---- All titles: every title once in a grid, with type chips and a sort pill.
+    const tType = st.titlesType ?? "all";
+    const tSort = st.titlesSort ?? "recent";
+    const entries = allTitles(videos, tType, tSort);
+    const chip = (label: string, selected: boolean, onSelect: () => void, outlined = false) => {
+      const el = focusable("div", `pill${selected ? " selected" : ""}${outlined ? " outlined" : ""}`, onSelect, [], label);
+      el.setAttribute("data-left", "rail-home");
+      return el;
+    };
+    const retitle = (patch: Partial<LibraryState>, index: number) => () => {
+      libraryState = { ...st, ...patch, show: null, focusId: null };
+      libraryScreen();
+      const el = root.querySelectorAll(".titles-bar .pill")[index] as HTMLElement | undefined;
+      if (el) focusEl(el);
+    };
+    // OK steps through the orders: Recently added, Title A–Z, Year.
+    const nextSort = TITLES_SORTS[(TITLES_SORTS.indexOf(tSort) + 1) % TITLES_SORTS.length];
+    const chips = [
+      chip("All", tType === "all", retitle({ titlesType: "all" }, 0)),
+      chip("Movies", tType === "movie", retitle({ titlesType: "movie" }, 1)),
+      chip("TV Shows", tType === "tv", retitle({ titlesType: "tv" }, 2)),
+      chip(`Sort: ${TITLES_SORT_LABEL[tSort]}`, false, retitle({ titlesSort: nextSort }, 3), true),
+    ];
+    chips.forEach((c, i) => { c.id = `titles-chip-${i}`; });
+    main.appendChild(h("div", "titles-bar", undefined, chips.concat([h("div", "titles-count", String(entries.length))])));
+    // Down from a top pill lands on the chip below it (All, Movies, TV Shows, then the sort pill for the rest), not past the chips.
+    const topPills = top.querySelectorAll(".pill");
+    for (let i = 0; i < topPills.length; i++) topPills[i].setAttribute("data-down", `titles-chip-${Math.min(i, 3)}`);
+    const grid = h("div", "titles-grid");
+    entries.forEach((e) => {
+      const isShow = e.kind === "show";
+      grid.appendChild(posterCard({
+        id: e.id, shelf: "titles", title: e.title, caption: e.title,
+        poster: e.kind === "movie" ? (e.video.isPrivate ? privateThumbnail(e.video.id) : e.video.posterUrl) : e.show.poster,
+        progress: entryProgress(e), inMyList: entryInMyList(e),
+        badge: isShow ? (e.show.episodes.length === 1 ? episodeBadge(e.show.episodes[0]) : undefined) ?? `${e.show.episodes.length} EP` : undefined,
+        sourceBadge: entrySourceBadge(e), first: false,
+        onFocus: () => { libraryState = { ...st, focusId: e.id }; },
+        onSelect: () => {
+          if (e.kind === "movie") play(e.video);
+          else { libraryState = { ...st, show: fullShows[e.id] ?? e.show, focusId: null }; libraryScreen(); }
+        },
+        onLong: () => toggleMyList(e),
+      }));
+    });
+    main.appendChild(entries.length
+      ? h("div", "titles-wrap", undefined, [grid])
+      : h("div", "empty-wrap", undefined, [h("div", "empty-search", "No titles match these filters.")]));
+    show([h("div", "library", undefined, [ambient, h("div", "lib-row", undefined, [rail, main])])], libraryBack);
+    // The first column goes Left to the menu, as the first poster of a row does.
+    const cards = Array.prototype.slice.call(grid.children) as HTMLElement[];
+    if (cards.length) {
+      const firstColumn = cards[0].offsetLeft;
+      const lastRow = cards[cards.length - 1].offsetTop;
+      cards.forEach((c, i) => {
+        c.id = `title-card-${i}`;
+        if (c.offsetLeft === firstColumn) c.setAttribute("data-left", "rail-home");
+        // Down on the last row stays put; it must not jump to the menu's Settings.
+        if (c.offsetTop === lastRow) c.setAttribute("data-down", c.id);
+      });
+    }
+    const back = st.focusId ? grid.querySelector(`.card[data-id="${cssEscape(st.focusId)}"]`) as HTMLElement | null : null;
+    if (back) focusCard(back); else focusPill("titles");
     installLibraryKeys(rail, () => lastContent, (el) => { lastContent = el; });
     return;
   }
@@ -780,8 +1521,8 @@ function libraryScreen() {
 }
 
 function focusPill(which: LibraryType | "genre") {
-  const pills = root.querySelectorAll(".pill");
-  const index = { all: 0, movie: 1, tv: 2, genre: 3 } as Record<string, number>;
+  const pills = root.querySelectorAll(".topbar .pill");
+  const index = { all: 0, movie: 1, tv: 2, titles: 3, genre: 4 } as Record<string, number>;
   const el = pills[index[which] ?? 0] as HTMLElement | undefined;
   if (el) focusEl(el);
 }
@@ -851,6 +1592,19 @@ function focusCard(el: HTMLElement) {
 /** Keeps a focused card (and its shelf) on screen, the way a LazyRow inside a LazyColumn scrolls. */
 function bringIntoView(card: HTMLElement) {
   const strip = card.parentElement as HTMLElement;
+  if (strip.className === "titles-grid") {
+    // The All titles grid scrolls vertically, keeping the focused row in view.
+    const wrap = strip.parentElement as HTMLElement;
+    let y = -(parseFloat(strip.getAttribute("data-y") || "0"));
+    const top = card.offsetTop - 40;
+    const bottom = card.offsetTop + card.offsetHeight + 100;
+    if (top < y) y = top;
+    else if (bottom > y + wrap.clientHeight) y = bottom - wrap.clientHeight;
+    y = Math.max(0, y);
+    strip.setAttribute("data-y", String(-y));
+    strip.style.transform = `translateY(${-y}px)`;
+    return;
+  }
   const wrap = strip.parentElement as HTMLElement;
   const pad = 8;
   const left = card.offsetLeft - pad;
@@ -918,20 +1672,98 @@ function settingsPanel(): HTMLElement {
   connNodes.push(
     h("div", "settings-heading", "Telegram"),
     h("div", "settings-text small", import.meta.env.VITE_TG_DIRECT === "1"
-      ? "Telegram playback on this TV is in testing."
+      ? "Telegram playback and discovery on this TV."
       : "Telegram playback isn't available on this TV yet. Titles stored in Telegram play on the Android TV app."),
+    button("Ask in Telegram before opening", async () => {
+      try {
+        const me = await api.me();
+        const thisDev = me.devices.find((d) => d.kind === "tv");
+        const disabled = thisDev?.profileLockDisabled === true;
+        if (disabled) {
+          await api.setDeviceProfileLock(true);
+          settingsPanel();
+          libraryScreen();
+        } else if (current) {
+          const sw = await api.requestProfileSwitch(current.profile.id, deviceName(), current.account.token);
+          if (sw.status === "approved") {
+            await api.setDeviceProfileLock(false, sw.requestId);
+          } else {
+            // Poll for bot approval before disabling
+            for (let i = 0; i < 60; i++) {
+              await new Promise((r) => setTimeout(r, 2000));
+              const st = await api.profileSwitch(sw.requestId, current.account.token);
+              if (st.status === "approved") {
+                await api.setDeviceProfileLock(false, sw.requestId);
+                break;
+              }
+              if (st.status === "denied" || st.status === "expired") break;
+            }
+          }
+          libraryScreen();
+        }
+      } catch { /* ignore */ }
+    }, "panel"),
+    button("Delete Telegram-only account", async () => {
+      if (!current || import.meta.env.VITE_TG_DIRECT !== "1") return;
+      const tgSession = savedSession(current.account.sessionId, localStorage);
+      if (!tgSession) return;
+      try {
+        const cfg = await api.telegramClientConfig();
+        const del = await api.deleteAccountTelegramStart();
+        const tg = await telegramModule();
+        if (!tg) return;
+        await tg.sendBotStartWithSession(cfg, tgSession, del.botUsername, del.startParam);
+        for (let i = 0; i < 30; i++) {
+          await new Promise((r) => setTimeout(r, 2000));
+          const st = await api.deleteAccountTelegramStatus(del.id, del.pollToken);
+          if (st.status === "deleted") {
+            new DiscoveryStore(current.account.sessionId, localStorage).clear();
+            forgetAccount(current.account.sessionId, Promise.resolve(cfg));
+            current = null;
+            void pair(false);
+            return;
+          }
+          if (st.status === "expired") break;
+        }
+      } catch { /* ignore */ }
+    }, "panel"),
     h("div", "settings-heading", "Help"),
     button("Diagnostics", () => diagnosticsScreen(), "panel"),
+    h("div", "settings-heading", "Legal"),
+    button("Licence and notices", () => legalScreen(), "panel"),
   );
   return h("div", "settings", undefined, [
     h("div", "settings-col wide", undefined, [
       h("div", "settings-title", "About Cablegram"),
       h("div", "settings-tagline", "Your own videos, streamed from your phone to your TV"),
-      h("div", "settings-text", "Cablegram plays videos you own or are allowed to watch. It provides no media of its own. Videos from your phone or your Telegram channel are never stored on its servers; only a web video you choose to save to Cablegram storage is, until you delete your account."),
+      h("div", "settings-text", "Cablegram plays videos you own or are allowed to watch. It provides no media of its own and never stores your videos on its servers."),
       h("div", "settings-text small", "Privacy policy: https://cablegram.app/privacy.html"),
+      h("div", "settings-text small", "Source code: https://github.com/seep-labs/cablegram-apps (GPL-3.0)"),
     ]),
     h("div", "settings-col", undefined, connNodes),
   ]);
+}
+
+// ---- Licence and notices -----------------------------------------------------------------------------------------
+
+/** The repository's NOTICE (legal/NOTICE in the build). The text has focus: Up and Down scroll it, Down at its end reaches Back, Back closes. */
+function legalScreen(back: () => void = () => libraryScreen()) {
+  const text = focusable("div", "legal-text", () => {}, [], "Loading…");
+  text.setAttribute("data-autofocus", "");
+  show([h("div", "legal-screen", undefined, [
+    h("div", "legal-title", "Licence and notices"),
+    text,
+    button("Back", back, "panel"),
+  ])], back);
+  screenKeys = (key) => {
+    if ((key !== "up" && key !== "down") || document.activeElement !== text) return false;
+    const top = text.scrollTop;
+    const next = nextScrollTop(top, key, text.clientHeight, text.scrollHeight);
+    if (next === top) return false; // at an end: let focus move on to Back
+    text.scrollTop = next;
+    return true;
+  };
+  void loadNotice(readText).then((notice) => { text.textContent = notice; });
 }
 
 // ---- Diagnostics -------------------------------------------------------------------------------------------------
@@ -1007,18 +1839,66 @@ function diagnosticsScreen(back: () => void = () => libraryScreen()) {
 
 // ---- Playback ----------------------------------------------------------------------------------------------------
 
+/**
+ * The silent waiting clip, looping. Leaving the screen releases it fully (no src, reloaded empty), not just pauses it:
+ * many TVs have one hardware video decoder, and the film's player needs it.
+ */
+function loadingClip(): { el: HTMLVideoElement; release: () => void } | null {
+  if (!LOADING_CLIP_URL) return null;
+  const el = document.createElement("video");
+  el.className = "start-clip";
+  el.muted = true;
+  el.setAttribute("muted", "");
+  el.loop = true;
+  el.autoplay = true;
+  el.setAttribute("playsinline", "");
+  // Decoration only: a clip that can't load disappears and the card still shows.
+  el.onerror = () => { el.style.display = "none"; };
+  el.src = LOADING_CLIP_URL;
+  return {
+    el,
+    release: () => {
+      el.onerror = null;
+      el.pause();
+      el.removeAttribute("src");
+      el.load();
+    },
+  };
+}
+
 async function startPlayback(v: Title) {
   const entry = current;
   if (!entry) return;
   const back = () => libraryScreen();
   let cancelled = false;
+  const controller = new AbortController();
+  const cancel = () => {
+    cancelled = true;
+    controller.abort();
+    back();
+  };
+  const clip = loadingClip();
   show([h("div", "player-start", undefined, [h("div", "start-card", undefined, [
+    ...(clip ? [clip.el] : []),
     h("div", "start-title", "Starting playback…"),
     h("div", "start-sub", displayTitle(v)),
-  ])])], () => { cancelled = true; back(); });
+  ])])], cancel);
+  if (clip) screenCleanup.push(clip.release);
   let playback: Playback;
   try {
-    playback = await api.resolvePlayback(v, entry.account.lanCapability);
+    playback = await api.resolvePlayback(v, entry.account.lanCapability, {
+      signal: controller.signal,
+      onAwaitingApproval: () => {
+        if (cancelled) return;
+        show([h("div", "center-screen pad", undefined, [h("div", "approval-panel", undefined, [
+          brandMark(),
+          h("div", "pin-eyebrow", "Waiting for approval"),
+          h("div", "pin-name", displayTitle(v)),
+          h("div", "approval-text", "This title is private. Open Cablegram or its notification on your phone and tap “Allow once”."),
+          button("Cancel", cancel, "raised", true),
+        ])])], cancel);
+      },
+    });
   } catch (e) {
     if (cancelled) return;
     const offline = e instanceof ApiError && e.status === 503;
@@ -1028,6 +1908,38 @@ async function startPlayback(v: Title) {
     return;
   }
   if (cancelled) return;
+  if (playback.status === "denied") {
+    const reason = playback.failure_reason ?? playback.reason;
+    if (reason === "telegram_not_connected") {
+      errorScreen("Connect Telegram", playback.message ?? "Telegram isn't connected on this TV or your phone.",
+        [button("Connect Telegram", () => askToConnectTelegram(v), "raised", true)], back);
+      return;
+    }
+    const singleButtonTitles: Record<string, string> = {
+      phone_lost_file: "Video unavailable",
+      phone_replaced: "Video unavailable",
+      phone_offline: "Phone offline",
+      cloud_disconnected: "Storage disconnected",
+      cloud_credentials_rejected: "Storage sign-in required",
+      cloud_limited: "Storage download limit",
+      unknown: "Can't play this video",
+    };
+    const retryReasons = new Set(["cloud_limited", "phone_offline", "unknown"]);
+    if (reason && retryReasons.has(reason)) {
+      const title = singleButtonTitles[reason] ?? "Can't play this video";
+      errorScreen(title, playback.message ?? "This video can't play right now.",
+        [button("Back to library", back), button("Try again", () => void startPlayback(v), "panel")], back);
+      return;
+    }
+    if (reason && singleButtonTitles[reason]) {
+      errorScreen(singleButtonTitles[reason], playback.message ?? "This video can't play right now.",
+        [button("Back to library", back, "raised", true)], back);
+      return;
+    }
+    errorScreen("Couldn't play this private title", playback.message ?? "Playback wasn't approved on the phone",
+      [button("Back to library", back), button("Try again", () => void startPlayback(v), "panel")], back);
+    return;
+  }
   if (playback.status !== "ready" || (!playback.url && !playback.telegram)) {
     errorScreen("This video can't play here", playback.message ?? "This video can't play right now.",
       [button("Back to library", back), button("Try again", () => void startPlayback(v), "panel")], back);
@@ -1037,6 +1949,7 @@ async function startPlayback(v: Title) {
   // A missing subtitle never stops playback.
   const smart = await api.subtitles(v.id).catch(() => [] as SmartSubtitle[]);
   if (cancelled) return;
+  clip?.release(); // before the film's <video> exists, so it gets the decoder
   playerScreen(v, entry.profile, playback.url ?? "", undefined, 0, smart, playback.engine ? "engine" : "plain", playback.telegram);
 }
 
@@ -1054,7 +1967,7 @@ async function telegramSource(ref: TelegramRef): Promise<ByteSource> {
     if (e instanceof ApiError) throw new SourceError(e.status === 403 ? "telegram_auth" : "telegram_error", e.code, e.status, e.code);
     const reason = (e as { reason?: string }).reason;
     if (reason === "no_session") throw new SourceError("telegram_auth", reason, undefined, reason);
-    if (reason === "no_video" || reason === "not_found") throw new SourceError("telegram_file", reason, undefined, reason);
+    if (reason === "no_video" || reason === "not_found" || reason === "protected") throw new SourceError("telegram_file", reason, undefined, reason);
     throw new SourceError("telegram_error", e instanceof Error ? e.message : "telegram failed", undefined, "connect_failed");
   }
 }
@@ -1098,6 +2011,9 @@ async function askToConnectTelegram(v: Title) {
     errorScreen("Can't reach Cablegram", "Check the TV's internet connection and try again.", [button("Back to library", back), button("Try again", () => void askToConnectTelegram(v), "panel")], back);
     return;
   }
+  // The connection takes about 20 s on older TVs: start it while the viewer reads the card. A failure shows up, and is
+  // retried, when they press Connect.
+  void Promise.all([telegramModule(), api.telegramClientConfig()]).then(([mod, config]) => mod.prepareSignIn(config)).catch(() => undefined);
   telegramCard("Connect Telegram to this TV?", [
     "This video is stored in your Telegram. To play it, this TV signs in to your Telegram account, and your phone approves it.",
     "Your Telegram password never goes through Cablegram. You can end the TV's access any time from Telegram's Devices list or the Cablegram app.",
@@ -1114,10 +2030,15 @@ async function connectTelegram(v: Title) {
   const cancel = () => button("Cancel", back, "raised");
   telegramCard("Connecting Telegram…", ["Getting ready"], [cancel()], undefined, back);
   const retry = [button("Back to library", () => libraryScreen()), button("Try again", () => void askToConnectTelegram(v), "panel")];
+  let waitingShown = false;
+  const slow = window.setTimeout(() => {
+    if (!waitingShown && !cancelled) {
+      telegramCard("Connecting Telegram…", ["Securing the connection to Telegram.", "This can take up to 30 seconds on older TVs."], [cancel()], undefined, back);
+    }
+  }, 2_500);
   try {
     const [mod, config] = await Promise.all([telegramModule(), api.telegramClientConfig()]);
     let requestId = "";
-    let waitingShown = false;
     const session = await mod.loginWithPhone(config, {
       cancelled: () => cancelled,
       postLink: async (link) => {
@@ -1148,6 +2069,8 @@ async function connectTelegram(v: Title) {
     } else {
       errorScreen("Couldn't connect Telegram", code ? `Telegram answered: ${code}.` : "Check the TV's internet connection and your phone, then try again.", retry, () => libraryScreen());
     }
+  } finally {
+    clearTimeout(slow);
   }
 }
 
@@ -1260,7 +2183,10 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
     subtitleBox.style.display = text ? "" : "none";
   };
   subtitleBox.style.display = "none";
-  const wrap = h("div", "player", undefined, [video, subtitleBox, topLeft, flash, controls, menu, starting]);
+  // After a seek a slow source can take a minute: say so until the picture moves again, instead of a frozen frame.
+  const seekingCard = h("div", "start-card centered", undefined, [h("div", "start-title", "Getting the picture ready…")]);
+  seekingCard.style.display = "none";
+  const wrap = h("div", "player", undefined, [video, subtitleBox, topLeft, flash, controls, menu, starting, seekingCard]);
   show([wrap], null);
   // After show(): it clears the timers of the screen it replaces.
   every(200, drawSubtitle);
@@ -1354,7 +2280,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
       const block = (title: string, section: "audio" | "subtitles", selected: string | null) => {
         const items = menuOptions(section, c).map((o, i) => {
           const focused = hud.menuSection === section && hud.menuIndex === i;
-          const opt = h("div", `menu-option${focused ? " focused" : ""}${o.id === selected ? " selected" : ""}`, `${o.id === selected ? "●  " : "    "}${o.id == null ? "Off" : o.label}`);
+          const opt = h("div", `menu-option${focused ? " focused" : ""}${o.id === selected ? " selected" : ""}${o.disabled ? " disabled" : ""}`, `${o.id === selected ? "●  " : "    "}${o.id == null ? "Off" : o.label}`);
           opt.addEventListener("mouseenter", () => {
             if (hud.menuSection !== section || hud.menuIndex !== i) {
               hud = { ...hud, menuSection: section, menuIndex: i };
@@ -1363,6 +2289,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
           });
           opt.addEventListener("click", (e) => {
             e.stopPropagation();
+            if (o.disabled) return;
             apply(section === "audio" ? (o.id != null ? [{ type: "audio", id: o.id }] : []) : [{ type: "subtitle", id: o.id }]);
             hud = { ...hud, overlay: "closed", focus: "audioSubtitles" };
             render(); arm();
@@ -1485,11 +2412,14 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
     const resume = startAt ?? t.resumeSeconds;
     if (resume && resume < video.duration - 10) video.currentTime = resume;
   });
+  video.addEventListener("seeking", () => { if (started) seekingCard.style.display = ""; });
+  video.addEventListener("seeked", () => { if (video.paused || video.readyState >= 3) seekingCard.style.display = "none"; });
   video.addEventListener("playing", () => {
+    seekingCard.style.display = "none";
     if (!started) { started = true; starting.style.display = "none"; }
     render(); arm();
   });
-  video.addEventListener("pause", () => { void save("paused"); render(); arm(); });
+  video.addEventListener("pause", () => { if (!video.seeking) seekingCard.style.display = "none"; void save("paused"); render(); arm(); });
   video.addEventListener("timeupdate", () => {
     if (hud.controlsVisible) render();
     if (Date.now() - lastSave > 15_000) { lastSave = Date.now(); void save(video.paused ? "paused" : "playing"); }
@@ -1545,7 +2475,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
     // For inspection from a debugger on the TV (tracks, codecs); not used by the app.
     (window as unknown as { __player?: unknown }).__player = engine.player;
     engine.player.ready.then(() => {
-      const say = silentVideoNotice(engine?.audioTracks().length ?? 0, engine?.player.unplayableAudio.map((t) => t.codec) ?? []);
+      const say = silentVideoNotice(engine?.audioTracks().filter((t) => !t.disabled).length ?? 0, engine?.player.unplayableAudio.map((t) => t.codec) ?? []);
       if (say) notice(say, 9_000);
     }).catch(() => undefined);
   } else video.src = url;
@@ -1774,6 +2704,7 @@ async function start() {
     history.replaceState(null, "", `${location.pathname}${rest ? `?${rest}` : ""}${location.hash}`);
   }
   if (location.hash === "#diag") { diagnosticsScreen(); return; }
+  if (location.hash === "#legal") { legalScreen(() => { location.hash = ""; void start(); }); return; }
   if (!store.accounts().length) { void pair(false); return; }
   await loadProfiles();
   // Reopen the profile this TV was on, unless it needs a PIN or a phone's approval.

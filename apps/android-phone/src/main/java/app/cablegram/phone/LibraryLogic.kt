@@ -6,6 +6,8 @@ fun storageBadge(item: LibraryItem): StorageBadge = when {
     item.transferStatus == TRANSFER_SAVING -> StorageBadge.Saving
     item.transferStatus == TRANSFER_FAILED && !item.cloudObjectPresent -> StorageBadge.Failed
     item.sourceKind == "telegram" -> if (item.sourceAvailable == false) StorageBadge.Unavailable else StorageBadge.Telegram
+    // A web title streams from its link: nothing of it is on the phone.
+    item.sourceKind == "web" -> StorageBadge.Cloud
     // Saved to Telegram: still on the phone too (Both), or only in Telegram once the phone copy was freed.
     item.telegramCopy && item.sourceAvailable == false -> StorageBadge.Telegram
     item.telegramCopy && !item.cloudObjectPresent -> StorageBadge.Both
@@ -53,7 +55,7 @@ fun needsTelegramMatchPrompt(matchStatus: String?, createdAt: java.time.Instant?
         now.toEpochMilli() - createdAt.toEpochMilli() >= graceMs
 
 fun continueWatching(items: List<LibraryItem>): List<LibraryItem> =
-    items.filter { it.positionSeconds > 8 && watchFraction(item = it) < 0.92f }
+    items.filter(::isStarted)
         .sortedByDescending { it.lastWatchedAt.orEmpty() }
 
 fun recentlyAdded(items: List<LibraryItem>): List<LibraryItem> =

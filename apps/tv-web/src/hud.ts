@@ -18,7 +18,8 @@ export const SEEK_FLASH_MS = 1_500;
 /** Quiet time on the timeline before a skimmed position lands. */
 export const SCRUB_COMMIT_MS = 1_200;
 
-export interface HudTrack { id: string | null; label: string }
+/** `disabled`: shown in the menu (with the reason in its label) but not selectable. */
+export interface HudTrack { id: string | null; label: string; disabled?: boolean }
 
 export interface HudContext {
   isPlaying: boolean; positionMs: number; durationMs: number;
@@ -170,13 +171,21 @@ function reduceTracksMenu(state: HudState, key: DpadKey, ctx: HudContext): Resul
   const last = Math.max(0, options.length - 1);
   switch (key) {
     case "back": return [{ ...state, overlay: "closed", focus: "audioSubtitles", menuIndex: 0 }, []];
-    case "up": return [{ ...state, menuIndex: Math.max(0, state.menuIndex - 1) }, []];
-    case "down": return [{ ...state, menuIndex: Math.min(last, state.menuIndex + 1) }, []];
+    // The two columns read as one list: Down past the last audio track enters the subtitles ("Off" first), Up past the first subtitle returns to
+    // the last audio track. Left and Right still jump between the columns at once.
+    case "up":
+      if (state.menuIndex === 0 && state.menuSection === "subtitles" && ctx.audioTracks.length > 0) {
+        return [{ ...state, menuSection: "audio", menuIndex: ctx.audioTracks.length - 1 }, []];
+      }
+      return [{ ...state, menuIndex: Math.max(0, state.menuIndex - 1) }, []];
+    case "down":
+      if (state.menuSection === "audio" && state.menuIndex >= last) return [{ ...state, menuSection: "subtitles", menuIndex: 0 }, []];
+      return [{ ...state, menuIndex: Math.min(last, state.menuIndex + 1) }, []];
     case "left": return [switchSection(state, "audio", ctx), []];
     case "right": return [switchSection(state, "subtitles", ctx), []];
     case "ok": {
       const option = options[state.menuIndex];
-      if (!option) return [state, []];
+      if (!option || option.disabled) return [state, []];
       if (state.menuSection === "audio") return [state, option.id != null ? [{ type: "audio", id: option.id }] : []];
       return [state, [{ type: "subtitle", id: option.id }]];
     }

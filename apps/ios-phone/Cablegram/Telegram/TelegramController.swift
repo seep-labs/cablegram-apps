@@ -72,7 +72,10 @@ final class TelegramController {
 
     /// At launch and after signing in: a phone that linked Telegram resumes serving TVs and syncing the channel.
     func resume() {
-        guard token != nil, PhoneTelegram.wasLinked else { return }
+        guard token != nil else { return }
+        // A phone with no session of its own still learns whether the household uses Telegram: its Telegram titles carry a warning, and a TV
+        // waiting for Telegram is told to the owner (see `needsConnection`).
+        guard PhoneTelegram.wasLinked else { loadLink(); return }
         work.start()
         loadLink()
         processDeletions()
@@ -97,9 +100,38 @@ final class TelegramController {
     func loadLink() {
         guard let token else { return }
         Task {
-            link = await catalog().telegramLink(token: token) ?? link
+            let fresh = await catalog().telegramLink(token: token)
+            link = fresh ?? link
+            // This account uses no Telegram, but the phone is still signed in to one (another account's): the newest connection wins, so it
+            // is signed out here.
+            if let fresh, !fresh.linked, PhoneTelegram.wasLinked, let session = PhoneTelegram.existing(), case let .ready(held) = session.state {
+                clearRecommendations()
+                await PhoneTelegram.signOutStale(oldName: held.displayName, expectedName: nil)
+                onUnlinked?()
+            }
+            showStaleNotice()
+            updateConnectWatch()
             checkHealth()
         }
+    }
+
+    /// Tells the owner once that an old Telegram session was signed out on this phone, and why.
+    private func showStaleNotice() {
+        guard let notice = PhoneTelegram.takeStaleNotice() else { return }
+        if let expected = notice.expected {
+            setStatus(text("telegram_other_account_signed_out", notice.old, expected))
+        } else {
+            setStatus(text("telegram_unused_account_signed_out", notice.old))
+        }
+    }
+
+    /// The household uses Telegram, but this phone has no working session of its own, so Telegram titles cannot play from here and a TV that
+    /// asks for Telegram cannot be approved by this phone. Titles show a warning and the owner is asked to connect.
+    var needsConnection: Bool { link?.linked == true && (notHere || health == .signedOut) }
+
+    /// While this phone is not connected, look for a TV waiting for Telegram so the owner can be told to connect it here.
+    private func updateConnectWatch() {
+        if link?.linked == true && !PhoneTelegram.wasLinked { work.watchWhileNotConnected() } else { work.stopNotConnectedWatch() }
     }
 
     /// Is the link still usable from this phone? The owner may have left the channel, deleted it, or ended Cablegram's session in
@@ -119,7 +151,17 @@ final class TelegramController {
             guard let settled = await session.first(timeout: 30, where: { state in
                 switch state { case .ready, .needsPhoneNumber, .signedOut, .failed: true; default: false }
             }) else { return }
-            guard case .ready = settled else { health = .signedOut; return }
+            guard case let .ready(me) = settled else { health = .signedOut; return }
+            if let expected = link?.userId, expected != me.id {
+                // Signed in to another Telegram account than this Cablegram account's: the newest connection wins.
+                clearRecommendations()
+                await PhoneTelegram.signOutStale(oldName: me.displayName, expectedName: link?.displayName)
+                onUnlinked?()
+                showStaleNotice()
+                health = .notHere
+                updateConnectWatch()
+                return
+            }
             guard let chatId = link?.chatId, await session.isLibraryAvailable(chatId) else { health = .channelLost; return }
             // A channel linked before the logo existed gets it if it has no photo.
             _ = try? await session.openLibrary(knownChatId: chatId, allowCreate: false, logoPath: PhoneTelegram.logoPath())
@@ -258,11 +300,17 @@ final class TelegramController {
         defer { finishing = false }
         do {
             let client = catalog(), knownChat = link?.chatId, phoneId = pairing.phoneDeviceId
-            let (library, result) = try await withTimeout(seconds: 60) { () -> (TgLibrary, TelegramLinkResult) in
+            let (library, firstResult) = try await withTimeout(seconds: 60) { () -> (TgLibrary, TelegramLinkResult) in
                 guard let library = try await session.openLibrary(knownChatId: knownChat, allowCreate: true, logoPath: PhoneTelegram.logoPath()) else {
                     throw TgError(code: 0, name: "Could not open the Cablegram library channel")
                 }
                 return (library, try await client.putTelegramLink(token: token, telegramUserId: user.id, displayName: user.displayName, libraryChatId: library.chatId, phoneDeviceId: phoneId))
+            }
+            var result = firstResult
+            // The household uses another Telegram account: the newest connection wins, so this one replaces it.
+            let replacedName = result.conflictName
+            if replacedName != nil {
+                result = try await client.putTelegramLink(token: token, telegramUserId: user.id, displayName: user.displayName, libraryChatId: library.chatId, phoneDeviceId: phoneId, replace: true)
             }
             channelCreated = library.created
             if let conflict = result.conflictName {
@@ -275,7 +323,12 @@ final class TelegramController {
                 PhoneTelegram.setLinked(true)
                 prepareCommunityChannels(session, userId: user.id)
                 organizeFolder()
-                setStatus(L("ui_telegram_connected_videos_you_share_into_cablegram_lib_8c4c5d"))
+                if let replacedName {
+                    refresh()
+                    setStatus(text("telegram_replaced_account", user.displayName, replacedName))
+                } else {
+                    setStatus(L("ui_telegram_connected_videos_you_share_into_cablegram_lib_8c4c5d"))
+                }
                 onLinked?()
             }
         } catch is TimeoutError {
@@ -338,9 +391,14 @@ final class TelegramController {
         wipeLocally()
     }
 
+    /// Disconnecting signs every TV out first, which can take a while: the button shows it's working.
+    private(set) var disconnecting = false
+
     func disconnect() {
-        guard let token else { return }
+        guard let token, !disconnecting else { return }
+        disconnecting = true
         Task {
+            defer { disconnecting = false }
             let client = catalog()
             guard await client.deleteTelegramLink(token: token) else {
                 setStatus(L("ui_couldn_t_disconnect_telegram_check_your_connection_and_7a7e1e"))

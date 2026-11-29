@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 // Shared by apps/android-phone and apps/android-tv tests (spec 004). Keep both copies identical.
+// Video discovery (spec 008, phone only) is NOT in TelegramApi: it lives in app.cablegram.discovery, pinned by the phone's
+// DiscoverySurfaceTest and proven absent on the TV by app.cablegram.NoDiscoveryTest.
 
 /**
  * Pins the Telegram surface to library management, device sign-in, and joining the fixed Cablegram
@@ -13,7 +15,7 @@ import org.junit.Test
 class TelegramApiSurfaceTest {
     private val allowed = setOf(
         // Sign-in and sign-out.
-        "start", "requestQrLogin", "setPhoneNumber", "checkCode", "checkPassword", "confirmQrLogin", "logOut", "close", "me",
+        "start", "requestQrLogin", "setPhoneNumber", "resendCode", "checkCode", "checkPassword", "confirmQrLogin", "logOut", "close", "me",
         // The library channel only: find or create it, set its logo, list its videos, delete its messages.
         "chat", "findChatByTitle", "createChannel", "setChannelPhoto", "videos", "message", "deleteMessages",
         // Save to Telegram (T011): the only call that sends anything. It sends one video the owner chose,
@@ -30,6 +32,8 @@ class TelegramApiSurfaceTest {
         "file", "download", "readPart", "cancelDownload", "deleteLocalFile",
         // Ending Cablegram's own TV sessions (spec 004 US8).
         "passwordState", "activeSessions", "terminateSession",
+        // Cablegram bot sign-in & profile lock link.
+        "sendBotStartMessage", "unblockBot",
         // Updates.
         "getAuthStates", "getFileUpdates", "getNewMessages", "getDeletedMessages", "getEditedMessages",
     )

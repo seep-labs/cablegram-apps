@@ -108,7 +108,17 @@ public struct LibrarySync: Sendable {
             _ = await client.pushLibraryItem(token: token, item: store.get(item.id) ?? item, deviceId: phoneDeviceId) { [store] in store.setCatalogIdentity(item.id, catalogId: $0) }
             _ = await syncHouseholdArtwork(item.id)
         }
+        await reconcileCollections(remotes: remotes)
         if metadataFailed { throw LibrarySyncError(kind: .metadata) }
+    }
+
+    /// Sends the phone's collection changes and takes the account's (see `syncCollections`).
+    public func reconcileCollections(remotes: [RemoteCatalogItem]) async {
+        let base = store.collectionsState()
+        var serverMembers: [String: [String]] = [:]
+        for remote in remotes { serverMembers[remote.id] = remote.collections.map(\.id) }
+        guard let result = await syncCollections(api: client.collectionsAPI(token: token), state: base, serverMembers: serverMembers) else { return }
+        store.applyCollectionsState(base: base, result: result)
     }
 
     /// Uploads or withdraws a cover the person chose to save to the household (CAB-29).
@@ -205,8 +215,12 @@ public struct LibrarySync: Sendable {
                     c.transferStatus = hasCloudObject ? transferIdle : local.transferStatus
                     return mergeManualMetadata(c, remote: remote)
                 }
+            } else if let web = remote.sources.first(where: { $0.kind == "web" && !($0.canonicalUrl ?? "").isEmpty }), let url = web.canonicalUrl {
+                // Web titles the server already holds (the sample films) are listed; adding new links stays off (CAB-80).
+                let added = store.registerWeb(remote, canonicalUrl: url)
+                store.mergeRemoteMetadata(added.id, remote: remote)
+                if hasCloudObject { store.updateItem(added.id) { var c = $0; c.cloudObjectPresent = true; c.storageState = storageCloud; return c } }
             } else if let phoneSource = remote.sources.first(where: { live($0, "phone_local") }), !dismissed.contains(remote.id) {
-                // Web titles (kind "web") are not imported in this release (CAB-80).
                 var restored = store.restoreFromHousehold(remote, source: phoneSource)
                 if hasCloudObject { restored.cloudObjectPresent = true; store.update(restored) }
                 if let print = phoneSource.sourceFingerprint, let video = deviceVideos[print], var linked = store.relink(restored.id, video: video) {

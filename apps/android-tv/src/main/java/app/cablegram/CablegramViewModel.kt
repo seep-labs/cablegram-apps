@@ -27,17 +27,21 @@ import app.cablegram.data.ServerClock
 import app.cablegram.data.flushProgress
 import app.cablegram.data.localIpv4
 import app.cablegram.data.localIpv4Addresses
-import android.view.KeyEvent
 import app.cablegram.data.demoLibraryVideos
 import app.cablegram.data.demoPlaybackUrl
+import app.cablegram.data.extractHouseholdIdFromToken
 import app.cablegram.data.extractUserIdFromToken
 import app.cablegram.data.getRandomLoadingVideoUrl
+import app.cablegram.data.getRandomOpeningVideoUrl
 import app.cablegram.data.findRemoteTitle
 import app.cablegram.data.hasCompletedIngest
 import app.cablegram.data.isDemoVideoId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -58,7 +62,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /** How long the waiting clip fades before the player replaces it. */
-private const val SIGNATURE_FADE_MS = 400L
 
 sealed interface ScreenState {
     data object Loading : ScreenState
@@ -89,7 +92,6 @@ sealed interface ScreenState {
         /** The title is ready and starts within [SignaturePlaybackGate.MINIMUM_MS]; OK starts it now. */
         val readyToStart: Boolean = false,
         /** The clip is fading out just before the player replaces it. */
-        val fadingOut: Boolean = false,
     ) : ScreenState
     data class Player(val video: Video, val playback: PlaybackResponse) : ScreenState
     /** A Telegram title was opened while this TV still waits for the Telegram two-step password. */
@@ -102,6 +104,10 @@ sealed interface ScreenState {
         val convertibleVideo: Video? = null,
         /** Offers "Back to library" (and makes the Back key return there instead of leaving the app). */
         val canGoBack: Boolean = false,
+        val primaryActionLabel: String? = null,
+        val onPrimaryAction: (() -> Unit)? = null,
+        val secondaryActionLabel: String? = null,
+        val onSecondaryAction: (() -> Unit)? = null,
     ) : ScreenState
 }
 
@@ -114,6 +120,7 @@ internal fun ScreenState.acceptsCommandPolling(): Boolean =
 class CablegramViewModel @JvmOverloads constructor(
     application: Application,
     private val signatureUrl: () -> String = ::getRandomLoadingVideoUrl,
+    private val openingUrl: () -> String = ::getRandomOpeningVideoUrl,
 ) : AndroidViewModel(application) {
     private val supportedLanguages: Set<String> by lazy {
         getApplication<Application>().resources.getStringArray(R.array.ui_languages).toSet()
@@ -222,12 +229,19 @@ class CablegramViewModel @JvmOverloads constructor(
         lanPrefs.getString("command_journal_v2", null),
         save = { check(lanPrefs.edit().putString("command_journal_v2", it).commit()) { "Cannot persist command result" } },
     )
-    private val commandDelivery = CommandDelivery(viewModelScope, api.commandTransport(), commandJournal, ::handleCommand)
+    private val commandDelivery = CommandDelivery(viewModelScope, api.commandTransport(), commandJournal, ::handleCommand,
+        onChanged = ::handleServerChange)
+    /** Live sync: a hint wakes the library sync loop (or the profile-switch wait) instead of waiting out its delay. */
+    private val libraryWake = Channel<Unit>(Channel.CONFLATED)
+    private val switchWake = Channel<Unit>(Channel.CONFLATED)
     private var remoteTitleCommand by mutableStateOf<Pair<String, String>?>(null)
     val pendingRemoteTitleId: String? get() = remoteTitleCommand?.first
     private var playbackJob: Job? = null
     private val signatureGate = SignaturePlaybackGate()
     private var signatureAttemptId: String? = null
+    /** The clip of the current wait: the player keeps showing it while a slow source opens. */
+    var waitingClipUrl: String? = null
+        private set
     private var releaseJob: Job? = null
     private var readyPlayer: Pair<String, ScreenState.Player>? = null
     private var lastPlayerPosition: Pair<String, Int>? = null
@@ -241,7 +255,7 @@ class CablegramViewModel @JvmOverloads constructor(
                 screen = player.copy(playback = player.playback.copy(resumePositionSeconds = position.second))
             }
         }
-        openingSignature = OpeningSignature(java.util.UUID.randomUUID().toString(), signatureUrl())
+        openingSignature = OpeningSignature(java.util.UUID.randomUUID().toString(), openingUrl())
     }
 
     fun finishOpeningSignature(id: String) {
@@ -252,6 +266,7 @@ class CablegramViewModel @JvmOverloads constructor(
         val id = java.util.UUID.randomUUID().toString()
         releaseJob?.cancel(); readyPlayer = null
         signatureAttemptId = id
+        waitingClipUrl = url
         signatureGate.begin(id, holdForClip)
         screen = ScreenState.Resolving(video, converting = converting, loadingVideoUrl = url, signatureAttemptId = id)
         return id
@@ -282,11 +297,6 @@ class CablegramViewModel @JvmOverloads constructor(
                 delay(wait)
             }
             if (!signatureGate.isCurrent(id) || readyPlayer?.first != id) return@launch
-            // A short fade instead of a hard cut, only when the clip is what is on screen.
-            (screen as? ScreenState.Resolving)?.takeIf { it.signatureAttemptId == id }?.let {
-                screen = it.copy(fadingOut = true)
-                delay(SIGNATURE_FADE_MS)
-            }
             if (!signatureGate.isCurrent(id) || readyPlayer?.first != id) return@launch
             readyPlayer = null
             screen = player
@@ -392,9 +402,411 @@ class CablegramViewModel @JvmOverloads constructor(
 
     var isDemoMode by mutableStateOf(false)
         private set
-    private val reviewerBypass = ReviewerBypassTracker()
-    /** Whether the Select key currently held down belongs to the focused button. */
-    private var selectPassesThrough = false
+    /** Store review: the address to sign in as, while the server offers "Sign in with a code". */
+    var tvReviewerEmail by mutableStateOf<String?>(null)
+        private set
+    var telegramBotUsername by mutableStateOf<String?>(null)
+        private set
+    var standaloneTgState by mutableStateOf<app.cablegram.ui.StandaloneSignInState?>(null)
+        private set
+    var awaitingBotBlocked by mutableStateOf(false)
+        private set
+    var awaitingTelegramOnly by mutableStateOf(false)
+        private set
+    var awaitingBotLinked by mutableStateOf(false)
+        private set
+
+    private var standaloneJob: kotlinx.coroutines.Job? = null
+    private var standaloneApi: app.cablegram.telegram.TelegramApi? = null
+    private var standaloneSession: DeviceSession? = null
+    private var standaloneStart: app.cablegram.data.TelegramStartResult? = null
+
+    private var standaloneClientJob: kotlinx.coroutines.Job? = null
+
+    fun startStandaloneTelegramSignIn(session: DeviceSession) {
+        standaloneSession = session
+        standaloneTgState = app.cablegram.ui.StandaloneSignInState(step = app.cablegram.ui.StandaloneStep.Consent)
+        standaloneJob?.cancel()
+        standaloneJob = viewModelScope.launch {
+            // Shown on the consent screen and sent with the start request, so both name the same versions.
+            val versions = runCatching { api.legalVersions() }.getOrNull()
+            if (versions != null) {
+                standaloneTgState = standaloneTgState?.copy(termsVersion = versions.first, privacyVersion = versions.second)
+            }
+        }
+    }
+
+    fun cancelStandaloneSignIn() {
+        standaloneJob?.cancel()
+        standaloneJob = null
+        standaloneClientJob?.cancel()
+        standaloneClientJob = null
+        val apiToClose = standaloneApi
+        standaloneApi = null
+        viewModelScope.launch {
+            // Log out too, so a session cancelled after Telegram accepted it doesn't stay in the person's devices.
+            if (apiToClose != null) {
+                runCatching { apiToClose.logOut() }
+                runCatching { apiToClose.close() }
+            }
+            withContext(Dispatchers.IO) { app.cablegram.telegram.TelegramDatabaseKey(getApplication()).wipeStandalone() }
+        }
+        standaloneTgState = null
+    }
+
+    fun confirmStandaloneConsent() {
+        val session = standaloneSession ?: return
+        val consent = standaloneTgState ?: return
+        standaloneJob?.cancel()
+        standaloneJob = viewModelScope.launch {
+            try {
+                val (termsVer, privacyVer) = if (consent.termsVersion != null && consent.privacyVersion != null) {
+                    consent.termsVersion to consent.privacyVersion
+                } else {
+                    api.legalVersions()
+                }
+                val start = api.telegramStart(session, termsVer, privacyVer)
+                standaloneStart = start
+                // A leftover from an attempt that never finished must not sign this one in.
+                withContext(Dispatchers.IO) { app.cablegram.telegram.TelegramDatabaseKey(getApplication()).wipeStandalone() }
+                standaloneTgState = app.cablegram.ui.StandaloneSignInState(step = app.cablegram.ui.StandaloneStep.Qr)
+                launchStandaloneClient(session, start, qr = true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("CablegramTgSignIn", "Telegram sign-in start failed", e)
+                standaloneTgState = standaloneTgState?.copy(errorText = "Telegram sign-in failed. Please try again.")
+            }
+        }
+    }
+
+    /**
+     * Starts a fresh TDLib client for the sign-in. TDLib only accepts a phone number while it waits for one, not while
+     * it waits for the QR code to be scanned, so switching between QR and phone number closes the client and starts
+     * a new one in the other mode.
+     */
+    private suspend fun launchStandaloneClient(
+        session: DeviceSession,
+        start: app.cablegram.data.TelegramStartResult,
+        qr: Boolean,
+    ) {
+        standaloneClientJob?.cancel()
+        standaloneApi?.let { previous ->
+            standaloneApi = null
+            runCatching { previous.close() }
+        }
+        val keys = app.cablegram.telegram.TelegramDatabaseKey(getApplication())
+        // TDLib keeps a QR sign-in that is waiting to be scanned in its database, and only takes a phone number
+        // in a fresh one: every switch between QR and phone number starts from an empty database.
+        withContext(Dispatchers.IO) { keys.wipeStandalone() }
+        val tg = app.cablegram.telegram.TdlibTelegramApi()
+        standaloneApi = tg
+        standaloneClientJob = viewModelScope.launch {
+            try {
+                val collector = launch {
+                    tg.authStates.collect { st ->
+                        when (st) {
+                            is app.cablegram.telegram.TgAuthState.WaitOtherDevice -> {
+                                standaloneTgState = standaloneTgState?.copy(qrLink = st.link, errorText = null)
+                            }
+                            is app.cablegram.telegram.TgAuthState.WaitPhoneNumber -> {
+                                standaloneTgState = standaloneTgState?.copy(phoneReady = true)
+                            }
+                            is app.cablegram.telegram.TgAuthState.WaitCode -> {
+                                standaloneTgState = standaloneTgState?.copy(step = app.cablegram.ui.StandaloneStep.Code, errorText = null)
+                            }
+                            is app.cablegram.telegram.TgAuthState.WaitPassword -> {
+                                standaloneTgState = standaloneTgState?.copy(step = app.cablegram.ui.StandaloneStep.Password, errorText = null)
+                            }
+                            is app.cablegram.telegram.TgAuthState.Ready -> {
+                                finishStandaloneSignIn(tg, session, start)
+                            }
+                            else -> Unit
+                        }
+                    }
+                }
+                tg.start(
+                    app.cablegram.telegram.TgParameters(
+                        databaseDirectory = keys.standaloneDatabaseDirectory.path,
+                        filesDirectory = keys.standaloneFilesDirectory.path,
+                        databaseKey = keys.databaseKey(),
+                        apiId = start.apiId,
+                        apiHash = start.apiHash,
+                        deviceModel = "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}".trim(),
+                        systemVersion = "Android TV ${android.os.Build.VERSION.RELEASE}",
+                        applicationVersion = app.cablegram.BuildConfig.VERSION_NAME,
+                    ),
+                )
+                if (qr) tg.requestQrLogin()
+                collector.join()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: app.cablegram.telegram.TgException) {
+                val (msg, _) = app.cablegram.ui.mapStandaloneTgError(e, 3)
+                standaloneTgState = standaloneTgState?.copy(errorText = msg)
+            } catch (e: Exception) {
+                android.util.Log.w("CablegramTgSignIn", "Telegram client failed", e)
+                standaloneTgState = standaloneTgState?.copy(errorText = "Telegram sign-in failed. Please try again.")
+            }
+        }
+    }
+
+    fun switchToStandalonePhone() {
+        val session = standaloneSession ?: return
+        val start = standaloneStart ?: return
+        standaloneTgState = standaloneTgState?.copy(
+            step = app.cablegram.ui.StandaloneStep.Phone,
+            qrLink = null,
+            phoneReady = false,
+            errorText = null,
+        )
+        standaloneJob?.cancel()
+        standaloneJob = viewModelScope.launch { launchStandaloneClient(session, start, qr = false) }
+    }
+
+    /** Back from the phone number returns to the QR code; from the code or password it starts the phone number again. */
+    fun backFromStandalonePhone() {
+        val st = standaloneTgState ?: return
+        val session = standaloneSession ?: return
+        val start = standaloneStart ?: return
+        when (st.step) {
+            app.cablegram.ui.StandaloneStep.Phone -> {
+                standaloneTgState = st.copy(step = app.cablegram.ui.StandaloneStep.Qr, qrLink = null, phoneReady = false, errorText = null)
+                standaloneJob?.cancel()
+                standaloneJob = viewModelScope.launch { launchStandaloneClient(session, start, qr = true) }
+            }
+            app.cablegram.ui.StandaloneStep.Code, app.cablegram.ui.StandaloneStep.Password -> switchToStandalonePhone()
+            else -> cancelStandaloneSignIn()
+        }
+    }
+
+    fun appendStandaloneDigit(d: Char) {
+        val st = standaloneTgState ?: return
+        standaloneTgState = when (st.step) {
+            app.cablegram.ui.StandaloneStep.Phone -> st.copy(phone = st.phone + d)
+            app.cablegram.ui.StandaloneStep.Code -> st.copy(code = st.code + d)
+            else -> st
+        }
+    }
+
+    fun deleteStandaloneDigit() {
+        val st = standaloneTgState ?: return
+        standaloneTgState = when (st.step) {
+            app.cablegram.ui.StandaloneStep.Phone -> if (st.phone.length > 1) st.copy(phone = st.phone.dropLast(1)) else st
+            app.cablegram.ui.StandaloneStep.Code -> if (st.code.isNotEmpty()) st.copy(code = st.code.dropLast(1)) else st
+            else -> st
+        }
+    }
+
+    fun submitStandalonePhoneOrCode() {
+        val st = standaloneTgState ?: return
+        val tg = standaloneApi ?: return
+        if (st.step == app.cablegram.ui.StandaloneStep.Phone && (!st.phoneReady || st.phone.length < 5)) return
+        viewModelScope.launch {
+            try {
+                if (st.step == app.cablegram.ui.StandaloneStep.Phone) {
+                    tg.setPhoneNumber(st.phone)
+                } else if (st.step == app.cablegram.ui.StandaloneStep.Code) {
+                    tg.checkCode(st.code)
+                }
+            } catch (e: app.cablegram.telegram.TgException) {
+                val (msg, _) = app.cablegram.ui.mapStandaloneTgError(e, st.passwordTriesLeft)
+                standaloneTgState = standaloneTgState?.copy(errorText = msg)
+            }
+        }
+    }
+
+    fun submitStandalonePassword(password: String) {
+        val st = standaloneTgState ?: return
+        val tg = standaloneApi ?: return
+        viewModelScope.launch {
+            try {
+                tg.checkPassword(password)
+            } catch (e: app.cablegram.telegram.TgException) {
+                val (msg, fatal) = app.cablegram.ui.mapStandaloneTgError(e, st.passwordTriesLeft)
+                if (fatal) {
+                    cancelStandaloneSignIn()
+                } else {
+                    standaloneTgState = standaloneTgState?.copy(
+                        passwordTriesLeft = (st.passwordTriesLeft - 1).coerceAtLeast(0),
+                        errorText = msg,
+                    )
+                }
+            }
+        }
+    }
+
+    private suspend fun finishStandaloneSignIn(
+        tg: app.cablegram.telegram.TelegramApi,
+        session: DeviceSession,
+        start: app.cablegram.data.TelegramStartResult,
+    ) {
+        standaloneTgState = standaloneTgState?.copy(step = app.cablegram.ui.StandaloneStep.BotCompleting, errorText = null)
+        val selfUser = tg.me()
+        tg.sendBotStartMessage(start.botUsername, start.startParam)
+        // Until Cablegram confirms, this Telegram session belongs to nobody on this TV: on any failure it is
+        // logged out and deleted, so it never lingers in the person's Telegram devices.
+        suspend fun discardTelegram() {
+            standaloneApi = null
+            runCatching { tg.logOut() }
+            runCatching { tg.close() }
+            withContext(Dispatchers.IO) { app.cablegram.telegram.TelegramDatabaseKey(getApplication()).wipeStandalone() }
+        }
+
+        var deadline = System.currentTimeMillis() + 30_000L
+        while (System.currentTimeMillis() < deadline) {
+            val state = runCatching { api.telegramStartState(start.id, session.pairingToken) }.getOrNull()
+            if (state == "choosing" && standaloneTgState?.choosingAccount != true) {
+                // Several accounts use this Telegram: give the person time to pick one in the bot.
+                standaloneTgState = standaloneTgState?.copy(choosingAccount = true)
+                deadline = System.currentTimeMillis() + 5 * 60_000L
+            }
+            if (state == "expired") break
+            if (state == "ambiguous") {
+                standaloneTgState = standaloneTgState?.copy(
+                    step = app.cablegram.ui.StandaloneStep.Error,
+                    errorText = "This Telegram account is used by more than one Cablegram account. Pair the TV with your phone instead.",
+                )
+                discardTelegram()
+                return
+            }
+            val poll = runCatching { api.getPairingStatus(session.sessionId, session.pairingToken) }.getOrNull()
+            if (poll?.status == "paired" && poll.token != null) {
+                val me = runCatching { api.meOverview(poll.token) }.getOrNull()
+                if (me?.telegramUserId != selfUser.id.toString()) {
+                    runCatching { api.revokeSelf(poll.token) }
+                    standaloneTgState = standaloneTgState?.copy(
+                        step = app.cablegram.ui.StandaloneStep.Error,
+                        errorText = "Signed in to a different Telegram account",
+                    )
+                    discardTelegram()
+                    return
+                }
+                // The session becomes this account's Telegram on this TV; other accounts keep their own (#219).
+                standaloneApi = null
+                runCatching { tg.close() }
+                val adopted = withContext(Dispatchers.IO) { telegram.adoptStandaloneSession(session.sessionId) }
+                if (!adopted) withContext(Dispatchers.IO) { app.cablegram.telegram.TelegramDatabaseKey(getApplication()).wipeStandalone() }
+                standaloneTgState = null
+                pairingJob?.cancel()
+                val pairedAccount = AccountCredential(
+                    sessionId = session.sessionId,
+                    token = poll.token,
+                    userId = extractUserIdFromToken(poll.token),
+                    lanCapability = poll.lanCapability?.takeIf { it.isNotBlank() },
+                )
+                replaceSameHousehold(pairedAccount)
+                authStore.saveAccount(pairedAccount)
+                accountCredentials = authStore.getAccounts()
+                connectedWelcome = true
+                token = poll.token
+                sessionId = session.sessionId
+                loadProfiles()
+                return
+            }
+            delay(1500)
+        }
+        standaloneTgState = standaloneTgState?.copy(
+            step = app.cablegram.ui.StandaloneStep.Error,
+            errorText = "Telegram bot did not confirm in time.",
+        )
+        discardTelegram()
+    }
+
+    fun hasTelegramSession(): Boolean = telegram.hasActiveSession()
+
+    fun discoveryGraphForCurrentAccount(): app.cablegram.discovery.DiscoveryGraph? {
+        val acc = sessionId ?: return null
+        return telegram.discoveryGraph(acc)
+    }
+
+    suspend fun onFirstTvDiscoveryConsent() {
+        val currentToken = token ?: return
+        runCatching { api.setTelegramSection(currentToken, true) }
+        val me = runCatching { api.meOverview(currentToken) }.getOrNull()
+        if (me?.telegramBotLinked != true) {
+            runCatching {
+                val link = api.telegramBotLinkStart(currentToken)
+                telegram.sendBotStart(link.botUsername, link.startParam)
+            }
+        }
+    }
+
+    fun askTelegramAgain(profile: Profile) {
+        val currentToken = token ?: return
+        viewModelScope.launch {
+            runCatching {
+                val link = api.telegramBotLinkStart(currentToken)
+                telegram.sendBotStart(link.botUsername, link.startParam, unblock = true)
+            }
+            awaitingBotBlocked = false
+            chooseProfile(profile)
+        }
+    }
+
+    fun toggleDeviceProfileLock() {
+        val currentToken = token ?: return
+        val profile = activeProfileId?.let { id -> (screen as? ScreenState.ProfilePicker)?.profiles?.firstOrNull { it.id == id } } ?: return
+        viewModelScope.launch {
+            val me = runCatching { api.meOverview(currentToken) }.getOrNull() ?: return@launch
+            if (me.profileLockDisabled) {
+                runCatching { api.setDeviceProfileLock(currentToken, on = true) }
+            } else {
+                val sw = runCatching { api.requestProfileSwitch(profile.id, deviceName(), currentToken) }.getOrNull() ?: return@launch
+                if (sw.status == "approved") {
+                    runCatching { api.setDeviceProfileLock(currentToken, on = false, switchRequestId = sw.requestId) }
+                } else {
+                    repeat(60) {
+                        delay(2000)
+                        val st = runCatching { api.getProfileSwitchRequest(sw.requestId, currentToken).status }.getOrNull()
+                        if (st == "approved") {
+                            runCatching { api.setDeviceProfileLock(currentToken, on = false, switchRequestId = sw.requestId) }
+                            return@launch
+                        }
+                        if (st == "denied" || st == "expired") return@launch
+                    }
+                }
+            }
+        }
+    }
+
+    fun deleteTelegramOnlyAccount() {
+        val currentToken = token ?: return
+        val acc = sessionId ?: return
+        viewModelScope.launch {
+            val del = runCatching { api.deleteAccountTelegramStart(currentToken) }.getOrNull() ?: return@launch
+            runCatching { telegram.sendBotStart(del.botUsername, del.startParam) }
+            repeat(30) {
+                delay(2000)
+                val st = runCatching { api.deleteAccountTelegramStatus(del.id, del.pollToken) }.getOrNull()
+                if (st == "deleted") {
+                    telegram.wipeDiscovery(acc)
+                    unpairFromHere()
+                    return@launch
+                }
+                if (st == "expired") return@launch
+            }
+        }
+    }
+
+    /** Null when the code was accepted (polling then finishes the pairing), otherwise what to tell the reviewer. */
+    suspend fun reviewerSignIn(code: String): String? {
+        val session = (screen as? ScreenState.Pairing)?.session
+        val email = tvReviewerEmail
+        if (session == null || email == null) return uiString(R.string.reviewer_sign_in_failed)
+        return try {
+            api.reviewerSignIn(session, email, code)
+            null
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: ApiException) {
+            uiString(if (error.error == "invalid_code") R.string.reviewer_sign_in_wrong_code else R.string.reviewer_sign_in_failed)
+        } catch (_: Exception) {
+            uiString(R.string.reviewer_sign_in_failed)
+        }
+    }
+
+    private fun uiString(id: Int): String = getApplication<android.app.Application>().resources.getString(id)
 
     val activeProfileName: String
         get() = when {
@@ -581,39 +993,6 @@ class CablegramViewModel @JvmOverloads constructor(
         cachedVideos = applyDemoMyList(demoLibraryVideos())
         libraryVideos = cachedVideos
         screen = ScreenState.Library
-    }
-
-    /**
-     * Play Console reviewer bypass. Must run from [MainActivity.dispatchKeyEvent]
-     * before Compose so Select does not activate "New code".
-     */
-    fun onReviewerBypassKey(event: KeyEvent): Boolean {
-        if (isDemoMode || !isReviewerBypassScreen()) return false
-        val digit = reviewerDigit(event.keyCode)
-        val isSelect = isReviewerSelectKey(event.keyCode)
-        if (!isSelect && digit == null) return false
-        if (isSelect) {
-            // Down and Up must go the same way: Compose clicks on key Up.
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                selectPassesThrough = reviewerBypass.isDeliberateSelect()
-                if (reviewerBypass.onSelect()) {
-                    selectPassesThrough = false
-                    enterDemoMode()
-                    return true
-                }
-            }
-            return !selectPassesThrough
-        }
-        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && reviewerBypass.onDigit(digit!!)) {
-            enterDemoMode()
-        }
-        return true
-    }
-
-    private fun isReviewerBypassScreen(): Boolean = when (val current = screen) {
-        is ScreenState.Pairing, ScreenState.Loading -> true
-        is ScreenState.Error -> token == null
-        else -> false
     }
 
     fun refreshLibrary() {
@@ -880,16 +1259,82 @@ class CablegramViewModel @JvmOverloads constructor(
                 }
                 if (playback.status == "denied") {
                     castApp?.mediaSession?.stop(com.google.android.gms.cast.MediaStatus.IDLE_REASON_ERROR)
-                    // T075 / R-5: private playback was not approved — show why and stop.
                     playbackJob?.cancel()
                     failedPlaybackVideo = currentVideo
-                    screen = ScreenState.Error(
-                        uiText(R.string.ui_playback_wasn_t_approved_5cb346),
-                        playback.prepareLabel ?: uiText(R.string.ui_your_phone_didn_t_approve_this_title_press_try_again_t_6fe116),
-                        canSignOut = false,
-                        removableVideo = null,
-                        canGoBack = true,
-                    )
+                    val reason = playback.failureReason
+                    if (reason != null) {
+                        data class FailureAction(val titleRes: Int, val messageRes: Int, val buttonRes: Int, val action: () -> Unit)
+                        val config = when (reason) {
+                            "telegram_not_connected" -> FailureAction(
+                                R.string.ui_connect_telegram_title,
+                                R.string.ui_telegram_not_connected_message,
+                                R.string.ui_connect_telegram_button,
+                                ::openTelegramSettings,
+                            )
+                            "phone_lost_file" -> FailureAction(
+                                R.string.ui_video_unavailable_title,
+                                R.string.ui_phone_lost_file_message,
+                                R.string.ui_back_to_library_008e42,
+                                ::closePlayer,
+                            )
+                            "phone_replaced" -> FailureAction(
+                                R.string.ui_video_unavailable_title,
+                                R.string.ui_phone_replaced_message,
+                                R.string.ui_back_to_library_008e42,
+                                ::closePlayer,
+                            )
+                            "phone_offline" -> FailureAction(
+                                R.string.ui_phone_offline_title,
+                                R.string.ui_phone_offline_message,
+                                R.string.ui_back_to_library_008e42,
+                                ::closePlayer,
+                            )
+                            "cloud_disconnected" -> FailureAction(
+                                R.string.ui_storage_disconnected_title,
+                                R.string.ui_cloud_disconnected_message,
+                                R.string.ui_back_to_library_008e42,
+                                ::closePlayer,
+                            )
+                            "cloud_credentials_rejected" -> FailureAction(
+                                R.string.ui_storage_credentials_rejected_title,
+                                R.string.ui_cloud_credentials_rejected_message,
+                                R.string.ui_back_to_library_008e42,
+                                ::closePlayer,
+                            )
+                            "cloud_limited" -> FailureAction(
+                                R.string.ui_storage_limited_title,
+                                R.string.ui_cloud_limited_message,
+                                R.string.ui_back_to_library_008e42,
+                                ::closePlayer,
+                            )
+                            else -> FailureAction(
+                                R.string.ui_can_t_play_this_video_7cfde0,
+                                R.string.ui_unknown_playback_failure_message,
+                                R.string.ui_back_to_library_008e42,
+                                ::closePlayer,
+                            )
+                        }
+                        val withRetry = reason == "cloud_limited" || reason == "phone_offline" || reason == "unknown" ||
+                            (reason !in setOf("telegram_not_connected", "phone_lost_file", "phone_replaced", "cloud_disconnected", "cloud_credentials_rejected"))
+                        screen = ScreenState.Error(
+                            title = uiText(config.titleRes),
+                            message = playback.prepareLabel?.takeIf { it.isNotBlank() } ?: uiText(config.messageRes),
+                            canGoBack = true,
+                            primaryActionLabel = uiText(config.buttonRes),
+                            onPrimaryAction = config.action,
+                            secondaryActionLabel = if (withRetry) uiText(R.string.ui_try_again_d8b839) else null,
+                            onSecondaryAction = if (withRetry) ::retry else null,
+                        )
+                    } else {
+                        // T075 / R-5: private playback was not approved — show why and stop.
+                        screen = ScreenState.Error(
+                            uiText(R.string.ui_playback_wasn_t_approved_5cb346),
+                            playback.prepareLabel ?: uiText(R.string.ui_your_phone_didn_t_approve_this_title_press_try_again_t_6fe116),
+                            canSignOut = false,
+                            removableVideo = null,
+                            canGoBack = true,
+                        )
+                    }
                     break
                 }
                 if (playback.status != "preparing" && playback.status != "transcoding") {
@@ -960,6 +1405,12 @@ class CablegramViewModel @JvmOverloads constructor(
         libraryVideos = cachedVideos
         screen = ScreenState.Library
         if (!isDemoMode) startLibrarySync()
+    }
+
+    fun openTelegramSettings() {
+        closePlayer()
+        selectLibrarySection("settings")
+        telegram.connectStandalone()
     }
 
     fun reportPlaybackState(videoId: String, positionSeconds: Int, durationSeconds: Int?, isPlaying: Boolean, volume: Int, muted: Boolean, engine: String? = null) {
@@ -1157,11 +1608,16 @@ class CablegramViewModel @JvmOverloads constructor(
             try {
                 val request = api.requestProfileSwitch(profile.id, deviceName(), currentToken)
                 if (request.status == "approved") return@launch open()
-                // Profile lock: a phone in the household has to allow it.
+                // Profile lock: Telegram bot (or phone when linked) has to allow it.
+                val me = runCatching { api.meOverview(currentToken) }.getOrNull()
+                awaitingBotBlocked = request.botBlocked || (me?.telegramBotBlocked == true)
+                awaitingTelegramOnly = me?.email == null
+                awaitingBotLinked = me?.telegramBotLinked == true
                 waitingSwitch = request.requestId to currentToken
                 screen = ScreenState.ProfilePicker(profiles, awaitingPhoneFor = profile)
                 while (true) {
-                    delay(2_000)
+                    // The server pushes the answer; the timeout is the fallback for a missed push.
+                    withTimeoutOrNull(SWITCH_POLL_MS) { switchWake.receive() }
                     // A missed poll (Wi-Fi blip) keeps waiting; the server expires the request.
                     val status = try {
                         api.getProfileSwitchRequest(request.requestId, currentToken).status
@@ -1232,11 +1688,15 @@ class CablegramViewModel @JvmOverloads constructor(
                 android.provider.Settings.Secure.getString(getApplication<android.app.Application>().contentResolver, android.provider.Settings.Secure.ANDROID_ID)
             }.getOrNull()
             val session = api.createDeviceSession(deviceName, hardwareId)
-            // A New PIN press can still be in flight when the reviewer gesture
-            // opens demo mode; a late session must not replace it.
+            // A New PIN press can still be in flight when demo mode opens (instrumented tests);
+            // a late session must not replace it.
             if (isDemoMode) return
             PairLog.i("TV session ok ${PairLog.pinTail(session.pin)} session=${session.sessionId} tvIp=$tvLanIp")
             screen = ScreenState.Pairing(session)
+            viewModelScope.launch {
+                tvReviewerEmail = if (authStore.usesDefaultServer) api.tvReviewerEmail() else null
+                telegramBotUsername = if (authStore.usesDefaultServer) api.telegramBotMethod() else null
+            }
             // Another call may have started a poll while this one waited for the server: only one PIN is polled.
             pairingJob?.takeIf { it !== currentJob }?.cancel()
             pairingJob = viewModelScope.launch { pollPairing(session) }
@@ -1284,6 +1744,7 @@ class CablegramViewModel @JvmOverloads constructor(
                         userId = extractUserIdFromToken(pairedToken),
                         lanCapability = lanCapability,
                     )
+                    replaceSameHousehold(account)
                     authStore.saveAccount(account)
                     accountCredentials = authStore.getAccounts()
                     connectedWelcome = true
@@ -1451,6 +1912,24 @@ class CablegramViewModel @JvmOverloads constructor(
         return hardware.contains("goldfish") || hardware.contains("ranchu")
             || Build.FINGERPRINT.contains("generic")
             || tvLanIp?.startsWith("10.0.2.") == true
+    }
+
+    /**
+     * A "something changed" hint from the server. It carries no data: the library sync loop refetches (a 304 when
+     * nothing differs) and keeps the grid's focus and scroll. Playback is never touched: that loop only runs on the
+     * library screen. Unknown scopes are ignored.
+     */
+    private fun handleServerChange(scope: String, profileId: String?, account: AccountCredential) {
+        when (scope) {
+            "catalog" -> if (account.token == token && (profileId == null || profileId == activeProfileId)) libraryWake.trySend(Unit)
+            "profileSwitch" -> switchWake.trySend(Unit)
+            "profiles" -> {
+                // Only the idle picker shows the profile list; refreshing it must not disturb a PIN or an approval in progress.
+                val picker = screen as? ScreenState.ProfilePicker ?: return
+                if (picker.pending || picker.pinPromptFor != null || picker.awaitingPhoneFor != null || isDemoMode) return
+                viewModelScope.launch { loadProfiles() }
+            }
+        }
     }
 
     private fun startCommandPolling() {
@@ -1663,7 +2142,7 @@ class CablegramViewModel @JvmOverloads constructor(
             var lastSignature: String? = null
             var lastEtag: String? = null
             while (true) {
-                delay(LIBRARY_SYNC_MS)
+                withTimeoutOrNull(LIBRARY_SYNC_MS) { libraryWake.receive() }
                 if (screen !is ScreenState.Library) return@launch
                 val currentToken = token ?: return@launch
                 runCatching { api.getVideosIfChanged(currentToken, lanToken, activeProfileId, lastEtag) }
@@ -1793,15 +2272,33 @@ class CablegramViewModel @JvmOverloads constructor(
     }
 
     /**
+     * The account was already on this TV and paired again (for example with the phone after a Telegram sign-in): the
+     * server replaced its old sign-in, whose token now fails. Drop that one here first, handing its Telegram session to
+     * the new sign-in, so the 401 doesn't treat it as a removed account and wipe Telegram.
+     */
+    private suspend fun replaceSameHousehold(account: AccountCredential) {
+        val household = extractHouseholdIdFromToken(account.token) ?: return
+        for (old in authStore.getAccounts()) {
+            if (old.sessionId == account.sessionId || extractHouseholdIdFromToken(old.token) != household) continue
+            telegram.transferOwnership(old.sessionId, account.sessionId)
+            val profileIds = profileAccounts.filterValues { it.sessionId == old.sessionId }.keys
+            progressQueue.forgetAccount(old.sessionId, profileIds)
+            commandJournal.forgetAccount(old.sessionId)
+            authStore.removeAccount(old.sessionId)
+            PairLog.i("Same account paired again: replaced its old sign-in on this TV")
+        }
+    }
+
+    /**
      * CAB-37: an account revoked or removed from this TV leaves nothing of its own here: its credential, unsent
-     * progress, remote-command journal, the offline pairing PIN, and the Telegram session when it was that household's.
+     * progress, remote-command journal, the offline pairing PIN, and its own Telegram session (#219).
      */
     private suspend fun forgetAccount(account: AccountCredential) {
         val profileIds = profileAccounts.filterValues { it.sessionId == account.sessionId }.keys
         authStore.removeAccount(account.sessionId)
         progressQueue.forgetAccount(account.sessionId, profileIds)
         commandJournal.forgetAccount(account.sessionId)
-        telegram.signOutIfOwnedBy(account.sessionId)
+        telegram.forgetAccount(account.sessionId)
         if (authStore.getAccounts().isEmpty()) {
             telegram.signOutAndWipe()
             forgetAllAccountData()
@@ -1831,31 +2328,8 @@ class CablegramViewModel @JvmOverloads constructor(
         // New phone imports appear within a few seconds without re-fetching the
         // whole catalog and device list every two seconds.
         const val LIBRARY_SYNC_MS = 5_000L
+        const val SWITCH_POLL_MS = 5_000L
         /** How soon a removed TV signs out on any screen while Cablegram is open (CAB-37). */
         const val SESSION_CHECK_MS = 30_000L
     }
-}
-
-private fun isReviewerSelectKey(keyCode: Int): Boolean = when (keyCode) {
-    KeyEvent.KEYCODE_DPAD_CENTER,
-    KeyEvent.KEYCODE_ENTER,
-    KeyEvent.KEYCODE_NUMPAD_ENTER,
-    KeyEvent.KEYCODE_BUTTON_A,
-    KeyEvent.KEYCODE_BUTTON_SELECT,
-    -> true
-    else -> false
-}
-
-private fun reviewerDigit(keyCode: Int): Char? = when (keyCode) {
-    KeyEvent.KEYCODE_0, KeyEvent.KEYCODE_NUMPAD_0 -> '0'
-    KeyEvent.KEYCODE_1, KeyEvent.KEYCODE_NUMPAD_1 -> '1'
-    KeyEvent.KEYCODE_2, KeyEvent.KEYCODE_NUMPAD_2 -> '2'
-    KeyEvent.KEYCODE_3, KeyEvent.KEYCODE_NUMPAD_3 -> '3'
-    KeyEvent.KEYCODE_4, KeyEvent.KEYCODE_NUMPAD_4 -> '4'
-    KeyEvent.KEYCODE_5, KeyEvent.KEYCODE_NUMPAD_5 -> '5'
-    KeyEvent.KEYCODE_6, KeyEvent.KEYCODE_NUMPAD_6 -> '6'
-    KeyEvent.KEYCODE_7, KeyEvent.KEYCODE_NUMPAD_7 -> '7'
-    KeyEvent.KEYCODE_8, KeyEvent.KEYCODE_NUMPAD_8 -> '8'
-    KeyEvent.KEYCODE_9, KeyEvent.KEYCODE_NUMPAD_9 -> '9'
-    else -> null
 }

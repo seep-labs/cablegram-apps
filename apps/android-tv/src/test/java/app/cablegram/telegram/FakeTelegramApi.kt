@@ -31,6 +31,7 @@ class FakeTelegramApi : TelegramApi {
     override suspend fun start(parameters: TgParameters) = record("start")
     override suspend fun requestQrLogin() = record("requestQrLogin")
     override suspend fun setPhoneNumber(phone: String) = record("setPhoneNumber:$phone")
+    override suspend fun resendCode() = record("resendCode")
     override suspend fun checkCode(code: String) = record("checkCode:$code")
     override suspend fun checkPassword(password: String) = record("checkPassword")
     /** What confirming a login link adds to [sessions] (the device the link came from). */
@@ -116,6 +117,8 @@ class FakeTelegramApi : TelegramApi {
         return sessions.toList()
     }
     override suspend fun terminateSession(sessionId: Long) = record("terminateSession:$sessionId")
+    override suspend fun sendBotStartMessage(botUsername: String, startParam: String) = record("sendBotStartMessage:$botUsername:$startParam")
+    override suspend fun unblockBot(botUsername: String) = record("unblockBot:$botUsername")
 
     fun addFile(id: Int, size: Int): TgFile {
         content[id] = ByteArray(size) { (it % 251).toByte() }

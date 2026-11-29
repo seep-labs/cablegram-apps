@@ -71,13 +71,24 @@ private func videoMessage(id: Int64 = 5, chat: Int64 = -1001, caption: String = 
         }
         try await Task.sleep(nanoseconds: 100_000_000)
         td.push(["@type": "updateAuthorizationState", "authorization_state": ["@type": "authorizationStateWaitPhoneNumber"]])   // repeat
-        td.push(["@type": "updateAuthorizationState", "authorization_state": ["@type": "authorizationStateWaitCode"]])
+        td.push(["@type": "updateAuthorizationState", "authorization_state": ["@type": "authorizationStateWaitCode", "code_info": ["phone_number": "31612345678", "type": ["@type": "authenticationCodeTypeTelegramMessage"], "next_type": ["@type": "authenticationCodeTypeSms"], "timeout": 60]]])
         td.push(["@type": "updateAuthorizationState", "authorization_state": ["@type": "authorizationStateWaitPassword", "password_hint": "pet"]])
         td.push(["@type": "updateAuthorizationState", "authorization_state": ["@type": "authorizationStateWaitOtherDeviceConfirmation", "link": "tg://login?token=abc"]])
         let states = await reader.value
-        #expect(states == [.waitPhoneNumber, .waitCode, .waitPassword(hint: "pet"), .waitOtherDevice(link: "tg://login?token=abc")])
+        #expect(states == [.waitPhoneNumber, .waitCode(TgCodeInfo(phone: "+31612345678", sentBy: .telegramApp, nextBy: .sms, resendAfterSeconds: 60)), .waitPassword(hint: "pet"), .waitOtherDevice(link: "tg://login?token=abc")])
         #expect(TdlibTelegramApi.authState(TdObject(["@type": "authorizationStateWaitRegistration"])) == .unsupported(name: "WaitRegistration"))
         #expect(TdlibTelegramApi.authState(TdObject(["@type": "authorizationStateClosing"])) == .closed)
+    }
+
+    @Test func protectedMessagesOfferNoVideo() async throws {
+        var protected = videoMessage(id: 6)
+        protected["can_be_saved"] = false
+        var allowed = videoMessage()
+        allowed["can_be_saved"] = true
+        td.handlers["getChatHistory"] = { _ in ["@type": "messages", "messages": [protected, allowed]] }
+        let page = try await api.videos(chatId: -1001, fromMessageId: 0, limit: 100)
+        #expect(page.videos.map(\.messageId) == [5])
+        #expect(page.notes.map(\.messageId) == [6], "the caption is still read for hints")
     }
 
     @Test func videosAreReadFromVideoMessagesAndVideoDocumentsAndNotesFromTheRest() async throws {
@@ -110,6 +121,20 @@ private func videoMessage(id: Int64 = 5, chat: Int64 = -1001, caption: String = 
         #expect(await iterator2.next()?.video?.messageId == 9)
         let change = await iterator3.next()
         #expect(change?.messageId == 9 && change?.text == "#movie_1" && change?.video == nil)
+    }
+
+    /// A forward (video discovery) or an upload first shows up with a temporary id; registering that id would send the TV to a message that does not exist.
+    @Test func aMessageBeingSentIsAnnouncedOnlyWithItsRealId() async throws {
+        let newOnes = api.newMessages
+        var pending = videoMessage(id: 1_048_576, unique: "u1")
+        pending["sending_state"] = ["@type": "messageSendingStatePending"]
+        td.push(["@type": "updateNewMessage", "message": pending])
+        td.push(["@type": "updateMessageSendSucceeded", "old_message_id": "1048576", "message": videoMessage(id: 4_194_304, unique: "u1")])
+        td.push(["@type": "updateNewMessage", "message": videoMessage(id: 9, unique: "u2")])
+        var iterator = newOnes.makeAsyncIterator()
+        let first = await iterator.next(), second = await iterator.next()
+        #expect(first?.video?.messageId == 4_194_304, "the temporary id is never announced")
+        #expect(second?.video?.messageId == 9, "a message from someone else is announced at once")
     }
 
     @Test func onlyPermanentDeletionsAreReported() async {

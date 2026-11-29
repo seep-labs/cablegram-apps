@@ -58,12 +58,27 @@ struct LibraryShell: View {
     var body: some View {
         // Storage is a screen under Settings: the bar keeps highlighting Settings while it is open.
         let selection = Binding<PhoneTab>(get: { viewModel.tab.barItem }, set: { viewModel.selectTab($0) })
+        let otherModalOpen = viewModel.telegram.sheetOpen ||
+            viewModel.telegram.work.passwordRequest != nil ||
+            viewModel.tv.pendingPair != nil ||
+            viewModel.artworkEditor.draft != nil ||
+            viewModel.tv.castPickerOpen ||
+            viewModel.pendingPrivacyItem != nil ||
+            viewModel.deleteTarget != nil ||
+            viewModel.cloud.cloudSheet != .none ||
+            viewModel.undoRemoval != nil ||
+            viewModel.bulkFailure != nil
+        let feedbackPresented = Binding<Bool>(
+            get: { viewModel.feedbackPromptOpen && !otherModalOpen },
+            set: { if !$0 { viewModel.dismissFeedbackPrompt() } }
+        )
         VStack(spacing: 0) {
             AddedVideosCard(viewModel: viewModel)
                 .animation(.default, value: viewModel.tab == .library && !viewModel.recentlyAddedIds.isEmpty)
             PrepareCard(viewModel: viewModel)
             if !viewModel.tv.pendingApprovals.isEmpty { ApprovalCard(viewModel: viewModel) }
             TelegramApprovalCard(work: viewModel.telegram.work)
+            TelegramConnectCard(telegram: viewModel.telegram)
             TransferCard(viewModel: viewModel)
             if viewModel.tab != .remote {
                 RemoteBar(viewModel: viewModel)
@@ -72,6 +87,17 @@ struct LibraryShell: View {
             tabs(selection)
         }
         .phoneScreenBackground()
+        .alert(L("feedback_prompt_title"), isPresented: feedbackPresented) {
+            Button(L("feedback_prompt_send")) {
+                viewModel.dismissFeedbackPrompt()
+                UIApplication.shared.open(AppConfiguration.feedbackURL)
+            }
+            Button(L("feedback_prompt_later"), role: .cancel) {
+                viewModel.dismissFeedbackPrompt()
+            }
+        } message: {
+            Text(key: "feedback_prompt_body")
+        }
     }
 
     private func tabs(_ selection: Binding<PhoneTab>) -> some View {
@@ -100,6 +126,7 @@ struct LibraryShell: View {
             }
             // A series page and a title page are full-screen overlays on any tab (Android `LibraryShell`).
             if let series = viewModel.shownSeries { SeriesOverlay(viewModel: viewModel, series: series).transition(.move(edge: .trailing)) }
+            if tab == .library { LibrarySelectionLayer(viewModel: viewModel) }
             if let selected = viewModel.selected {
                 if viewModel.subtitles.flowOpen {
                     SubtitleFlow(viewModel: viewModel, item: selected) { viewModel.subtitles.flowOpen = false }.id(selected.id)

@@ -61,7 +61,12 @@ data class AccountCredential(
         get() = userId ?: extractUserIdFromToken(token)
 }
 
-fun extractUserIdFromToken(token: String): String? = runCatching {
+fun extractUserIdFromToken(token: String): String? = tokenClaim(token, "sub")
+
+/** The household a TV or phone token belongs to (its `household_id` claim). Not verified: only to match accounts here. */
+fun extractHouseholdIdFromToken(token: String): String? = tokenClaim(token, "household_id")
+
+private fun tokenClaim(token: String, claim: String): String? = runCatching {
     val parts = token.split(".")
     if (parts.size >= 2) {
         val payload = parts[1]
@@ -71,7 +76,7 @@ fun extractUserIdFromToken(token: String): String? = runCatching {
             java.util.Base64.getUrlDecoder().decode(payload)
         }
         val jsonStr = String(bytes, Charsets.UTF_8)
-        Json.parseToJsonElement(jsonStr).jsonObject["sub"]?.jsonPrimitive?.content
+        Json.parseToJsonElement(jsonStr).jsonObject[claim]?.jsonPrimitive?.content
     } else null
 }.getOrNull()
 
@@ -154,10 +159,48 @@ data class ProfileSwitchRequest(
     @SerialName("requestId") val requestId: String,
     val status: String,
     @SerialName("profileName") val profileName: String? = null,
+    @SerialName("bot_blocked") val botBlocked: Boolean = false,
+)
+
+data class TelegramStartResult(
+    val id: String,
+    val apiId: Int,
+    val apiHash: String,
+    val botUsername: String,
+    val startParam: String,
+    val expiresAt: String,
+)
+
+data class BotLinkStartResult(
+    val id: String,
+    val botUsername: String,
+    val startParam: String,
+    val expiresAt: String,
+)
+
+data class DeleteTelegramStartResult(
+    val id: String,
+    val botUsername: String,
+    val startParam: String,
+    val pollToken: String,
+    val expiresAt: String,
+)
+
+data class MeOverview(
+    val email: String?,
+    val telegramUserId: String?,
+    val telegramBotLinked: Boolean,
+    val telegramBotBlocked: Boolean,
+    val telegramSection: Boolean,
+    val profileLockDisabled: Boolean,
 )
 
 @Serializable
 data class VideoLibrary(val videos: List<Video> = emptyList())
+
+/** One of the account's collections, as the catalog names it on a title. */
+@Serializable
+data class CollectionRef(val id: String, val name: String)
 
 @Serializable
 data class Video(
@@ -179,6 +222,8 @@ data class Video(
     val cast: List<String> = emptyList(),
     val director: String? = null,
     @SerialName("collection_name") val collectionName: String? = null,
+    /** The account's own collections this title is in (Kids, Favourites…), from the catalog. */
+    val collections: List<CollectionRef> = emptyList(),
     @SerialName("tmdb_id") val tmdbId: Int? = null,
     @SerialName("media_type") val mediaType: String = "movie",
     @SerialName("season_number") val seasonNumber: Int? = null,
@@ -233,6 +278,7 @@ fun Video.hasCompletedIngest(): Boolean {
 data class PlaybackResponse(
     val status: String,
     val url: String? = null,
+    @SerialName("failure_reason") val failureReason: String? = null,
     @SerialName("mime_type") val mimeType: String? = null,
     val headers: Map<String, String> = emptyMap(),
     val expiresAt: String? = null,
@@ -286,7 +332,14 @@ const val SIGNATURE_CLIP_BASE = "https://media.cablegram.app"
 /** The same bucket's r2.dev address: a fallback only, it is rate-limited. */
 const val LEGACY_CLIP_BASE = "https://pub-e1061ea99e4c4c17bf26411787d5a160.r2.dev"
 
+/** The waiting clip: the Cablegram TV holding a "Your ad here" banner. It has no sound track, so it never holds the
+ * TV's audio while a film starts. The older brand clips are still in the bucket. */
 val DEFAULT_LOADING_VIDEOS = listOf(
+    "$SIGNATURE_CLIP_BASE/gemini_generated_video_70f03baf-nosound.mp4",
+)
+
+/** The clips the opening plays on a cold launch, with their sound: the brand clips, not the ad placeholder above. */
+val OPENING_VIDEOS = listOf(
     "$SIGNATURE_CLIP_BASE/71d5c9fa12bcb2c00065650ec0a9c036_1788595470(1).mp4",
     "$SIGNATURE_CLIP_BASE/8ce3920ad5938019cd4da4a35b10e4d3_1788596836%20copy.mp4",
     "$SIGNATURE_CLIP_BASE/Italy.mp4",
@@ -304,13 +357,14 @@ val DEFAULT_LOADING_VIDEOS = listOf(
     "$SIGNATURE_CLIP_BASE/russia.mp4",
 )
 
+fun getRandomOpeningVideoUrl(): String = if (SignatureClips.enabled) SignatureClips.pick(OPENING_VIDEOS) else ""
+
 fun getRandomLoadingVideoUrl(): String = if (SignatureClips.enabled) SignatureClips.pick(DEFAULT_LOADING_VIDEOS) else ""
 
 const val TELEGRAM_PASSWORD_VIDEO_URL = "$SIGNATURE_CLIP_BASE/custom/pass.mp4"
 
 const val PRIVACY_POLICY_URL = "https://cablegram.app/privacy.html"
-const val DEMO_REVIEWER_PIN = "9999"
-const val DEMO_SELECT_CLICKS = 5
+const val SOURCE_CODE_URL = "https://github.com/seep-labs/cablegram-apps"
 const val DEMO_ID_PREFIX = "demo:"
 
 fun isDemoVideoId(videoId: String): Boolean = videoId.startsWith(DEMO_ID_PREFIX)
@@ -325,71 +379,27 @@ private data class DemoTitle(
     val durationSeconds: Int,
 )
 
-private const val DEMO_LOOP_BASE = "https://pub-e1061ea99e4c4c17bf26411787d5a160.r2.dev"
+private const val DEMO_FILM_BASE = "https://samples.cablegram.app"
 
+// Blender Foundation films under CC BY 3.0, the same files as a store reviewer's library.
 private val DEMO_TITLES = listOf(
-    DemoTitle(
-        slug = "italy",
-        title = "Italy",
-        url = "$DEMO_LOOP_BASE/Italy.mp4",
-        posterUrl = "$DEMO_LOOP_BASE/italy.png",
-        overview = "Royalty-free travel loop for Play Console Demo Mode.",
-        year = 2024,
-        durationSeconds = 30,
-    ),
-    DemoTitle(
-        slug = "japan",
-        title = "Japan",
-        url = "$DEMO_LOOP_BASE/Japan.mp4",
-        posterUrl = "$DEMO_LOOP_BASE/japan.png",
-        overview = "Royalty-free travel loop for Play Console Demo Mode.",
-        year = 2024,
-        durationSeconds = 30,
-    ),
-    DemoTitle(
-        slug = "paris",
-        title = "Paris",
-        url = "$DEMO_LOOP_BASE/Paris.mp4",
-        posterUrl = "$DEMO_LOOP_BASE/paris.png",
-        overview = "Royalty-free travel loop for Play Console Demo Mode.",
-        year = 2024,
-        durationSeconds = 30,
-    ),
-    DemoTitle(
-        slug = "africa",
-        title = "Africa",
-        url = "$DEMO_LOOP_BASE/africa.mp4",
-        posterUrl = "$DEMO_LOOP_BASE/africa.png",
-        overview = "Royalty-free travel loop for Play Console Demo Mode.",
-        year = 2024,
-        durationSeconds = 30,
-    ),
-    DemoTitle(
-        slug = "big-buck-bunny",
-        title = "Big Buck Bunny",
-        url = "https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4",
-        posterUrl = "https://archive.org/services/img/BigBuckBunny_124",
-        overview = "Open movie from the Blender Foundation. Play Console Demo Mode sample.",
-        year = 2008,
-        durationSeconds = 596,
-    ),
-    DemoTitle(
-        slug = "elephants-dream",
-        title = "Elephants Dream",
-        url = "https://archive.org/download/ElephantsDream/ed_hd.mp4",
-        posterUrl = "https://archive.org/services/img/ElephantsDream",
-        overview = "Royalty-free Blender Foundation short, used for the demo library.",
-        year = 2006,
-        durationSeconds = 654,
-    ),
     DemoTitle(
         slug = "sintel",
         title = "Sintel",
-        url = "https://archive.org/download/Sintel/sintel-2048-surround.mp4",
-        posterUrl = "https://archive.org/services/img/Sintel",
-        overview = "Royalty-free Blender Foundation short for store review.",
+        url = "$DEMO_FILM_BASE/sintel.mp4",
+        posterUrl = "$DEMO_FILM_BASE/sintel.jpg",
+        overview = "© Blender Foundation | durian.blender.org. Licensed under CC BY 3.0.",
         year = 2010,
         durationSeconds = 888,
+    ),
+    DemoTitle(
+        slug = "tears-of-steel",
+        title = "Tears of Steel",
+        url = "$DEMO_FILM_BASE/tears-of-steel.mp4",
+        posterUrl = "$DEMO_FILM_BASE/tears-of-steel.jpg",
+        overview = "(CC) Blender Foundation | mango.blender.org. Licensed under CC BY 3.0.",
+        year = 2012,
+        durationSeconds = 734,
     ),
 )
 

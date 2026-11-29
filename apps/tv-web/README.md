@@ -50,7 +50,6 @@ file needs a signed-in account and has not been run.
 Not the same as Android TV yet:
 - **Telegram-hosted titles** work only in `VITE_TG_DIRECT=1` builds, with the account signed in on the TV (see above);
   the Android TV app's TDLib does not run in a TV web view.
-- **Private titles** (need phone approval, `/api/playback/private-approvals`).
 - **Phone over LAN.** A browser cannot pin the phone's self-signed certificate, so the relay carries phone copies.
 - **Image subtitles** (PGS, VobSub) inside a file are not shown; text subtitles in the file (SubRip, ASS as plain text,
   WebVTT, 3GPP timed text) and Cablegram subtitles (picked and synced on the phone) are, drawn by the player.
@@ -88,6 +87,19 @@ npm run package:tizen    # stages build/tizen, then: tizen package -t wgt -s <ce
 The webOS package builds and validates with `ares-package`. The Tizen package needs a Samsung certificate profile
 (Tizen Studio Certificate Manager), which is yours to create.
 
+`scripts/package-tizen-hosted.sh <certificate folder>` packages and signs it (asks for the certificate password at a hidden prompt, writes
+`Cablegram_TV_<version>.wgt`, checks both signatures and the licence files). It stays out of CI because the certificate stays on a maintainer's Mac.
+
+`platforms/tizen-hosted` is the Samsung counterpart of `platforms/webos-hosted`: a `.wgt` that only opens
+`https://tv.cablegram.app/`, so it needs no `file://` origin on the server. Package it as it is
+(`tizen package -t wgt -s <cert profile> -- platforms/tizen-hosted`; the package is named after the app, `Cablegram TV.wgt`,
+and `tizen install` fails on the space, so rename it first). Tizen applies `script-src 'self'; style-src 'self'`
+to packaged apps, so the redirect and its styles must stay in their own files: an inline `<script>` never runs and the
+TV shows a black screen. The hosted page gets no `tizen` object, so media and colour keys cannot be registered from it;
+arrows, OK, Back and digits arrive anyway. Verified 2026-10-26 on Samsung Remote Test Lab: QT80 (2020, Tizen 5.5) and
+Q80 (2019, Tizen 5.0). A real TV only accepts a package signed with a Samsung distributor certificate that lists its DUID
+(`sdb shell 0 getduid`).
+
 ## Simulators
 
 Run apps from a shell with `env -u ELECTRON_RUN_AS_NODE` (VS Code's shell sets it and breaks Electron and NW.js apps).
@@ -105,6 +117,10 @@ Run apps from a shell with `env -u ELECTRON_RUN_AS_NODE` (VS Code's shell sets i
 - **LG (webOS TV 26 simulator, Electron 28 / Chromium 120):** run its binary with `build/webos` after `npm run package:webos`.
   It lists the app in its launcher, but the app's page is not exposed over `--remote-debugging-port`, so it was not driven
   automatically; Chromium 120 behaves like the desktop Chrome that `npm run e2e` uses.
+
+## Licence and notices
+
+The build copies the repository's `LICENSE` and `NOTICE` to `legal/` (`vite.config.ts`; `scripts/package.mjs` and the webOS wrapper step in `.github/workflows/tv-web.yml` add them to the packages). Settings → Licence and notices shows `legal/NOTICE`: Up and Down scroll it, Back closes it. `#legal` opens the same screen in a desktop browser.
 
 ## Diagnostics and testing on a real TV
 

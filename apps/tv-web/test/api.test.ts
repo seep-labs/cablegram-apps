@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createApi, parseServerCapabilities, parseTitle, relayUrl, servingPhone } from "../src/api";
+import { DENIED_LABEL, createApi, parseServerCapabilities, parseTitle, relayUrl, servingPhone } from "../src/api";
 import { pickNext } from "../src/nav";
 import { normalizeServerUrl, setServerUrl, serverUrl } from "../src/session";
 
@@ -31,6 +31,27 @@ describe("servingPhone", () => {
   });
 });
 
+describe("reviewer sign-in", () => {
+  it("reads the reviewer address only when the server offers it, and survives a failure", async () => {
+    const offered = createApi({ base: "https://api.example", fetch: async () => json(200, { email_code: true, tv_reviewer_email: "r@example.com" }) });
+    expect(await offered.tvReviewerEmail()).toBe("r@example.com");
+    const usual = createApi({ base: "https://api.example", fetch: async () => json(200, { email_code: true }) });
+    expect(await usual.tvReviewerEmail()).toBeUndefined();
+    const down = createApi({ base: "https://api.example", fetch: async () => json(503, {}) });
+    expect(await down.tvReviewerEmail()).toBeUndefined();
+  });
+  it("sends the TV's own session, the address and the code", async () => {
+    let sent: { url: string; body: unknown } | undefined;
+    const api = createApi({ base: "https://api.example", fetch: async (url, init) => {
+      sent = { url, body: JSON.parse(String(init?.body)) };
+      return json(202, { status: "paired" });
+    } });
+    await api.reviewerSignIn({ sessionId: "s1", pin: "123456", pairingToken: "pt", expiresAt: "" }, "r@example.com", "482913");
+    expect(sent?.url).toContain("api/auth/device/reviewer-sign-in");
+    expect(sent?.body).toEqual({ session_id: "s1", pairing_token: "pt", email: "r@example.com", code: "482913" });
+  });
+});
+
 describe("resolvePlayback", () => {
   const phoneTitle = parseTitle({ id: "1", title: "A", sources: [{ kind: "phone_local", origin_identity: "x", serving_device_id: "p1" }] });
   it("plays a phone copy through the relay", async () => {
@@ -40,12 +61,327 @@ describe("resolvePlayback", () => {
     expect(p.status).toBe("ready");
     expect(p.url).toContain("/relay/v1/p/p1/media/x");
   });
-  it("refuses private and Telegram-only titles with an explanation", async () => {
+  it("plays a web title from its link, not through a phone", async () => {
+    const asked: string[] = [];
+    const api = createApi({ base: "https://api.example", token: () => "t", fetch: async (url) => {
+      asked.push(url);
+      if (url.endsWith("api/playback/resolve")) return json(200, { status: "ready", url: "https://samples.example/film.mp4", headers: {} });
+      return url.endsWith("api/me") ? json(200, { devices: [{ id: "p1", kind: "phone" }] }) : json(200, { ticket: "rt1" });
+    } });
+    const web = parseTitle({ id: "w1", title: "Film", sources: [{ kind: "web", origin_identity: "web:key" }] });
+    const p = await api.resolvePlayback(web, "cap");
+    expect(p.status).toBe("ready");
+    expect(p.url).toBe("https://samples.example/film.mp4");
+    expect(p.engine).toBeUndefined();
+    expect(asked.some((u) => u.includes("relay"))).toBe(false);
+  });
+  it("refuses Telegram-only titles with an explanation", async () => {
     const api = createApi({ fetch: async () => json(200, {}) });
-    const priv = parseTitle({ id: "2", sources: [{ kind: "phone_local", origin_identity: "x", private: true }] });
     const tg = parseTitle({ id: "3", sources: [{ kind: "telegram", origin_identity: "tg:1:2" }] });
-    expect((await api.resolvePlayback(priv, undefined)).status).toBe("unsupported");
-    expect((await api.resolvePlayback(tg, undefined)).message).toMatch(/Telegram/);
+    const res = await api.resolvePlayback(tg, undefined);
+    expect(res.status).toBe("unsupported");
+    expect(res.failure_reason).toBeUndefined();
+    expect(res.message).toMatch(/Telegram/);
+  });
+  it("reports phone_replaced when serving phone record is revoked", async () => {
+    const api = createApi({
+      base: "https://api.example",
+      token: () => "t",
+      fetch: async (url) => url.endsWith("api/me") ? json(200, { devices: [{ id: "p1", kind: "phone", revoked_at: "2026-10-01T00:00:00Z" }, { id: "p2", kind: "phone" }] }) : json(404, {}),
+    });
+    const oldPhoneTitle = parseTitle({ id: "1", title: "A", sources: [{ kind: "phone_local", origin_identity: "x", serving_device_id: "p1" }] });
+    const p = await api.resolvePlayback(oldPhoneTitle, "cap");
+    expect(p.status).toBe("denied");
+    expect(p.failure_reason).toBe("phone_replaced");
+    expect(p.message).toContain("previous phone install");
+  });
+  it("reports cloud failure reasons with typed reason", async () => {
+    const api = createApi({
+      base: "https://api.example",
+      token: () => "t",
+      fetch: async (url) => {
+        if (url.endsWith("api/playback/resolve")) return json(429, { error: "cloud_limited" });
+        return json(404, {});
+      },
+    });
+    const cloudTitle = parseTitle({ id: "c1", title: "Cloud", sources: [{ kind: "own_cloud", origin_identity: "c1" }] });
+    const p = await api.resolvePlayback(cloudTitle, undefined);
+    expect(p.status).toBe("denied");
+    expect(p.failure_reason).toBe("cloud_limited");
+  });
+  it("plays a private title after phone approval and carries the lan pass", async () => {
+    let awaitingApprovalCalled = false;
+    let statusMessage = "";
+    const priv = parseTitle({
+      id: "priv1",
+      title: "Secret",
+      sources: [{ kind: "phone_local", origin_identity: "file-p", private: true, serving_device_id: "ph1" }],
+    });
+    const calls: string[] = [];
+    const api = createApi({
+      base: "https://api.example",
+      token: () => "tv-token",
+      fetch: async (url, init) => {
+        calls.push(`${init?.method ?? "GET"} ${url}`);
+        if (url.endsWith("api/playback/private-approvals") && init?.method === "POST") {
+          return json(201, { attempt_id: "att-1", expires_at: "2026-10-26T18:00:00Z" });
+        }
+        if (url.endsWith("api/playback/private-approvals/att-1")) {
+          return json(200, { attempt_id: "att-1", status: "approved" });
+        }
+        if (url.endsWith("api/playback/private-approvals/att-1/start") && init?.method === "POST") {
+          return json(200, { lan_pass: "pass-123", expires_at: "2026-10-26T19:00:00Z" });
+        }
+        if (url.endsWith("api/me")) {
+          return json(200, { devices: [{ id: "ph1", kind: "phone" }] });
+        }
+        if (url.endsWith("api/relay/ticket")) {
+          return json(200, { ticket: "rt1" });
+        }
+        return json(404, {});
+      },
+    });
+
+    const p = await api.resolvePlayback(priv, "cap", {
+      pollIntervalMs: 5,
+      onAwaitingApproval: () => { awaitingApprovalCalled = true; },
+      onStatus: (s) => { statusMessage = s; },
+    });
+
+    expect(awaitingApprovalCalled).toBe(true);
+    expect(statusMessage).toContain("Waiting for your phone to approve");
+    expect(p.status).toBe("ready");
+    expect(p.url).toBe("https://api.example/relay/v1/p/ph1/media/file-p?token=cap&pass=pass-123&rt=rt1");
+    expect(calls).toContain("POST https://api.example/api/playback/private-approvals");
+    expect(calls).toContain("GET https://api.example/api/playback/private-approvals/att-1");
+    expect(calls).toContain("POST https://api.example/api/playback/private-approvals/att-1/start");
+  });
+  it("returns denied status when the phone denies approval", async () => {
+    const priv = parseTitle({
+      id: "priv2",
+      sources: [{ kind: "phone_local", origin_identity: "file-p", private: true, serving_device_id: "ph1" }],
+    });
+    const api = createApi({
+      base: "https://api.example",
+      token: () => "tv-token",
+      fetch: async (url, init) => {
+        if (url.endsWith("api/playback/private-approvals") && init?.method === "POST") {
+          return json(201, { attempt_id: "att-2", expires_at: "2026-10-26T18:00:00Z" });
+        }
+        if (url.endsWith("api/playback/private-approvals/att-2")) {
+          return json(200, { attempt_id: "att-2", status: "denied" });
+        }
+        return json(404, {});
+      },
+    });
+
+    const p = await api.resolvePlayback(priv, "cap", { pollIntervalMs: 5 });
+    expect(p.status).toBe("denied");
+    expect(p.message).toBe(DENIED_LABEL);
+  });
+  it("cancels approval request and stops polling when signal aborts", async () => {
+    const priv = parseTitle({
+      id: "priv3",
+      sources: [{ kind: "phone_local", origin_identity: "file-p", private: true, serving_device_id: "ph1" }],
+    });
+    const controller = new AbortController();
+    const calls: string[] = [];
+    let polls = 0;
+    const api = createApi({
+      base: "https://api.example",
+      token: () => "tv-token",
+      fetch: async (url, init) => {
+        calls.push(`${init?.method ?? "GET"} ${url}`);
+        if (url.endsWith("api/playback/private-approvals") && init?.method === "POST") {
+          return json(201, { attempt_id: "att-3", expires_at: "2026-10-26T18:00:00Z" });
+        }
+        if (url.endsWith("api/playback/private-approvals/att-3")) {
+          polls++;
+          controller.abort();
+          return json(200, { attempt_id: "att-3", status: "pending" });
+        }
+        if (url.endsWith("api/playback/private-approvals/att-3/cancel") && init?.method === "POST") {
+          return json(200, { ok: true });
+        }
+        return json(404, {});
+      },
+    });
+
+    const p = await api.resolvePlayback(priv, "cap", {
+      signal: controller.signal,
+      pollIntervalMs: 5,
+    });
+
+    expect(p.status).toBe("denied");
+    expect(calls).toContain("POST https://api.example/api/playback/private-approvals/att-3/cancel");
+    expect(polls).toBe(1);
+  });
+  it("returns timeout error and cancels when approval times out", async () => {
+    const priv = parseTitle({
+      id: "priv4",
+      sources: [{ kind: "phone_local", origin_identity: "file-p", private: true, serving_device_id: "ph1" }],
+    });
+    const calls: string[] = [];
+    const api = createApi({
+      base: "https://api.example",
+      token: () => "tv-token",
+      fetch: async (url, init) => {
+        calls.push(`${init?.method ?? "GET"} ${url}`);
+        if (url.endsWith("api/playback/private-approvals") && init?.method === "POST") {
+          return json(201, { attempt_id: "att-4", expires_at: "2026-10-26T18:00:00Z" });
+        }
+        if (url.endsWith("api/playback/private-approvals/att-4")) {
+          return json(200, { attempt_id: "att-4", status: "pending" });
+        }
+        if (url.endsWith("api/playback/private-approvals/att-4/cancel") && init?.method === "POST") {
+          return json(200, { ok: true });
+        }
+        return json(404, {});
+      },
+    });
+
+    const p = await api.resolvePlayback(priv, "cap", {
+      pollIntervalMs: 5,
+      maxWaitSeconds: 0.02,
+    });
+
+    expect(p.status).toBe("denied");
+    expect(p.message).toBe("No approval came in time. Start playback again when your phone is nearby.");
+    expect(calls).toContain("POST https://api.example/api/playback/private-approvals/att-4/cancel");
+  });
+  it("resolves private cloud titles with attemptId upon approval", async () => {
+    const privCloud = parseTitle({
+      id: "priv-cloud",
+      sources: [{ kind: "own_cloud", origin_identity: "c1", private: true }],
+    });
+    let resolveBody: Record<string, unknown> | null = null;
+    const api = createApi({
+      base: "https://api.example",
+      token: () => "tv-token",
+      fetch: async (url, init) => {
+        if (url.endsWith("api/playback/private-approvals") && init?.method === "POST") {
+          return json(201, { attempt_id: "att-cloud", expires_at: "2026-10-26T18:00:00Z" });
+        }
+        if (url.endsWith("api/playback/private-approvals/att-cloud")) {
+          return json(200, { attempt_id: "att-cloud", status: "approved" });
+        }
+        if (url.endsWith("api/playback/resolve") && init?.method === "POST") {
+          resolveBody = JSON.parse(init.body as string);
+          return json(200, { status: "ready", url: "https://cloud.example/video.mp4", headers: { "X-Custom": "1" } });
+        }
+        return json(404, {});
+      },
+    });
+
+    const p = await api.resolvePlayback(privCloud, undefined, { pollIntervalMs: 5 });
+    expect(p.status).toBe("ready");
+    expect(p.url).toBe("https://cloud.example/video.mp4");
+    expect(p.headers).toEqual({ "X-Custom": "1" });
+    expect(resolveBody).toEqual({ media_item_id: "priv-cloud", attempt_id: "att-cloud" });
+  });
+  it("plays from cloud without calling /start when relay ticket fails and cloud copy exists", async () => {
+    const privBoth = parseTitle({
+      id: "priv-both",
+      sources: [
+        { kind: "phone_local", origin_identity: "file-p", private: true, serving_device_id: "ph1" },
+        { kind: "own_cloud", origin_identity: "c1", private: true },
+      ],
+    });
+    const calls: string[] = [];
+    let resolveBody: Record<string, unknown> | null = null;
+    const api = createApi({
+      base: "https://api.example",
+      token: () => "tv-token",
+      fetch: async (url, init) => {
+        calls.push(`${init?.method ?? "GET"} ${url}`);
+        if (url.endsWith("api/playback/private-approvals") && init?.method === "POST") {
+          return json(201, { attempt_id: "att-fallback", expires_at: "2026-10-26T18:00:00Z" });
+        }
+        if (url.endsWith("api/playback/private-approvals/att-fallback")) {
+          return json(200, { attempt_id: "att-fallback", status: "approved" });
+        }
+        if (url.endsWith("api/me")) {
+          return json(200, { devices: [{ id: "ph1", kind: "phone" }] });
+        }
+        if (url.endsWith("api/relay/ticket")) {
+          return json(503, { error: "relay_unavailable" });
+        }
+        if (url.endsWith("api/playback/resolve") && init?.method === "POST") {
+          resolveBody = JSON.parse(init.body as string);
+          return json(200, { status: "ready", url: "https://cloud.example/fallback.mp4", headers: {} });
+        }
+        if (url.includes("/start")) {
+          return json(200, { lan_pass: "pass-consumed" });
+        }
+        return json(404, {});
+      },
+    });
+
+    const p = await api.resolvePlayback(privBoth, "cap", { pollIntervalMs: 5 });
+    expect(p.status).toBe("ready");
+    expect(p.url).toBe("https://cloud.example/fallback.mp4");
+    expect(resolveBody).toEqual({ media_item_id: "priv-both", attempt_id: "att-fallback" });
+    expect(calls.some((c) => c.includes("/start"))).toBe(false);
+  });
+  it("falls through to cloud when serving phone is not found", async () => {
+    const priv = parseTitle({
+      id: "priv-nophone",
+      sources: [
+        { kind: "phone_local", origin_identity: "file-p", private: true, serving_device_id: "ph-missing" },
+        { kind: "own_cloud", origin_identity: "c1", private: true },
+      ],
+    });
+    const api = createApi({
+      base: "https://api.example",
+      token: () => "tv-token",
+      fetch: async (url, init) => {
+        if (url.endsWith("api/playback/private-approvals") && init?.method === "POST") {
+          return json(201, { attempt_id: "att-np", expires_at: "2026-10-26T18:00:00Z" });
+        }
+        if (url.endsWith("api/playback/private-approvals/att-np")) {
+          return json(200, { attempt_id: "att-np", status: "approved" });
+        }
+        if (url.endsWith("api/me")) {
+          return json(200, { devices: [] }); // no phones
+        }
+        if (url.endsWith("api/playback/resolve") && init?.method === "POST") {
+          return json(200, { status: "ready", url: "https://cloud.example/nophone.mp4", headers: {} });
+        }
+        return json(404, {});
+      },
+    });
+
+    const p = await api.resolvePlayback(priv, "cap", { pollIntervalMs: 5 });
+    expect(p.status).toBe("ready");
+    expect(p.url).toBe("https://cloud.example/nophone.mp4");
+  });
+  it("reports phone not available when serving phone is not found and no cloud copy exists", async () => {
+    const priv = parseTitle({
+      id: "priv-nocloud",
+      sources: [
+        { kind: "phone_local", origin_identity: "file-p", private: true, serving_device_id: "ph-missing" },
+      ],
+    });
+    const api = createApi({
+      base: "https://api.example",
+      token: () => "tv-token",
+      fetch: async (url, init) => {
+        if (url.endsWith("api/playback/private-approvals") && init?.method === "POST") {
+          return json(201, { attempt_id: "att-nc", expires_at: "2026-10-26T18:00:00Z" });
+        }
+        if (url.endsWith("api/playback/private-approvals/att-nc")) {
+          return json(200, { attempt_id: "att-nc", status: "approved" });
+        }
+        if (url.endsWith("api/me")) {
+          return json(200, { devices: [] }); // no phones
+        }
+        return json(404, {});
+      },
+    });
+
+    const p = await api.resolvePlayback(priv, "cap", { pollIntervalMs: 5 });
+    expect(p.status).toBe("denied");
+    expect(p.message).toBe("Your phone isn't available.");
   });
   it("maps a PIN failure to its status", async () => {
     const api = createApi({ fetch: async () => json(403, { error: "wrong_pin" }) });

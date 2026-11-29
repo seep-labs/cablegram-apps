@@ -11,6 +11,9 @@ enum PhoneTelegram {
     private static var pairing: PairingStore!
     private static var catalog: (@Sendable () -> CatalogClient)!
     private static var current: TelegramSession?
+    /// Spec 008: discovery runs on the same TDLib client as `current`, so it is rebuilt with it.
+    private static var discoveryTransport: TdDiscoveryTransport?
+    private static var discoveryGraph: (chatId: Int64, session: ObjectIdentifier, graph: DiscoveryGraph)?
     /// The signed-out client releasing TDLib's database; a new one waits for it (see `session()`).
     private static var closing: Task<Void, Never>?
 
@@ -49,7 +52,9 @@ enum PhoneTelegram {
 
     private static func create() -> TelegramSession {
         let pairing = self.pairing!, catalog = self.catalog!
-        let session = TelegramSession(api: TdlibTelegramApi(transport: TDLibJsonTransport()), role: .phone) {
+        let transport = TDLibJsonTransport()
+        discoveryTransport = TdDiscoveryTransport(transport: transport)
+        let session = TelegramSession(api: TdlibTelegramApi(transport: transport), role: .phone) {
             await PhoneTelegram.waitForClose()
             guard let token = pairing.accountToken, !token.isEmpty else { throw TelegramClientUnavailable() }
             #if DEBUG
@@ -72,6 +77,16 @@ enum PhoneTelegram {
     }
 
     private static func waitForClose() async { await closing?.value }
+
+    /// Phone-only video discovery (spec 008) for this library channel; nil until the Telegram session exists.
+    static func discovery(libraryChatId: Int64) -> DiscoveryGraph? {
+        guard let transport = discoveryTransport, let identity = sessionIdentity else { return nil }
+        if let known = discoveryGraph, known.chatId == libraryChatId, known.session == identity { return known.graph }
+        discoveryGraph?.graph.store.retire()
+        let graph = DiscoveryGraph.create(transport: transport, storage: EncryptedFileDiscoveryStorage(), libraryChatId: libraryChatId)
+        discoveryGraph = (libraryChatId, identity, graph)
+        return graph
+    }
 
     // MARK: Preferences (per install; completion belongs to a Telegram account, never to another account on the phone)
 
@@ -99,8 +114,35 @@ enum PhoneTelegram {
         set { defaults.set(newValue, forKey: "telegram_auto_approve_tvs") }
     }
 
+    /// The newest connection wins: this phone's Telegram session is another account than the one the Cablegram account now uses (the
+    /// phone switched Cablegram accounts, or another phone connected a different Telegram). Logs it out of Telegram, so it leaves the
+    /// person's Devices list, deletes it here, and keeps a notice for the app to show (Android `PhoneTelegram.signOutStale`).
+    static func signOutStale(oldName: String, expectedName: String?) async {
+        if let session = existing() {
+            let api = session.api
+            _ = try? await withTimeout(seconds: 10) { try await api.logOut() }
+        }
+        forget()
+        defaults.set(oldName, forKey: "telegram_stale_old")
+        defaults.set(expectedName ?? "", forKey: "telegram_stale_expected")
+    }
+
+    /// The notice of the last `signOutStale` (old account, expected account or nil), once.
+    static func takeStaleNotice() -> (old: String, expected: String?)? {
+        guard let old = defaults.string(forKey: "telegram_stale_old") else { return nil }
+        let expected = defaults.string(forKey: "telegram_stale_expected").flatMap { $0.isEmpty ? nil : $0 }
+        defaults.removeObject(forKey: "telegram_stale_old")
+        defaults.removeObject(forKey: "telegram_stale_expected")
+        return (old, expected)
+    }
+
     /// After log-out: drop the session and delete its database, pieces and key.
     static func forget() {
+        // Spec 008: the discovery choice, counts, switches and thumbnail ledger go with the account.
+        discoveryGraph?.graph.store.retire()
+        discoveryGraph = nil
+        discoveryTransport = nil
+        EncryptedFileDiscoveryStorage().clear()
         current = nil
         setLinked(false)
         Storage.wipe()

@@ -28,6 +28,12 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withContext
@@ -37,6 +43,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
+
+private const val UNDO_WINDOW_MS = 8_000L
+private const val BULK_CONCURRENCY = 4
 
 class PhoneViewModel(application: Application, private val savedState: SavedStateHandle) : AndroidViewModel(application) {
     private val supportedLanguages: Set<String> by lazy {
@@ -96,8 +105,11 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                 }
                 sender.onPlayback = { isPaused, terminal ->
                     if (castPlaybackOwned) {
-                        if (terminal) { nowPlaying = null; paused = false; castPlaybackOwned = false }
-                        else isPaused?.let { paused = it }
+                        if (terminal) {
+                            val wasPlaying = nowPlaying != null
+                            nowPlaying = null; paused = false; castPlaybackOwned = false
+                            if (wasPlaying) finishPlaybackTracking()
+                        } else isPaused?.let { paused = it }
                     }
                 }
                 castRoutesJob = viewModelScope.launch { sender.routes.collect { castRoutes = it } }
@@ -128,6 +140,51 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
 
     /** Settings' "Subtitle accounts" page; hoisted so the welcome tour can open it. */
     var subtitleAccountsOpen by mutableStateOf(false)
+
+    /** One-time prompt shown after the first film finishes or stops playing. */
+    var feedbackPromptOpen by mutableStateOf(false)
+        private set
+
+    private var playbackConfirmedStart = false
+    private var playbackStartPositionMs: Long? = null
+    private var playbackMaxPositionMs = 0L
+    private var playbackDurationSeconds: Int? = null
+    /** When the TV confirmed the start ([SystemClock.elapsedRealtime], which keeps counting while the phone sleeps). */
+    private var playbackConfirmedAtMs: Long? = null
+
+    private fun beginPlaybackTracking(item: LibraryItem?, confirmedStart: Boolean) {
+        playbackConfirmedStart = confirmedStart && item != null
+        playbackConfirmedAtMs = if (playbackConfirmedStart) SystemClock.elapsedRealtime() else null
+        playbackStartPositionMs = null
+        playbackMaxPositionMs = 0L
+        playbackDurationSeconds = item?.durationSeconds
+    }
+
+    private fun recordTvPosition(report: TvPlayback) {
+        if (report.state == "playing" || report.state == "paused") {
+            playbackConfirmedStart = true
+            if (playbackConfirmedAtMs == null) playbackConfirmedAtMs = SystemClock.elapsedRealtime()
+            report.positionMs?.let { pos ->
+                if (playbackStartPositionMs == null) playbackStartPositionMs = pos
+                if (pos > playbackMaxPositionMs) playbackMaxPositionMs = pos
+            }
+        }
+    }
+
+    private fun finishPlaybackTracking() {
+        val playedSeconds = playedSecondsForFeedback(playbackStartPositionMs, playbackMaxPositionMs, playbackConfirmedAtMs, SystemClock.elapsedRealtime())
+        val reachedEnd = reachedPlaybackEnd(playbackMaxPositionMs, playbackDurationSeconds)
+        val confirmed = playbackConfirmedStart
+        beginPlaybackTracking(null, confirmedStart = false)
+        if (shouldAskForFeedback(pairing.feedbackPromptSeen, confirmed, playedSeconds, reachedEnd)) {
+            feedbackPromptOpen = true
+        }
+    }
+
+    fun dismissFeedbackPrompt() {
+        pairing.feedbackPromptSeen = true
+        feedbackPromptOpen = false
+    }
 
     fun closeWelcomeTour() {
         pairing.welcomeTourSeen = true
@@ -329,6 +386,14 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     var selectedId by mutableStateOf<String?>(null)
         private set
     var searchQuery by mutableStateOf("")
+    /** Library filters and sort, remembered on this phone; the search text is [searchQuery]. */
+    var libraryFilters by mutableStateOf(LibraryQueryStore.load(application))
+        private set
+
+    fun updateLibraryFilters(next: LibraryQuery) {
+        libraryFilters = next.copy(search = "")
+        LibraryQueryStore.save(getApplication(), libraryFilters)
+    }
     var editingMetadata by mutableStateOf(false)
     // Smart subtitles: the saved subtitle (if any) for the open title, and whether the Find Subtitles flow is showing.
     var subtitleFlowOpen by mutableStateOf(false)
@@ -450,6 +515,8 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     val saveTarget: LibraryItem? get() = saveTargetId?.let { id -> items.firstOrNull { it.id == id } }
     val freeUpTarget: LibraryItem? get() = freeUpTargetId?.let { id -> items.firstOrNull { it.id == id } }
     val cloudConnected: Boolean get() = storage?.connection?.status == "active"
+    /** The storage status is known and no storage is connected: titles that live only in the owner's cloud cannot play from this phone. */
+    val cloudNeedsConnection: Boolean get() = storage != null && !cloudConnected
     val cloudUnlimited: Boolean get() = cloudConnected
     val cloudAvailable: Long get() = cloudAvailableBytes(items, unlimited = cloudUnlimited)
     val activeSave: LibraryItem? get() = items.firstOrNull { it.transferStatus == TRANSFER_SAVING }
@@ -584,6 +651,14 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         refreshPendingApprovals()
         // One poller serves the notification and this list: ApprovalWatcher, in LanLibraryService.
         viewModelScope.launch { PrivateApprovals.pending.collect { pendingApprovals = it } }
+        // After the library channel was scanned (a newly connected account, say) bring this list in step with the household.
+        viewModelScope.launch {
+            PhoneTelegram.libraryScanned.collect {
+                delay(1_500)
+                syncLibrary(force = true)
+                refresh()
+            }
+        }
         // CAB-51: redraw when anything writes the library, e.g. a background save that started and finished between
         // two polls. collectLatest with a short pause folds the progress writes of a running save into one redraw.
         viewModelScope.launch {
@@ -980,6 +1055,8 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         }
         if (setAside) status = uiText(R.string.ui_signed_in_the_previous_account_s_library_is_kept_aside_45bf31)
         checkTerms()
+        // Learn whether the household uses Telegram: a phone that signs in without a session of its own marks the Telegram titles.
+        loadTelegramLink()
     }
 
     private suspend fun ensurePhoneDevice() {
@@ -1364,6 +1441,20 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     /** The household is linked to Telegram AND this phone holds a session of its own (so it can read and save to it). */
     val telegramSignedInHere: Boolean get() = telegramLink?.linked == true && PhoneTelegram.wasLinked(getApplication())
 
+    /**
+     * The household uses Telegram, but this phone has no working session of its own, so Telegram titles cannot play from here and a TV that
+     * asks for Telegram cannot be approved by this phone. Titles show a warning and the owner is asked to connect.
+     */
+    val telegramNeedsConnection: Boolean
+        get() = telegramLink?.linked == true && (telegramHealth == TelegramHealth.NotHere || telegramHealth == TelegramHealth.SignedOut || !PhoneTelegram.wasLinked(getApplication()))
+
+    /** What this phone is connected to, for the "!" on posters and the Clean up dialog. */
+    val libraryConnections: LibraryConnections get() = LibraryConnections(telegramNeedsConnection, cloudNeedsConnection)
+
+    /** Titles that cannot play from this phone, by why (Clean up). */
+    val cleanupProblems: List<CleanupGroup> get() = cleanupGroups(items, libraryConnections)
+    var cleanupOpen by mutableStateOf(false)
+
     /** Whether the link works from this phone; see [checkTelegramHealth]. */
     var telegramHealth by mutableStateOf(TelegramHealth.Unknown)
         private set
@@ -1508,9 +1599,25 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         if (!PhoneTelegram.configured) return
         val token = pairing.accountToken ?: return
         viewModelScope.launch {
-            telegramLink = catalog().telegramLink(token) ?: telegramLink
+            val fresh = catalog().telegramLink(token)
+            telegramLink = fresh ?: telegramLink
+            // This account uses no Telegram, but the phone is still signed in to one (another account's): the newest
+            // connection wins, so it is signed out here.
+            val held = (PhoneTelegram.existing()?.state?.value as? app.cablegram.telegram.TelegramState.Ready)?.user
+            if (fresh != null && !fresh.linked && PhoneTelegram.wasLinked(getApplication()) && held != null) {
+                clearTelegramRecommendations()
+                PhoneTelegram.signOutStale(getApplication(), held.displayName, null)
+            }
+            showStaleTelegramNotice()
             checkTelegramHealth()
         }
+    }
+
+    /** Tells the owner once that an old Telegram session was signed out on this phone, and why. */
+    private fun showStaleTelegramNotice() {
+        val (old, expected) = PhoneTelegram.takeStaleNotice(getApplication()) ?: return
+        status = if (expected != null) uiText(R.string.telegram_other_account_signed_out, old, expected)
+        else uiText(R.string.telegram_unused_account_signed_out, old)
     }
 
     /**
@@ -1534,6 +1641,15 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                         it is app.cablegram.telegram.TelegramState.SignedOut || it is app.cablegram.telegram.TelegramState.Failed
                 }
             } ?: return@launch
+            val expected = telegramLink?.userId
+            if (settled is app.cablegram.telegram.TelegramState.Ready && expected != null && settled.user.id != expected) {
+                // Signed in to another Telegram account than this Cablegram account's: the newest connection wins.
+                clearTelegramRecommendations()
+                PhoneTelegram.signOutStale(getApplication(), settled.user.displayName, telegramLink?.displayName)
+                showStaleTelegramNotice()
+                telegramHealth = TelegramHealth.NotHere
+                return@launch
+            }
             telegramHealth = when {
                 settled !is app.cablegram.telegram.TelegramState.Ready -> TelegramHealth.SignedOut
                 telegramLink?.chatId?.let { session.isLibraryAvailable(it) } != true -> TelegramHealth.ChannelLost
@@ -1700,7 +1816,12 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                     logoPath = PhoneTelegram.logoPath(getApplication()),
                 ) ?: error("Could not open the Cablegram library channel")
                 telegramChannelCreated = library.created
-                val result = catalog().putTelegramLink(token, user.id, user.displayName, library.chatId, pairing.phoneDeviceId)
+                var result = catalog().putTelegramLink(token, user.id, user.displayName, library.chatId, pairing.phoneDeviceId)
+                // The household uses another Telegram account: the newest connection wins, so this one replaces it.
+                val replacedName = result.conflictName
+                if (replacedName != null) {
+                    result = catalog().putTelegramLink(token, user.id, user.displayName, library.chatId, pairing.phoneDeviceId, replace = true)
+                }
                 if (result.conflictName != null) {
                     telegramMessage = uiText(R.string.ui_this_household_already_uses_the_telegram_account_of_7d8c2e, result.conflictName) +
                         uiText(R.string.ui_disconnect_it_first_or_sign_in_with_that_account_693723)
@@ -1712,7 +1833,10 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                     PhoneTelegram.setLinked(getApplication(), true)
                     prepareCommunityChannels(session, user.id)
                     organizeTelegramFolder()
-                    status = uiText(R.string.ui_telegram_connected_videos_you_share_into_cablegram_lib_8c4c5d)
+                    status = if (replacedName != null) {
+                        refresh()
+                        uiText(R.string.telegram_replaced_account, user.displayName, replacedName)
+                    } else uiText(R.string.ui_telegram_connected_videos_you_share_into_cablegram_lib_8c4c5d)
                 }
             }
         } catch (e: TimeoutCancellationException) {
@@ -1750,6 +1874,10 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
 
     /** Logs this phone out of Telegram and deletes the local TDLib database, files and key. */
     private fun wipeTelegramLocally() {
+        // The titles belong to the account that was just disconnected: they must not stay in this list, even if a
+        // different Telegram account is connected next.
+        store.pruneTelegram(emptySet())
+        refresh()
         clearTelegramRecommendations()
         PhoneTelegram.existing()?.logOut()
         PhoneTelegram.forget(getApplication())
@@ -1758,23 +1886,37 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         telegramStarted = false
     }
 
+    /** Disconnecting signs every TV out first, which can take a while: the button shows it's working. */
+    var telegramDisconnecting by mutableStateOf(false)
+        private set
+
     fun disconnectTelegram() {
         val token = pairing.accountToken ?: return
+        if (telegramDisconnecting) return
+        telegramDisconnecting = true
         viewModelScope.launch {
-            if (!catalog().deleteTelegramLink(token)) {
-                status = uiText(R.string.ui_couldn_t_disconnect_telegram_check_your_connection_and_7a7e1e)
-                return@launch
+            try {
+                disconnectTelegram(token)
+            } finally {
+                telegramDisconnecting = false
             }
-            // End every TV's Telegram session while this phone can still do it: signing the phone out first
-            // would leave TVs that are off or unplugged signed in to the account (US7, FR-010).
-            val unended = withContext(Dispatchers.IO) {
-                runCatching { TelegramTvApprovalWatcher.endDueSessions(getApplication(), catalog(), token) }
-                catalog().dueTvTelegramSessions(token)?.size ?: -1
-            }
-            wipeTelegramLocally()
-            status = if (unended == 0) uiText(R.string.ui_telegram_disconnected_your_tvs_are_signed_out_of_teleg_5f064d)
-            else uiText(R.string.ui_telegram_disconnected_some_tvs_may_still_be_signed_in__3b14d3)
         }
+    }
+
+    private suspend fun disconnectTelegram(token: String) {
+        if (!catalog().deleteTelegramLink(token)) {
+            status = uiText(R.string.ui_couldn_t_disconnect_telegram_check_your_connection_and_7a7e1e)
+            return
+        }
+        // End every TV's Telegram session while this phone can still do it: signing the phone out first
+        // would leave TVs that are off or unplugged signed in to the account (US7, FR-010).
+        val unended = withContext(Dispatchers.IO) {
+            runCatching { TelegramTvApprovalWatcher.endDueSessions(getApplication(), catalog(), token) }
+            catalog().dueTvTelegramSessions(token)?.size ?: -1
+        }
+        wipeTelegramLocally()
+        status = if (unended == 0) uiText(R.string.ui_telegram_disconnected_your_tvs_are_signed_out_of_teleg_5f064d)
+        else uiText(R.string.ui_telegram_disconnected_some_tvs_may_still_be_signed_in__3b14d3)
     }
 
     fun loadRelayUsage() {
@@ -2100,6 +2242,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                         syncHouseholdArtwork(client, token, item.id)
                     }
                 }
+                reconcileCollections(token, remotes)
                 check(!metadataFailed) { uiText(R.string.ui_your_detail_edits_are_saved_on_this_phone_review_any_c_251495) }
             }
             refresh()
@@ -2547,20 +2690,62 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     fun createCollection() {
         val name = collectionDraft.trim()
         if (name.isEmpty()) return
+        if (collections.any { it.name.equals(name, ignoreCase = true) }) {
+            status = uiText(R.string.library_collection_name_taken)
+            return
+        }
         store.addCollection(name)
         collectionDraft = ""
         refresh()
+        scheduleCollectionsSync()
+    }
+
+    fun renameCollection(id: String, name: String): Boolean {
+        val renamed = store.renameCollection(id, name)
+        if (renamed) { refresh(); scheduleCollectionsSync() } else status = uiText(R.string.library_collection_name_taken)
+        return renamed
     }
 
     fun toggleCollection(item: LibraryItem, collectionId: String) {
         val next = if (collectionId in item.collectionIds) item.collectionIds - collectionId else item.collectionIds + collectionId
         store.setItemCollections(item.id, next)
         refresh()
+        scheduleCollectionsSync()
     }
 
     fun deleteCollection(id: String) {
         store.deleteCollection(id)
         refresh()
+        scheduleCollectionsSync()
+    }
+
+    private var collectionsSyncJob: Job? = null
+
+    /** Collection edits reach the account soon after, without a full library sync (the full sync reconciles them too). */
+    private fun scheduleCollectionsSync() {
+        if (!pairing.syncLibraryToApi || pairing.accountToken.isNullOrBlank()) return
+        collectionsSyncJob?.cancel()
+        collectionsSyncJob = viewModelScope.launch {
+            delay(1_500)
+            val token = pairing.accountToken ?: return@launch
+            // A full sync is running and may have missed this edit: try again once it is done.
+            if (!librarySyncMutex.tryLock()) { scheduleCollectionsSync(); return@launch }
+            try {
+                val remotes = runCatching { catalog().fetchCatalog(token, failOnError = true) }.getOrNull() ?: return@launch
+                withContext(Dispatchers.IO) { reconcileCollections(token, remotes) }
+                refresh()
+            } finally {
+                librarySyncMutex.unlock()
+            }
+        }
+    }
+
+    /** Sends the phone's collection changes and takes the account's (see syncCollections). */
+    private suspend fun reconcileCollections(token: String, remotes: List<RemoteCatalogItem>) {
+        val base = store.collectionsState()
+        val serverMembers = remotes.associate { remote -> remote.id to remote.collections.map { it.id } }
+        val result = syncCollections(catalog().collectionsApi(token), base, serverMembers) ?: return
+        store.applyCollectionsState(base, result)
     }
 
     fun enhance(item: LibraryItem) {
@@ -2665,6 +2850,26 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         }
     }
 
+    /** Spec 008 picker: hidden or deleted Telegram titles as `tgfile:` key to state ("hidden", "deleting", ...); null when the catalog can't be reached. */
+    suspend fun telegramTombstoneStates(): Map<String, String>? {
+        val token = pairing.accountToken ?: return null
+        return catalog().telegramTombstones(token)?.associate { it.stableSourceKey to it.state }
+    }
+
+    /** Spec 008 picker: the owner confirmed adding a hidden or deleted title again. */
+    suspend fun restoreTelegramTitleByKey(stableSourceKey: String): Boolean {
+        val token = pairing.accountToken ?: return false
+        return catalog().restoreTelegramTitle(token, stableSourceKey)
+    }
+
+    /** Spec 008 picker: videos were forwarded into the library channel; bring the library up to date. */
+    fun afterDiscoveryAdd() {
+        viewModelScope.launch {
+            syncLibrary(force = true)
+            refresh()
+        }
+    }
+
     fun openHiddenVideos() {
         showHiddenVideos = true
         loadHiddenVideos()
@@ -2712,6 +2917,198 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         refresh()
         viewModelScope.launch { syncLibrary() }
         status = uiText(R.string.ui_deleted_from_this_phone_b74440, item.title)
+    }
+
+    // ---- Selecting titles in the library and acting on all of them ----
+
+    enum class BulkSheet { None, AddTo, FreeUp, Remove }
+
+    /** "Remove from library" that can still be undone; the Telegram hides are sent when the window closes. */
+    class UndoRemoval(val items: List<LibraryItem>, val job: Job)
+
+    /** Titles a bulk removal could not finish, kept for Retry. */
+    class BulkFailure(val mode: RemovalMode, val items: List<LibraryItem>, val removed: Int)
+
+    var selectedIds by mutableStateOf<Set<String>>(emptySet())
+        private set
+    val selectedItems: List<LibraryItem> get() = items.filter { it.id in selectedIds }
+    val selecting: Boolean get() = items.any { it.id in selectedIds }
+    var bulkSheet by mutableStateOf(BulkSheet.None)
+    var bulkProgress by mutableStateOf<String?>(null)
+    var bulkFailure by mutableStateOf<BulkFailure?>(null)
+        private set
+    var undoRemoval by mutableStateOf<UndoRemoval?>(null)
+        private set
+
+    /** What the library grid lists right now: the remembered filters and sort plus the search text. */
+    val libraryEntries: List<LibraryEntry>
+        get() = applyLibraryQuery(items, libraryFilters.withoutUnknownCollections(collections.mapTo(mutableSetOf()) { it.id }).copy(search = searchQuery))
+
+    fun toggleSelected(ids: List<String>) { selectedIds = toggleSelection(selectedIds, ids) }
+    fun selectAll(ids: Collection<String>) { selectedIds = ids.toSet() }
+    fun clearSelection() { selectedIds = emptySet() }
+
+    fun bulkAddToCollection(collection: UserCollection) {
+        selectedItems.forEach { if (collection.id !in it.collectionIds) store.setItemCollections(it.id, it.collectionIds + collection.id) }
+        refresh()
+        bulkSheet = BulkSheet.None
+        clearSelection()
+        scheduleCollectionsSync()
+        status = uiText(R.string.library_added_to, collection.name)
+    }
+
+    fun bulkAddToNewCollection(name: String) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        bulkAddToCollection(store.addCollection(clean))
+    }
+
+    fun bulkRemoveFromCollection(collection: UserCollection) {
+        selectedItems.forEach { if (collection.id in it.collectionIds) store.setItemCollections(it.id, it.collectionIds - collection.id) }
+        refresh()
+        bulkSheet = BulkSheet.None
+        clearSelection()
+        scheduleCollectionsSync()
+        status = uiText(R.string.library_removed_from, collection.name)
+    }
+
+    /** Only titles with a verified copy elsewhere are freed ([canRemoveLocalCopy]); the sheet already listed the rest. */
+    fun confirmBulkFreeUp() {
+        val summary = summarizeFreeUp(selectedItems)
+        bulkSheet = BulkSheet.None
+        clearSelection()
+        if (summary.eligible.isEmpty()) return
+        viewModelScope.launch {
+            summary.eligible.forEachIndexed { index, item ->
+                bulkProgress = uiText(R.string.library_bulk_freeing, index + 1, summary.eligible.size)
+                withContext(Dispatchers.IO) {
+                    if (canRemoveLocalCopy(item)) {
+                        store.removeLocalCopy(item.id)
+                        store.updateItem(item.id) { it.copy(sourceAvailable = false) }
+                    }
+                }
+            }
+            bulkProgress = null
+            refresh()
+            status = uiText(R.string.library_freed_done, formatBytes(summary.bytes))
+        }
+    }
+
+    fun confirmBulkRemove(mode: RemovalMode) {
+        val targets = selectedItems
+        bulkSheet = BulkSheet.None
+        clearSelection()
+        if (targets.isEmpty()) return
+        finalizePendingRemoval()
+        bulkFailure = null
+        forgetOpenTitles(targets)
+        when (mode) {
+            RemovalMode.RemoveFromLibrary -> removeWithUndo(targets)
+            RemovalMode.DeleteFiles -> deleteFiles(targets)
+        }
+    }
+
+    private fun forgetOpenTitles(targets: List<LibraryItem>) {
+        val ids = targets.mapTo(mutableSetOf()) { it.id }
+        if (nowPlaying?.id in ids) nowPlaying = null
+        if (selectedId in ids) selectedId = null
+    }
+
+    private fun removeWithUndo(targets: List<LibraryItem>) {
+        targets.forEach { store.removeFromLibrary(it.id) }
+        refresh()
+        val job = viewModelScope.launch {
+            delay(UNDO_WINDOW_MS)
+            finishRemoval(targets)
+        }
+        undoRemoval = UndoRemoval(targets, job)
+    }
+
+    /** A second removal, or the end of the Undo window, commits the first one now. */
+    private fun finalizePendingRemoval() {
+        val pending = undoRemoval ?: return
+        pending.job.cancel()
+        viewModelScope.launch { finishRemoval(pending.items) }
+    }
+
+    fun undoBulkRemoval() {
+        val pending = undoRemoval ?: return
+        pending.job.cancel()
+        undoRemoval = null
+        store.restoreRemoved(pending.items)
+        refresh()
+    }
+
+    /** The Undo window closed: hide the Telegram titles on the control plane, then sync once. */
+    private suspend fun finishRemoval(targets: List<LibraryItem>) {
+        undoRemoval = null
+        val telegram = targets.filter { it.sourceKind == "telegram" }
+        val failed = removeTelegramRemotely(telegram, permanently = false, progress = null)
+        withContext(Dispatchers.IO) { releaseUnusedGrants() }
+        // A sync during the Undo window may have brought the hidden titles back; drop the ones the server now hides.
+        telegram.filter { it !in failed }.forEach { store.removeFromLibrary(it.id) }
+        refresh()
+        if (failed.isNotEmpty()) bulkFailure = BulkFailure(RemovalMode.RemoveFromLibrary, failed, targets.size - failed.size)
+        syncLibrary()
+    }
+
+    private fun deleteFiles(targets: List<LibraryItem>) {
+        viewModelScope.launch {
+            val total = targets.size
+            val (telegram, phone) = targets.partition { it.sourceKind == "telegram" }
+            bulkProgress = uiText(R.string.library_bulk_removing, 0, total)
+            withContext(Dispatchers.IO) { phone.forEach { store.deleteFile(it.id) } }
+            bulkProgress = uiText(R.string.library_bulk_removing, phone.size, total)
+            val failed = removeTelegramRemotely(telegram, permanently = true) { done -> bulkProgress = uiText(R.string.library_bulk_removing, phone.size + done, total) }
+            telegram.filter { it !in failed }.forEach { store.removeFromLibrary(it.id) }
+            withContext(Dispatchers.IO) { releaseUnusedGrants() }
+            refresh()
+            bulkProgress = null
+            processTelegramDeletions()
+            if (failed.isNotEmpty()) bulkFailure = BulkFailure(RemovalMode.DeleteFiles, failed, total - failed.size)
+            else status = uiResources().getQuantityString(R.plurals.library_removed_count, total, total)
+            syncLibrary()
+        }
+    }
+
+    fun retryBulkRemoval() {
+        val failure = bulkFailure ?: return
+        bulkFailure = null
+        viewModelScope.launch {
+            val permanently = failure.mode == RemovalMode.DeleteFiles
+            bulkProgress = uiText(R.string.library_bulk_removing, 0, failure.items.size)
+            val failed = removeTelegramRemotely(failure.items, permanently) { done -> bulkProgress = uiText(R.string.library_bulk_removing, done, failure.items.size) }
+            failure.items.filter { it !in failed }.forEach { store.removeFromLibrary(it.id) }
+            refresh()
+            bulkProgress = null
+            if (permanently) processTelegramDeletions()
+            if (failed.isNotEmpty()) bulkFailure = BulkFailure(failure.mode, failed, failure.removed + failure.items.size - failed.size)
+            syncLibrary()
+        }
+    }
+
+    fun dismissBulkFailure() { bulkFailure = null }
+
+    /** Hides or deletes Telegram titles four at a time; returns the ones the control plane could not reach. */
+    private suspend fun removeTelegramRemotely(titles: List<LibraryItem>, permanently: Boolean, progress: ((Int) -> Unit)?): List<LibraryItem> {
+        if (titles.isEmpty()) return emptyList()
+        val token = pairing.accountToken ?: return titles
+        val gate = Semaphore(BULK_CONCURRENCY)
+        val done = AtomicInteger()
+        return coroutineScope {
+            titles.map { item ->
+                async {
+                    gate.withPermit {
+                        val result = catalog().removeTelegramTitle(token, item.id, if (permanently) "delete" else "hide")
+                        progress?.invoke(done.incrementAndGet())
+                        result?.telegramDeletions?.forEach {
+                            telegramDeletions.add(PendingTelegramDeletion(it.stableSourceKey, it.chatId, it.messageIds, item.title, System.currentTimeMillis()))
+                        }
+                        item.takeIf { result == null }
+                    }
+                }
+            }.awaitAll().filterNotNull()
+        }
     }
 
     fun playOnTv(item: LibraryItem) {
@@ -2766,6 +3163,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
             if (effectiveRoute != null && castSender?.playbackTerminated != false) return@launch
             castPlaybackOwned = effectiveRoute != null
             playingTvDeviceId = sent.deviceId
+            beginPlaybackTracking(ready, confirmedStart = sent.outcome == Outcome.Confirmed)
             nowPlaying = ready
             paused = effectiveRoute != null && castSender?.playbackPaused == true
             store.setWatchProgress(ready.id, ready.positionSeconds.coerceAtLeast(1))
@@ -2818,8 +3216,10 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
             val outcome = sendCommand("stop")?.outcome ?: return@launch
             // "not_applicable": the TV had nothing to stop (the title already ended there), so nothing plays either way.
             if (!outcome.applies() && (outcome as? Outcome.Rejected)?.reason != "not_applicable") return@launch
+            val wasPlaying = nowPlaying != null
             nowPlaying = null
             paused = false
+            if (wasPlaying) finishPlaybackTracking()
         }
     }
 
@@ -3200,10 +3600,15 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                 }
                 when (val follow = followTv(report, current.id, SystemClock.elapsedRealtime() - ownCommandAt)) {
                     TvFollow.Keep -> Unit
-                    TvFollow.Stopped -> { nowPlaying = null; paused = false }
-                    is TvFollow.Playing -> if (paused != follow.paused) paused = follow.paused
+                    TvFollow.Stopped -> { nowPlaying = null; paused = false; finishPlaybackTracking() }
+                    is TvFollow.Playing -> {
+                        recordTvPosition(report)
+                        if (paused != follow.paused) paused = follow.paused
+                    }
                     is TvFollow.Other -> {
                         val other = items.firstOrNull { it.id == follow.videoId || it.id == follow.originId }
+                        beginPlaybackTracking(other, confirmedStart = other != null)
+                        if (other != null) recordTvPosition(report)
                         nowPlaying = other
                         paused = other != null && follow.paused
                     }

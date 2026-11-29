@@ -5,6 +5,8 @@ open source in [cablegram-server](https://github.com/seep-labs/cablegram-server)
 are not. Changes that need a server change are discussed in an issue first, and the server side goes to
 cablegram-server.
 
+Be kind. This project follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Before you open a pull request
 
 - Open an issue for anything larger than a small fix.
@@ -18,4 +20,9 @@ cablegram-server.
 ## Sign-off
 
 Sign your commits with the [Developer Certificate of Origin](https://developercertificate.org/):
-`git commit -s`. Your contribution is licensed under GPL-3.0, like the rest of the repository.
+`git commit -s`. By signing off, you agree that your contribution is licensed:
+
+- in `libs/tv-media`: under the Apache License 2.0 ([libs/tv-media/LICENSE](libs/tv-media/LICENSE));
+- everywhere else: under GPL-3.0 ([LICENSE](LICENSE)) together with the additional permissions under
+  section 7 in [LICENSE-OPENSSL-EXCEPTION.md](LICENSE-OPENSSL-EXCEPTION.md) and
+  [LICENSE-APP-STORE-EXCEPTION.md](LICENSE-APP-STORE-EXCEPTION.md).

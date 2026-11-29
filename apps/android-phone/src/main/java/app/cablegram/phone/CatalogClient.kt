@@ -278,7 +278,7 @@ class CatalogClient(
         }.getOrDefault(null to null)
     }
 
-    /** The signed-in account's email address; null when offline. */
+    /** The signed-in account's email address; null when offline or Telegram-only. */
     suspend fun accountEmail(token: String): String? = withContext(Dispatchers.IO) {
         val request = Request.Builder().url("${baseUrl.trimEnd('/')}/api/auth/email").header("Authorization", "Bearer $token").get().build()
         runCatching {
@@ -287,6 +287,29 @@ class CatalogClient(
                 json.parseToJsonElement(response.body?.string().orEmpty()).jsonObject["email"]?.jsonPrimitive?.contentOrNull
             }
         }.getOrNull()
+    }
+
+    /** Starts attaching an email to a Telegram-only account. */
+    suspend fun startAddEmail(token: String, email: String): Int = withContext(Dispatchers.IO) {
+        val (status, _) = postJson("/api/me/email/start", token, buildJsonObject { put("email", email) })
+        status ?: 0
+    }
+
+    /** Verifies and attaches an email to a Telegram-only account. */
+    suspend fun verifyAddEmail(token: String, email: String, code: String): Int = withContext(Dispatchers.IO) {
+        val (status, _) = postJson("/api/me/email/verify", token, buildJsonObject { put("email", email); put("code", code) })
+        status ?: 0
+    }
+
+    /** Enables or disables per-TV bot profile lock ("Ask in Telegram before opening"). */
+    suspend fun setTvProfileLock(token: String, deviceId: String, on: Boolean): Boolean = withContext(Dispatchers.IO) {
+        val body = buildJsonObject { put("on", on) }.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
+        val request = Request.Builder()
+            .url("${baseUrl.trimEnd('/')}/api/devices/$deviceId/profile-lock")
+            .header("Authorization", "Bearer $token")
+            .put(body)
+            .build()
+        runCatching { client.newCall(request).execute().use { it.isSuccessful } }.getOrDefault(false)
     }
 
     /** This month's relay usage for the household and this phone; null when offline. */
@@ -375,12 +398,15 @@ class CatalogClient(
         displayName: String,
         libraryChatId: Long,
         phoneDeviceId: String?,
+        /** The newest connection wins: replace the household's other Telegram account instead of refusing (409). */
+        replace: Boolean = false,
     ): TelegramLinkResult = withContext(Dispatchers.IO) {
         val body = json.encodeToString(buildJsonObject {
             put("telegram_user_id", telegramUserId.toString())
             put("display_name", displayName.take(128))
             put("library_chat_id", libraryChatId.toString())
             phoneDeviceId?.let { put("phone_device_id", it) }
+            if (replace) put("replace", true)
         })
         val request = Request.Builder()
             .url("${baseUrl.trimEnd('/')}/api/telegram/link")
@@ -618,6 +644,55 @@ class CatalogClient(
         val request = Request.Builder().url("${baseUrl.trimEnd('/')}/api/catalog/tombstones/$stableSourceKey/result")
             .header("Authorization", "Bearer $token").post(body.toRequestBody("application/json".toMediaType())).build()
         runCatching { client.newCall(request).execute().use { it.isSuccessful } }.getOrDefault(false)
+    }
+
+    /** The account's collection routes for the library sync (contracts/collections.md). */
+    fun collectionsApi(token: String): CollectionsApi = object : CollectionsApi {
+        private val base = baseUrl.trimEnd('/')
+
+        /** The status code and body, or null when the request never got an answer. */
+        private suspend fun call(path: String, method: String, body: kotlinx.serialization.json.JsonObject? = null): Pair<Int, String>? = withContext(Dispatchers.IO) {
+            val request = Request.Builder().url("$base$path").header("Authorization", "Bearer $token")
+                .method(method, body?.let { json.encodeToString(it).toRequestBody("application/json".toMediaType()) } ?: if (method == "GET" || method == "DELETE") null else "".toRequestBody())
+                .build()
+            runCatching { client.newCall(request).execute().use { it.code to it.body?.string().orEmpty() } }.getOrNull()
+        }
+
+        private fun outcome(code: Int?): CallOutcome = when {
+            code == null -> CallOutcome.Failed
+            code in 200..299 -> CallOutcome.Ok
+            code == 409 -> CallOutcome.Conflict
+            // An older server has no rename route and answers 404 or 405 to it; the caller treats only a real 404 as "gone".
+            code == 404 -> CallOutcome.NotFound
+            else -> CallOutcome.Failed
+        }
+
+        private fun collection(text: String): RemoteCollection? = runCatching { json.decodeFromString<RemoteCollection>(text) }.getOrNull()
+
+        override suspend fun list(): List<RemoteCollection>? {
+            val answer = call("/api/catalog/collections", "GET") ?: return null
+            if (answer.first !in 200..299) return null
+            return runCatching { json.decodeFromString<RemoteCollectionList>(answer.second).collections }.getOrNull()
+        }
+
+        override suspend fun create(name: String): CollectionCall<RemoteCollection> {
+            val answer = call("/api/catalog/collections", "POST", buildJsonObject { put("name", name) })
+            return CollectionCall(outcome(answer?.first), answer?.takeIf { it.first in 200..299 }?.let { collection(it.second) })
+        }
+
+        override suspend fun rename(id: String, name: String): CollectionCall<RemoteCollection> {
+            val answer = call("/api/catalog/collections/$id", "PATCH", buildJsonObject { put("name", name) })
+            // A server older than the rename route answers 405, or 404 with "Route PATCH:… not found". Only the server's own
+            // `collection_not_found` means the collection is gone; anything else keeps the rename pending.
+            val gone = answer?.first == 404 && answer.second.contains("collection_not_found")
+            val kind = if (answer?.first == 405 || (answer?.first == 404 && !gone)) CallOutcome.Failed else outcome(answer?.first)
+            return CollectionCall(kind, answer?.takeIf { it.first in 200..299 }?.let { collection(it.second) })
+        }
+
+        override suspend fun delete(id: String): CollectionCall<Unit> = CollectionCall(outcome(call("/api/catalog/collections/$id", "DELETE")?.first), Unit)
+
+        override suspend fun setMember(collectionId: String, itemId: String, present: Boolean): CollectionCall<Unit> =
+            CollectionCall(outcome(call("/api/catalog/items/$itemId/collections/$collectionId", "PUT", buildJsonObject { put("present", present) })?.first), Unit)
     }
 
     suspend fun telegramTombstones(token: String): List<TelegramTombstone>? = withContext(Dispatchers.IO) {

@@ -117,6 +117,8 @@ fun PlayerScreen(
     playback: PlaybackResponse,
     isLive: Boolean = false,
     durationSeconds: Int? = null,
+    /** Stays on screen while a slow source opens, so the wait isn't a black screen. */
+    waitingScreen: (@Composable () -> Unit)? = null,
     onState: (Int, Int?, Boolean, Int, Boolean, String) -> Unit,
     remoteCommand: TvCommand?,
     remoteTitleCommandId: String?,
@@ -148,6 +150,9 @@ fun PlayerScreen(
     var lastSourceError by remember(playback.url) { mutableStateOf<String?>(null) }
     // CAB-15: the source is opened (it passed its probe) and nothing has played yet; bounds the silent start.
     var loaded by remember(playback.url) { mutableStateOf(false) }
+    // The film's tracks are known, so its decoder is about to start: the waiting clip stops first, because a small TV
+    // may not manage two hardware decoders.
+    var streamOpened by remember(playback.url) { mutableStateOf(false) }
     var startupSwitched by remember(playback.url) { mutableStateOf(false) }
     // Retry reopens the title; it resumes where playback last moved, not at a seek target that never played.
     var retryCount by remember(playback.url) { mutableIntStateOf(0) }
@@ -405,7 +410,7 @@ fun PlayerScreen(
                 DpadKey.OK -> if (recoveryChoice == RecoveryChoice.RETRY) {
                     val from = reachedMs
                     error = null; lastSourceError = null
-                    hasStarted = false; isPlaying = false; settling = false; loaded = false; startupSwitched = false
+                    hasStarted = false; isPlaying = false; settling = false; loaded = false; streamOpened = false; startupSwitched = false
                     currentPositionMs = from
                     retryCount++
                 } else exit()
@@ -527,6 +532,7 @@ fun PlayerScreen(
                     }
                 }
                 PlayerEvent.TracksChanged -> {
+                    streamOpened = true
                     applySavedSubtitleIfNeeded()
                     selectedSubtitleId = player.activeSubtitleTrackId
                     trackGeneration++
@@ -971,7 +977,10 @@ fun PlayerScreen(
                 )
             }
         }
-        if (start != null && !hasStarted && error == null) {
+        // The wait carries on until the film is about to show, however long a slow source takes to open.
+        val stillWaiting = waitingScreen != null && start != null && !hasStarted && !streamOpened && error == null
+        if (stillWaiting) waitingScreen?.invoke()
+        if (!stillWaiting && start != null && !hasStarted && error == null) {
             Column(
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -1031,9 +1040,9 @@ fun PlayerScreen(
         // Spec 003: while the phone is asked to allow mobile data, show the Cablegram loop and what
         // to do on the phone instead of a frozen frame.
         if (error == null && transportNotice == WAITING_FOR_PHONE_NOTICE) {
-            TransitionOverlay(phoneApprovalTransition(ui), Modifier.align(Alignment.Center), videoUrl = errorVideoUrl)
+            TransitionOverlay(phoneApprovalTransition(ui), Modifier.align(Alignment.Center), videoUrl = errorVideoUrl, clipPlays = !loaded)
         } else if (error == null) {
-            transition?.let { TransitionOverlay(it, Modifier.align(Alignment.Center), videoUrl = if (it.warning) errorVideoUrl else null) }
+            transition?.let { TransitionOverlay(it, Modifier.align(Alignment.Center), videoUrl = if (it.warning) errorVideoUrl else null, clipPlays = !loaded) }
         }
         // The short banner is for after the handover; the full screen covers the handover itself.
         if (error == null && transition == null && transportNotice != WAITING_FOR_PHONE_NOTICE) transportNotice?.let { notice ->
@@ -1684,7 +1693,7 @@ internal fun relayMessage(code: Int?, error: String?): String = when {
     error == "relay_email_unverified" -> "Free relay needs a confirmed email. Open Cablegram on your phone and confirm your email in Settings, or use the same Wi‑Fi."
     error == "relay_free_device_limit" -> "Free relay isn't available: your phone already gives free relay to other Cablegram accounts. Use the same Wi‑Fi, or upgrade your plan."
     error == "relay_quota_exceeded" -> "This month's relay traffic is used up. Put the phone and TV on the same Wi‑Fi, or upgrade your plan."
-    error == "relay_streams_exceeded" -> "Too many relay streams are running in your household. Stop one and try again."
+    error == "relay_streams_exceeded" -> "Too many relay streams are running on your account. Stop one and try again."
     error == "phone_timeout" || error == "phone_disconnected" || code == 502 || code == 504 -> "Your phone didn't respond. Check that Cablegram is open on the phone."
     else -> preflightMessage(code)
 }
@@ -1866,9 +1875,13 @@ internal fun transitionTo(url: String, atStart: Boolean = false, resources: andr
     )
 }
 
-/** Full-screen handover: the Cablegram loop and what is happening, instead of a frozen frame. */
+/**
+ * Full-screen handover: the Cablegram loop and what is happening, instead of a frozen frame. The loop stops
+ * ([clipPlays] false) once the film is loaded: on some TVs (a Xiaomi) a clip still playing, even muted, leaves the
+ * film starting under it without sound.
+ */
 @Composable
-internal fun TransitionOverlay(transition: SourceTransition, modifier: Modifier = Modifier, videoUrl: String? = null) {
+internal fun TransitionOverlay(transition: SourceTransition, modifier: Modifier = Modifier, videoUrl: String? = null, clipPlays: Boolean = true) {
     val loopUrl = remember(transition, videoUrl) { videoUrl ?: if (transition.warning) null else app.cablegram.data.getRandomLoadingVideoUrl() }
     Box(
         modifier.fillMaxSize().background(Color(0xFF0B0D10)),
@@ -1883,7 +1896,7 @@ internal fun TransitionOverlay(transition: SourceTransition, modifier: Modifier 
                 Modifier.weight(1f).aspectRatio(16f / 9f)
                     .clip(RoundedCornerShape(18.dp))
                     .background(Color(0xFF15181D)),
-            ) { if (loopUrl == null) ErrorAnimation(transition) else SignatureVideo(loopUrl, muted = true) }
+            ) { if (loopUrl == null) ErrorAnimation(transition) else SignatureVideo(loopUrl.takeIf { clipPlays }, muted = true) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(transition.eyebrow, color = Color(0xFFF3B86A), fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 Text(transition.title, color = Paper, fontSize = 30.sp, fontWeight = FontWeight.Bold)

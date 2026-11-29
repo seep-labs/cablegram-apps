@@ -12,8 +12,18 @@ import dev.g000sha256.tdl.dto.ChatFolder
 import dev.g000sha256.tdl.dto.ChatListArchive
 import dev.g000sha256.tdl.dto.ChatFolderInfo
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import dev.g000sha256.tdl.TdlClient
 import dev.g000sha256.tdl.TdlResult
+import dev.g000sha256.tdl.dto.AuthenticationCodeInfo
+import dev.g000sha256.tdl.dto.AuthenticationCodeType
+import dev.g000sha256.tdl.dto.AuthenticationCodeTypeCall
+import dev.g000sha256.tdl.dto.AuthenticationCodeTypeFlashCall
+import dev.g000sha256.tdl.dto.AuthenticationCodeTypeMissedCall
+import dev.g000sha256.tdl.dto.AuthenticationCodeTypeSms
+import dev.g000sha256.tdl.dto.AuthenticationCodeTypeSmsPhrase
+import dev.g000sha256.tdl.dto.AuthenticationCodeTypeSmsWord
+import dev.g000sha256.tdl.dto.AuthenticationCodeTypeTelegramMessage
 import dev.g000sha256.tdl.dto.AuthorizationState
 import dev.g000sha256.tdl.dto.AuthorizationStateClosed
 import dev.g000sha256.tdl.dto.AuthorizationStateClosing
@@ -58,6 +68,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 
 // Shared by apps/android-phone and apps/android-tv (spec 004). Keep both copies identical.
 
@@ -88,7 +99,13 @@ class TdlibTelegramApi(private val client: TdlClient = TdlClient.create()) : Tel
         (client.getAuthorizationState() as? TdlResult.Success)?.let { send(toAuthState(it.result)) }
     }.distinctUntilChanged()
     override val fileUpdates: Flow<TgFile> = client.fileUpdates.map { toFile(it.file) }
-    override val newMessages: Flow<TgMessage> = client.newMessageUpdates.map { toMessage(it.message) }
+    // A message this account is still sending (a forward, an upload) first arrives with a temporary id that TDLib replaces once Telegram accepts it.
+    // The library channel is read by the real id (a TV looks the message up by it), so a pending message is skipped and the final one is announced
+    // by messageSendSucceeded.
+    override val newMessages: Flow<TgMessage> = merge(
+        client.newMessageUpdates.filter { it.message.sendingState == null }.map { toMessage(it.message) },
+        client.messageSendSucceededUpdates.map { toMessage(it.message) },
+    )
     override val editedMessages: Flow<TgMessage> = client.messageContentUpdates.map { toMessage(it.chatId, it.messageId, 0, it.newContent) }
     override val deletedMessages: Flow<TgDeletedMessages> = client.deleteMessagesUpdates
         // Messages evicted from TDLib's cache are not deletions in the channel.
@@ -113,6 +130,7 @@ class TdlibTelegramApi(private val client: TdlClient = TdlClient.create()) : Tel
 
     override suspend fun requestQrLogin() { client.requestQrCodeAuthentication(LongArray(0)).ok() }
     override suspend fun setPhoneNumber(phone: String) { client.setAuthenticationPhoneNumber(phone, null).ok() }
+    override suspend fun resendCode() { client.resendAuthenticationCode(null).ok() }
     override suspend fun checkCode(code: String) { client.checkAuthenticationCode(code).ok() }
     override suspend fun checkPassword(password: String) { client.checkAuthenticationPassword(password).ok() }
     override suspend fun confirmQrLogin(link: String) { client.confirmQrCodeAuthentication(link).ok() }
@@ -122,7 +140,9 @@ class TdlibTelegramApi(private val client: TdlClient = TdlClient.create()) : Tel
             coroutineScope {
                 // Subscribe before asking, so the Closed update can't be missed.
                 val closed = async(start = CoroutineStart.UNDISPATCHED) {
-                    client.authorizationStateUpdates.first { it.authorizationState is AuthorizationStateClosed }
+                    // firstOrNull: when Telegram already ended the session the updates just finish, and that must not
+                    // throw. This runs on its own scope, so an exception here would crash the app.
+                    client.authorizationStateUpdates.firstOrNull { it.authorizationState is AuthorizationStateClosed }
                 }
                 if (client.close() is TdlResult.Success) closed.await() else closed.cancel()
             }
@@ -363,7 +383,22 @@ class TdlibTelegramApi(private val client: TdlClient = TdlClient.create()) : Tel
 
     override suspend fun terminateSession(sessionId: Long) { client.terminateSession(sessionId).ok() }
 
+    override suspend fun sendBotStartMessage(botUsername: String, startParam: String) {
+        val chat = client.searchPublicChat(botUsername).ok()
+        val userId = (chat.type as? ChatTypePrivate)?.userId ?: throw TgException(400, "BOT_NOT_FOUND")
+        client.sendBotStartMessage(userId, chat.id, startParam).ok()
+    }
+
+    override suspend fun unblockBot(botUsername: String) {
+        val chat = client.searchPublicChat(botUsername).ok()
+        val userId = (chat.type as? ChatTypePrivate)?.userId ?: throw TgException(400, "BOT_NOT_FOUND")
+        client.setMessageSenderBlockList(MessageSenderUser(userId), null).ok()
+    }
+
+    // A channel or message that forbids saving its content ("Restrict saving content") never offers a video: Cablegram
+    // doesn't get around that restriction. Edits only carry hint text (TelegramLibrarySync), so they need no check.
     private fun toMessage(message: Message): TgMessage = toMessage(message.chatId, message.id, message.date.toLong(), message.content)
+        .let { if (message.canBeSaved) it else it.copy(video = null) }
 
     private fun toMessage(chatId: Long, messageId: Long, date: Long, content: MessageContent): TgMessage {
         val video = when (content) {
@@ -420,10 +455,24 @@ class TdlibTelegramApi(private val client: TdlClient = TdlClient.create()) : Tel
             completed = file.local.isDownloadingCompleted,
         )
 
+        private fun toCodeInfo(info: AuthenticationCodeInfo) = TgCodeInfo(
+            phone = "+" + info.phoneNumber.filter(Char::isDigit),
+            sentBy = toDelivery(info.type),
+            nextBy = info.nextType?.let(::toDelivery),
+            resendAfterSeconds = info.timeout,
+        )
+
+        private fun toDelivery(type: AuthenticationCodeType): TgCodeDelivery = when (type) {
+            is AuthenticationCodeTypeTelegramMessage -> TgCodeDelivery.TelegramApp
+            is AuthenticationCodeTypeSms, is AuthenticationCodeTypeSmsWord, is AuthenticationCodeTypeSmsPhrase -> TgCodeDelivery.Sms
+            is AuthenticationCodeTypeCall, is AuthenticationCodeTypeFlashCall, is AuthenticationCodeTypeMissedCall -> TgCodeDelivery.Call
+            else -> TgCodeDelivery.Other
+        }
+
         fun toAuthState(state: AuthorizationState): TgAuthState = when (state) {
             is AuthorizationStateWaitTdlibParameters -> TgAuthState.WaitParameters
             is AuthorizationStateWaitPhoneNumber -> TgAuthState.WaitPhoneNumber
-            is AuthorizationStateWaitCode -> TgAuthState.WaitCode
+            is AuthorizationStateWaitCode -> TgAuthState.WaitCode(toCodeInfo(state.codeInfo))
             is AuthorizationStateWaitPassword -> TgAuthState.WaitPassword(state.passwordHint)
             is AuthorizationStateWaitOtherDeviceConfirmation -> TgAuthState.WaitOtherDevice(state.link)
             is AuthorizationStateReady -> TgAuthState.Ready

@@ -21,6 +21,90 @@ paths:
       responses:
         "200":
           description: Server capabilities descriptor (see server-capabilities.md)
+  /api/auth/methods:
+    get:
+      security: []
+      summary: Available sign-in methods (including optional telegram_bot when configured)
+      responses:
+        "200":
+          description: Sign-in methods descriptor (see telegram-tv-sign-in.md)
+  /api/auth/device/telegram-start:
+    post:
+      security: []
+      summary: Start standalone TV sign-in with Telegram (see telegram-tv-sign-in.md)
+      responses:
+        "201":
+          description: Telegram client config and single-use start_param
+  /api/auth/device/telegram-start/{id}:
+    get:
+      security: []
+      summary: Poll standalone Telegram sign-in state (pending, claimed, ambiguous, expired)
+      responses:
+        "200":
+          description: Current state
+  /api/telegram/bot/link-start:
+    post:
+      summary: Start linking the Cablegram Telegram bot to the household (see telegram-bot.md)
+      responses:
+        "201":
+          description: Single-use bot start_param
+  /api/telegram/bot/webhook:
+    post:
+      security: []
+      summary: Telegram Bot API webhook (verified by X-Telegram-Bot-Api-Secret-Token)
+      responses:
+        "200":
+          description: Processed
+  /api/devices/me/telegram-section:
+    put:
+      summary: Mark whether this TV has the Telegram section active (enables bot profile lock)
+      responses:
+        "200":
+          description: Updated device telegram_section flag
+  /api/devices/me/profile-lock:
+    put:
+      summary: Enable or disable bot profile lock on this TV (disabling requires fresh bot approval)
+      responses:
+        "200":
+          description: Updated profile_lock_disabled flag
+  /api/devices/{deviceId}/profile-lock:
+    put:
+      summary: Phone enables or disables per-TV bot profile lock
+      responses:
+        "200":
+          description: Updated profile_lock_disabled flag
+  /api/me/email/start:
+    post:
+      summary: Phone starts adding an email to a Telegram-only account
+      responses:
+        "200":
+          description: Verification code sent
+  /api/me/email/verify:
+    post:
+      summary: Phone verifies and attaches an email to a Telegram-only account
+      responses:
+        "200":
+          description: Email attached
+  /api/account/delete/telegram-start:
+    post:
+      summary: TV starts bot-confirmed deletion for a Telegram-only account
+      responses:
+        "201":
+          description: Deletion start_param
+  /api/account/delete/web-telegram-start:
+    post:
+      security: []
+      summary: Web deletion page starts bot-confirmed deletion for a Telegram-only account
+      responses:
+        "201":
+          description: Deep link and poll token
+  /api/account/delete/telegram-status/{id}:
+    get:
+      security: []
+      summary: Poll bot-confirmed account deletion status
+      responses:
+        "200":
+          description: pending, deleted, or expired
   /api/auth/setup/claim:
     post:
       security: []
@@ -377,6 +461,63 @@ paths:
       responses:
         "200":
           description: Updated
+  /api/catalog/collections:
+    get:
+      summary: The account's collections (see collections.md)
+      responses:
+        "200":
+          description: "{ collections: [{ id, name, sort_order, item_count }] }"
+    post:
+      summary: Create a collection; the name is unique per account, ignoring case
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CollectionName"
+      responses:
+        "201":
+          description: "{ id, name, item_count }"
+        "409":
+          description: A collection with that name exists (collection_exists)
+  /api/catalog/collections/{collectionId}:
+    patch:
+      summary: Rename a collection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CollectionName"
+      responses:
+        "200":
+          description: "{ id, name, sort_order, item_count }"
+        "404":
+          description: Not this account's collection
+        "409":
+          description: Another collection has that name (collection_exists)
+    delete:
+      summary: Delete a collection; its titles stay in the library
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not this account's collection
+  /api/catalog/items/{itemId}/collections/{collectionId}:
+    put:
+      summary: Add a title to a collection, or take it out
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                present: { type: boolean, default: true }
+      responses:
+        "200":
+          description: "{ collection_id, item_id, present }"
+        "404":
+          description: Unknown collection or title for this account
   /api/catalog/items/{itemId}/poster:
     put:
       summary: Upload poster image bytes (not video)
@@ -413,6 +554,12 @@ components:
   security:
     - bearerAuth: []
   schemas:
+    CollectionName:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
     ImportBody:
       type: object
       required: [origin_filename, origin_identity]

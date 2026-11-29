@@ -14,10 +14,14 @@ Cablegram is a personal media player for videos you own. Pick files on your Andr
 Telegram channel, then play them on your TV with the phone as the remote. Cablegram provides no content and does not
 store your videos. This repository holds the open-source phone and TV apps.
 
+<p align="center">
+  <img src="docs/screenshots/demo.gif" width="800" alt="Demo: on the phone, a title gets its cover from the catalog, then plays on the TV and is paused and resumed from the phone remote">
+</p>
+
 ## Get the apps
 
 - **Android phone and Android TV / Google TV:** APKs on [GitHub Releases](https://github.com/seep-labs/cablegram-apps/releases)
-  (check them with [VERIFY.md](VERIFY.md)).
+  (install steps in [INSTALL.md](INSTALL.md), checks in [VERIFY.md](VERIFY.md)).
 - **LG and Samsung TVs (preview):** open [tv.cablegram.app](https://tv.cablegram.app) in the TV browser, or follow the
   [LG install guide](https://cablegram.app/lg/). Source in [`apps/tv-web`](apps/tv-web/).
 - **iPhone:** the [web remote](https://app.cablegram.app/) controls the TV from Safari (**Share → Add to Home Screen**).
@@ -81,6 +85,13 @@ The videos shown are Blender Foundation open movies under CC BY licences; see
   for recommendations; bots are verified by Telegram and added individually only after you confirm
   their permissions and accept the disclaimer. Adding a method fails the test
   until someone changes the allowlist in review.
+- **Adding videos from your other chats is phone-only, asked every time, and kept on the phone.** The Android
+  phone has a separate module, `app.cablegram.discovery`, that looks at the newest 100 videos and files of each of your
+  channels and groups to count the videos (10 minutes or longer by default) and lists those in chats you tick. It never reads your chats without your permission: an "On this phone" notice
+  asks before every scan, personal chats are off unless you turn them on, and only videos you pick are forwarded
+  into your library channel. Its own Telegram allowlist is pinned by `DiscoverySurfaceTest`;
+  `DiscoveryPrivacyContractTest` proves no source chat id or title reaches the Cablegram server; and the TV app
+  has no discovery code (`NoDiscoveryTest`).
 - **Nothing is logged that shouldn't be.** `TelegramLogAuditTest` covers log output.
 - **Cablegram does not store the videos on your phone or in your Telegram channel.** The phone serves them over
   your local network, or through a relay that forwards bytes without keeping them
@@ -145,6 +156,9 @@ release fails with "The caller does not have permission". It needs no production
 
 Cablegram is an unofficial app and is not made or endorsed by Telegram. A fork must use its own Telegram
 `api_id` and `api_hash`, and must not call itself "Telegram". Third-party licences are in [NOTICE](NOTICE).
+Cablegram is GPL-3.0 with additional permissions for linking OpenSSL
+([LICENSE-OPENSSL-EXCEPTION.md](LICENSE-OPENSSL-EXCEPTION.md)), and for app stores and Google's Cast and Play
+services libraries ([LICENSE-APP-STORE-EXCEPTION.md](LICENSE-APP-STORE-EXCEPTION.md)).
 
 ## Support the project
 
