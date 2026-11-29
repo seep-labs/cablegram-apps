@@ -361,7 +361,7 @@ async function telegramQrSignInScreen(
   };
 
   const qrHost = h("div", "qr-white");
-  const statusEl = h("div", "qr-caption", "Open Telegram on your phone -> Settings -> Devices -> Link Desktop Device and scan this.");
+  const statusEl = h("div", "qr-caption", "Open Telegram on your phone → Settings → Devices → Link Desktop Device and scan this.");
   show([h("div", "pairing", undefined, [
     h("div", "pairing-text", undefined, [
       brandMark(),
@@ -521,10 +521,30 @@ async function finishStandaloneTelegramSignIn(
   }
   void backend.disconnect();
 
-  const deadline = Date.now() + 30_000;
-  while (Date.now() < deadline) {
+  let deadline = Date.now() + 30_000;
+  let choosing = false;
+  let cancelled = false;
+  while (Date.now() < deadline && !cancelled) {
     try {
       const st = await api.telegramStartState(session, startInfo.id);
+      if (cancelled) return;
+      if (st.state === "choosing" && !choosing) {
+        // Several Cablegram accounts use this Telegram: the person picks one in the bot, so wait longer.
+        choosing = true;
+        deadline = Date.now() + 5 * 60_000;
+        const cancel = () => { cancelled = true; void pair(canCancel); };
+        const cancelButton = button("Cancel", cancel, "raised", true);
+        cancelButton.setAttribute("data-autofocus", "");
+        show([h("div", "unhappy", undefined, [
+          h("div", "unhappy-text", undefined, [
+            h("div", "eyebrow coral", "CABLEGRAM"),
+            h("div", "unhappy-title", "Choose the account in Telegram"),
+            h("div", "unhappy-message", "This Telegram account is used by more than one Cablegram account. The Cablegram bot sent you a message: choose the account for this TV there."),
+            h("div", "stack", undefined, [cancelButton]),
+          ]),
+        ])], cancel);
+      }
+      if (st.state === "expired") break;
       if (st.state === "ambiguous") {
         errorScreen(
           "Multiple Cablegram accounts",
@@ -535,6 +555,7 @@ async function finishStandaloneTelegramSignIn(
         return;
       }
       const p = await api.pairingStatus(session);
+      if (cancelled) return;
       if (p.status === "paired" && p.accessToken) {
         const me = await api.me(p.accessToken);
         if (!verifyTelegramUserIdMatch(me.user?.telegramUserId, auth.userId)) {
@@ -556,6 +577,7 @@ async function finishStandaloneTelegramSignIn(
     } catch { /* keep polling */ }
     await new Promise((r) => setTimeout(r, 1500));
   }
+  if (cancelled) return;
   errorScreen("Sign-in timed out", "Telegram bot did not confirm in time.", [
     button("Try again", () => pair(canCancel), "raised", true),
   ], () => pair(canCancel));

@@ -39,6 +39,30 @@ class TelegramDatabaseKey(private val context: Context) {
         return key
     }
 
+    /**
+     * A sign-in on the pairing screen ("Sign in with Telegram") starts in its own empty database, never in the TV's
+     * session above, which may belong to another account on this TV. [adoptStandalone] moves it into place.
+     */
+    val standaloneDatabaseDirectory: File get() = File(context.filesDir, "telegram-standalone/db")
+    val standaloneFilesDirectory: File get() = File(context.cacheDir, "telegram-standalone/files")
+
+    /** Deletes an unfinished or discarded pairing-screen sign-in. Leaves the TV's own session alone. */
+    fun wipeStandalone() {
+        File(context.filesDir, "telegram-standalone").deleteRecursively()
+        File(context.cacheDir, "telegram-standalone").deleteRecursively()
+    }
+
+    /** Makes a finished pairing-screen sign-in this TV's session. False when the TV already holds one. */
+    fun adoptStandalone(): Boolean {
+        if (hasLocalData()) return false
+        val target = databaseDirectory
+        target.deleteRecursively()
+        target.parentFile?.mkdirs()
+        val moved = standaloneDatabaseDirectory.renameTo(target)
+        wipeStandalone()
+        return moved
+    }
+
     /** Whether a Telegram database (and so possibly a signed-in session) is stored on this device. */
     fun hasLocalData(): Boolean = databaseDirectory.list()?.isNotEmpty() == true
 

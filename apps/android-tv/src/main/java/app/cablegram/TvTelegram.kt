@@ -467,6 +467,20 @@ class TvTelegram(
         }
     }
 
+    /** Whether this TV already holds a Telegram session, so a pairing-screen sign-in must not become it. */
+    fun holdsSession(): Boolean = session != null || TelegramDatabaseKey(context).hasLocalData()
+
+    /**
+     * A Telegram sign-in on the pairing screen finished for [accountId]: its database becomes this TV's session,
+     * owned by that account, unless the TV already holds one (another account's). Returns whether it was taken.
+     */
+    fun adoptStandaloneSession(accountId: String): Boolean {
+        if (holdsSession()) return false
+        if (!TelegramDatabaseKey(context).adoptStandalone()) return false
+        prefs.edit().putString(PREF_OWNER, accountId).apply()
+        return true
+    }
+
     /** Unpair, revocation, household disconnect: log out and delete everything Telegram left here. */
     fun signOutAndWipe() {
         prefs.edit().remove(PREF_OWNER).apply()
