@@ -18,7 +18,7 @@
     <string name="tg_submit">"Enviar"</string>
     <string name="tg_phone_invalid">"Ese número de teléfono no es válido."</string>
     <string name="tg_code_wrong">"Código incorrecto o caducado."</string>
-    <string name="tg_password_too_many">"Demasiadas contraseñas incorrectas. Vuelve a empezar."</string>
+    <string name="tg_password_too_many">"Has introducido una contraseña incorrecta demasiadas veces. Vuelve a empezar."</string>
     <string name="tg_sign_in_failed">"No se pudo iniciar sesión en Telegram. Inténtalo de nuevo."</string>
     <string name="tg_choose_account_title">"Elige la cuenta en Telegram"</string>
     <string name="tg_choose_account_body">"Varias cuentas de Cablegram usan esta cuenta de Telegram. El bot de Cablegram te ha enviado un mensaje: elige allí la cuenta para este televisor."</string>
@@ -27,10 +27,10 @@
     <string name="tg_other_account">"Se inició sesión con otra cuenta de Telegram."</string>
     <string name="tg_bot_timeout">"El bot de Cablegram no confirmó a tiempo. Inténtalo de nuevo."</string>
     <string name="tg_lock_allow_title">"Permitir en Telegram"</string>
-    <string name="tg_lock_ask_again">"Volver a preguntar en Telegram"</string>
-    <string name="tg_lock_bot_blocked">"El bot de Cablegram está bloqueado en Telegram. Elige «Volver a preguntar en Telegram» para desbloquearlo e intentarlo de nuevo."</string>
-    <string name="tg_lock_check_telegram">"Mira Telegram: el bot de Cablegram te ha pedido que permitas este televisor."</string>
-    <string name="tg_lock_check_telegram_or_phone">"Mira Telegram: el bot de Cablegram te ha pedido que permitas este televisor. O pulsa «Permitir» en la app de Cablegram de tu teléfono."</string>
+    <string name="tg_lock_ask_again">"Volver a pedir autorización en Telegram"</string>
+    <string name="tg_lock_bot_blocked">"El bot de Cablegram está bloqueado en Telegram. Elige «Volver a pedir autorización en Telegram» para desbloquearlo e intentarlo de nuevo."</string>
+    <string name="tg_lock_check_telegram">"Revisa Telegram: el bot de Cablegram te ha pedido que autorices este televisor."</string>
+    <string name="tg_lock_check_telegram_or_phone">"Revisa Telegram: el bot de Cablegram te ha pedido que autorices este televisor. O pulsa «Permitir» en la app de Cablegram de tu teléfono."</string>
     <string name="section_prompt_title">"En este televisor"</string>
     <string name="section_prompt_body">"Cablegram buscará vídeos largos en tus canales y grupos desde este televisor. Nada de otros chats sale de este televisor."</string>
     <string name="section_prompt_lock">"A partir de ahora, abrir esta cuenta en este televisor necesitará tu aprobación en Telegram."</string>
@@ -45,7 +45,7 @@
     <string name="section_my_chats">"Mis chats de Telegram"</string>
     <string name="section_look_again">"Volver a buscar"</string>
     <string name="welcome_pick_on_phone">"Elige un vídeo en tu teléfono y se reproduce aquí."</string>
-    <string name="welcome_connect_telegram">"Conecta Telegram en la app del teléfono o en los Ajustes de este televisor para ver aquí aunque tu teléfono esté apagado. Recomendado."</string>
+    <string name="welcome_connect_telegram">"Conecta Telegram en la app del teléfono o en los Ajustes de este televisor para ver vídeos aquí aunque tu teléfono esté apagado. Recomendado."</string>
     <string name="welcome_subtitles">"Elige subtítulos en tu idioma desde el teléfono."</string>
     <plurals name="tg_try_again_minutes">
         <item quantity="one">"Inténtalo de nuevo en %1$d minuto."</item>
@@ -68,8 +68,8 @@
         <item quantity="other">"%1$d vídeos entre los últimos 100"</item>
     </plurals>
     <plurals name="discovery_videos_about">
-        <item quantity="one">"unos %1$d vídeo entre los últimos 100"</item>
-        <item quantity="other">"unos %1$d vídeos entre los últimos 100"</item>
+        <item quantity="one">"aproximadamente %1$d vídeo entre los últimos 100"</item>
+        <item quantity="other">"aproximadamente %1$d vídeos entre los últimos 100"</item>
     </plurals>
     <string name="advanced_min_option" formatted="false">"%1$d min"</string>
     <string name="advanced_min_any" formatted="false">"Cualquier duración"</string>

@@ -14,5 +14,5 @@
     <string name="ui_cloud_credentials_rejected_message" formatted="false">"Учётные данные вашего облачного хранилища отклонены. Подключите хранилище заново на телефоне."</string>
     <string name="ui_storage_limited_title" formatted="false">"Ограничение загрузки хранилища"</string>
     <string name="ui_cloud_limited_message" formatted="false">"Ваше облачное хранилище ограничивает загрузку этого видео. Повторите попытку через некоторое время."</string>
-    <string name="ui_unknown_playback_failure_message" formatted="false">"Сейчас это видео нельзя воспроизвести. Повторите попытку через минуту."</string>
+    <string name="ui_unknown_playback_failure_message" formatted="false">"Сейчас это видео нельзя воспроизвести. Повторите попытку чуть позже."</string>
 </resources>

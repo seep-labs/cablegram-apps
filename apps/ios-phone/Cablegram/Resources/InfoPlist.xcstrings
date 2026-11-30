@@ -8,7 +8,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يستخدم Cablegram الكاميرا لمسح رمز الإقران المعروض على تلفزيونك."
+            "value": "يستخدم Cablegram الكاميرا لمسح رمز الربط المعروض على تلفزيونك."
           }
         },
         "de": {
@@ -26,19 +26,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cablegram usa la cámara para escanear el código de vinculación que aparece en tu TV."
+            "value": "Cablegram usa la cámara para escanear el código de vinculación que aparece en tu televisor."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cablegram از دوربین برای اسکن کد جفت‌سازی نمایش‌داده‌شده روی تلویزیون شما استفاده می‌کند."
+            "value": "Cablegram از دوربین برای اسکن کد اتصال نمایش‌داده‌شده روی تلویزیون شما استفاده می‌کند."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cablegram usa la fotocamera per scansionare il codice di abbinamento mostrato sulla TV."
+            "value": "Cablegram usa la fotocamera per scansionare il codice di associazione mostrato sulla TV."
           }
         },
         "ru": {
@@ -55,7 +55,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يعثر Cablegram على أجهزة التلفزيون في شبكتك المنزلية ويقدّم لها مقاطع الفيديو."
+            "value": "يعثر Cablegram على أجهزة التلفزيون في شبكتك المنزلية ويبثّ الفيديوهات إليها."
           }
         },
         "de": {
@@ -73,13 +73,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cablegram encuentra tus TV en tu red doméstica y les sirve vídeos."
+            "value": "Cablegram encuentra tus televisores en tu red doméstica y les envía vídeos."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cablegram تلویزیون‌های شما را در شبکه خانگی پیدا می‌کند و ویدیوها را برای آن‌ها ارسال می‌کند."
+            "value": "Cablegram تلویزیون‌های شما را در شبکهٔ خانگی پیدا می‌کند و ویدیوها را به آن‌ها ارسال می‌کند."
           }
         },
         "it": {
@@ -120,13 +120,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cablegram muestra los vídeos de tu fototeca para que puedas reproducirlos en tu TV."
+            "value": "Cablegram muestra los vídeos de tu fototeca para que puedas reproducirlos en tu televisor."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cablegram ویدیوهای کتابخانه عکس شما را فهرست می‌کند تا بتوانید آن‌ها را روی تلویزیون پخش کنید."
+            "value": "Cablegram ویدیوهای کتابخانهٔ عکس‌های شما را فهرست می‌کند تا بتوانید آن‌ها را روی تلویزیون پخش کنید."
           }
         },
         "it": {

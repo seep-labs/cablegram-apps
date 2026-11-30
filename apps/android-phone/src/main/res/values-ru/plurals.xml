@@ -14,16 +14,16 @@
         <item quantity="other">"%1$d сезона"</item>
     </plurals>
     <plurals name="library_title_count">
-        <item quantity="one">"%1$d название"</item>
-        <item quantity="few">"%1$d названия"</item>
-        <item quantity="many">"%1$d названий"</item>
-        <item quantity="other">"%1$d названия"</item>
+        <item quantity="one">"%1$d видео"</item>
+        <item quantity="few">"%1$d видео"</item>
+        <item quantity="many">"%1$d видео"</item>
+        <item quantity="other">"%1$d видео"</item>
     </plurals>
     <plurals name="library_remove_title_count">
-        <item quantity="one">"Удалить %1$d название?"</item>
-        <item quantity="few">"Удалить %1$d названия?"</item>
-        <item quantity="many">"Удалить %1$d названий?"</item>
-        <item quantity="other">"Удалить %1$d названия?"</item>
+        <item quantity="one">"Удалить %1$d видео?"</item>
+        <item quantity="few">"Удалить %1$d видео?"</item>
+        <item quantity="many">"Удалить %1$d видео?"</item>
+        <item quantity="other">"Удалить %1$d видео?"</item>
     </plurals>
     <plurals name="library_summary_phone">
         <item quantity="one">"%1$d видео на телефоне"</item>

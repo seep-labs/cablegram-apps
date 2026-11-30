@@ -3,7 +3,7 @@
 <resources>
     <string name="account_deleted_message" formatted="false">"Il tuo account è stato cancellato."</string>
     <string name="delete_account_cancel" formatted="false">"Annulla"</string>
-    <string name="delete_account_code_failed" formatted="false">"Non potevamo mandare il codice. Controlla la tua connessione e riprova tra un minuto."</string>
+    <string name="delete_account_code_failed" formatted="false">"Non siamo riusciti a inviare il codice. Controlla la connessione e riprova tra un minuto."</string>
     <string name="delete_account_code_hint">"Abbiamo inviato il codice a %1$s. Scade tra 15 minuti."</string>
     <string name="delete_account_code_label" formatted="false">"Codice dall\'email"</string>
     <string name="delete_account_confirm_button" formatted="false">"Elimina definitivamente"</string>
@@ -13,11 +13,11 @@
     <string name="delete_account_deleting" formatted="false">"Eliminazione in corso…"</string>
     <string name="delete_account_entry" formatted="false">"Cancella account..."</string>
     <string name="delete_account_entry_hint" formatted="false">"Elimina definitivamente il tuo account Cablegram e i relativi dati."</string>
-    <string name="delete_account_error_failed" formatted="false">"Qualcosa è andato storto e il tuo account non è stato cancellato. Riprova in un momento."</string>
+    <string name="delete_account_error_failed" formatted="false">"Qualcosa è andato storto e il tuo account non è stato cancellato. Riprova tra poco."</string>
     <string name="delete_account_error_offline" formatted="false">"Impossibile connettersi a Cablegram. Non è stato eliminato nulla. Controlla la connessione e riprova."</string>
-    <string name="delete_account_error_rate_limited" formatted="false">"Troppi tentativi. Niente e\' stato cancellato. Attendere 15 minuti e riprovare."</string>
+    <string name="delete_account_error_rate_limited" formatted="false">"Troppi tentativi. Non è stato eliminato nulla. Aspetta 15 minuti e riprova."</string>
     <string name="delete_account_error_session_expired" formatted="false">"La sessione è scaduta. Non è stato eliminato nulla. Esci dall’account, accedi di nuovo e riprova."</string>
-    <string name="delete_account_error_wrong_code" formatted="false">"Quel codice non e\' giusto, o e\' scaduto. Niente e\' stato cancellato. Prova di nuovo, o invia un nuovo codice."</string>
+    <string name="delete_account_error_wrong_code" formatted="false">"Il codice non è corretto oppure è scaduto. Non è stato eliminato nulla. Riprova o invia un nuovo codice."</string>
     <string name="delete_account_intro" formatted="false">"Tutti i dati verranno eliminati insieme, in modo irreversibile. Non è previsto un periodo di attesa."</string>
     <string name="delete_account_kept_heading" formatted="false">"Ciò che non viene cancellato"</string>
     <string name="delete_account_kept_phone" formatted="false">"I file video su questo telefono rimangono su questo telefono."</string>
@@ -28,8 +28,8 @@
     <string name="delete_account_removed_household" formatted="false">"I tuoi profili e tutti i telefoni e le TV associati"</string>
     <string name="delete_account_removed_library" formatted="false">"La tua libreria, i progressi di visione e «La mia lista»"</string>
     <string name="delete_account_removed_telegram" formatted="false">"Il collegamento al tuo account Telegram e la sessione Telegram su questo telefono"</string>
-    <string name="delete_account_send_code" formatted="false">"Inviami un codice"</string>
-    <string name="delete_account_send_code_hint" formatted="false">"Per confermare che sei tu, e-mailiamo un codice a 6 cifre all\'indirizzo del tuo account."</string>
+    <string name="delete_account_send_code" formatted="false">"Inviami un codice via email"</string>
+    <string name="delete_account_send_code_hint" formatted="false">"Per confermare la tua identità, inviamo un codice a 6 cifre all’indirizzo email del tuo account."</string>
     <string name="delete_account_send_new_code" formatted="false">"Invia un nuovo codice"</string>
     <string name="delete_account_title" formatted="false">"Cancella il tuo account"</string>
     <string name="delete_account_tv_sessions" formatted="false">"Le TV connesse al tuo account Telegram resteranno connesse finché non terminerai le loro sessioni in Telegram, in Impostazioni → Dispositivi."</string>
@@ -38,10 +38,10 @@
     <string name="ui_1_hour_f8b888" formatted="false">"1 ora"</string>
     <string name="ui_30_min_f69fa2" formatted="false">"30 min"</string>
     <string name="ui_4_hours_e5bc99" formatted="false">"4 ore"</string>
-    <string name="ui_a_code_was_sent_a_moment_ago_wait_a_minute_before_aski_cc929d" formatted="false">"Un codice e\' stato mandato un attimo fa. Aspetta un minuto prima di chiederlo di nuovo."</string>
+    <string name="ui_a_code_was_sent_a_moment_ago_wait_a_minute_before_aski_cc929d" formatted="false">"Abbiamo inviato un codice poco fa. Aspetta un minuto prima di richiederlo."</string>
     <string name="ui_a_home_for_your_favorites_1b3984" formatted="false">"Una casa per i tuoi preferiti"</string>
     <string name="ui_a_hotel_a_friend_s_or_a_rental_it_is_unpaired_at_the_t_312310" formatted="false">"Una TV in hotel, a casa di amici o in un alloggio in affitto. L’associazione termina all’ora scelta."</string>
-    <string name="ui_a_little_closer_to_your_big_screen_57b69f" formatted="false">"Un po\' piu\' vicino al tuo grande schermo."</string>
+    <string name="ui_a_little_closer_to_your_big_screen_57b69f" formatted="false">"Un po’ più vicino al tuo grande schermo."</string>
     <string name="ui_a_message_in_your_library_channel_names_a_tmdb_entry_f_47bc0f">"Un messaggio nel canale della libreria indica una voce TMDB per questo video (%1$s, TMDB %2$s). Verrà cercata solo se la selezioni."</string>
     <string name="ui_a_new_code_is_on_its_way_8f5c29" formatted="false">"Sta arrivando un nuovo codice."</string>
     <string name="ui_a_private_title_is_waiting_for_your_approval_43ca2a" formatted="false">"Un video privato attende la tua approvazione"</string>
@@ -69,19 +69,19 @@
     <string name="ui_add_or_reselect_folder_e5a07e" formatted="false">"Aggiungi o seleziona di nuovo una cartella"</string>
     <string name="ui_add_profiles_on_the_tv_deleting_one_removes_its_progre_22f2f3" formatted="false">"Aggiungi i profili sulla TV. Eliminando un profilo, vengono rimossi i suoi progressi di visione e «La mia lista»."</string>
     <string name="ui_add_to_library_2bf9ea" formatted="false">"Aggiungi alla libreria"</string>
-    <string name="ui_add_to_library_channel_f72709" formatted="false">"Aggiungi al canale di libreria"</string>
-    <string name="ui_added_files_fb53a9">"Aggiunto %1$s file"</string>
-    <string name="ui_added_to_your_library_17f3b0">"Aggiunto %1$s alla tua biblioteca"</string>
-    <string name="ui_added_to_your_library_392ec3">"Aggiunto alla tua biblioteca: %1$s"</string>
+    <string name="ui_add_to_library_channel_f72709" formatted="false">"Aggiungi al canale della libreria"</string>
+    <string name="ui_added_files_fb53a9">"File aggiunti: %1$s"</string>
+    <string name="ui_added_to_your_library_17f3b0">"Aggiunto %1$s alla tua libreria"</string>
+    <string name="ui_added_to_your_library_392ec3">"Aggiunto alla tua libreria: %1$s"</string>
     <string name="ui_adding_c6de6f" formatted="false">"Aggiunta in corso…"</string>
-    <string name="ui_adding_of_files_2dd9e6">"Aggiungere %1$s di %2$s file"</string>
-    <string name="ui_adding_to_library_7ca806" formatted="false">"Aggiungere alla biblioteca"</string>
+    <string name="ui_adding_of_files_2dd9e6">"Aggiunta di %1$s file su %2$s"</string>
+    <string name="ui_adding_to_library_7ca806" formatted="false">"Aggiunta alla libreria"</string>
     <string name="ui_adjust_subtitle_timing_6be7cc" formatted="false">"Regola la sincronizzazione dei sottotitoli"</string>
     <string name="ui_adjusted_from_the_little_dialogue_we_could_hear_63dd3f">"Regolato in base al breve dialogo riconoscibile · %1$s"</string>
     <string name="ui_advanced_connection_settings_891724" formatted="false">"Impostazioni avanzate di connessione"</string>
     <string name="ui_after_saving_this_title_stays_on_your_phone_free_up_sp_d0fcae" formatted="false">"Dopo il salvataggio, il video rimane sul telefono. Potrai liberare spazio in seguito."</string>
     <string name="ui_all_a52ace" formatted="false">"Tutti"</string>
-    <string name="ui_allow_camera_access_to_scan_the_tv_code_you_can_also_e_1e0033" formatted="false">"Consentire l\'accesso della fotocamera per la scansione del codice TV. Puoi anche inserire il codice sopra."</string>
+    <string name="ui_allow_camera_access_to_scan_the_tv_code_you_can_also_e_1e0033" formatted="false">"Consenti l’accesso alla fotocamera per scansionare il codice sulla TV. Puoi anche inserire il codice qui sopra."</string>
     <string name="ui_allow_camera_e18835" formatted="false">"Consenti l’accesso alla fotocamera"</string>
     <string name="ui_allow_e213c1" formatted="false">"Consenti"</string>
     <string name="ui_allow_it_only_if_you_are_at_that_tv_2f7976" formatted="false">"Consenti solo se sei vicino a quella TV."</string>
@@ -93,7 +93,7 @@
     <string name="ui_android_paused_saving_after_a_long_run_open_cablegram__736bf1" formatted="false">"Android ha sospeso il salvataggio dopo un periodo prolungato. Apri Cablegram e avvia di nuovo il salvataggio."</string>
     <string name="ui_another_language_e901fd" formatted="false">"Un\'altra lingua"</string>
     <string name="ui_api_announce_failed_check_the_api_server_in_settings_576e6b" formatted="false">"Impossibile comunicare la connessione all’API. Controlla il server API nelle Impostazioni."</string>
-    <string name="ui_api_key_7757de">"%1$s chiave API"</string>
+    <string name="ui_api_key_7757de">"Chiave API di %1$s"</string>
     <string name="ui_api_server_86067e" formatted="false">"Server API"</string>
     <string name="ui_app_connection_535ee6" formatted="false">"App e connessione"</string>
     <string name="ui_apply_31e392" formatted="false">"Applica"</string>
@@ -101,7 +101,7 @@
     <string name="ui_ask_b8c209" formatted="false">"Chiedi"</string>
     <string name="ui_attach_subtitle_file_5a9bf5" formatted="false">"Allega un file di sottotitoli"</string>
     <string name="ui_attach_to_video_e7fae7" formatted="false">"Allega al video"</string>
-    <string name="ui_attaching_513d9a" formatted="false">"Allegato in corso…"</string>
+    <string name="ui_attaching_513d9a" formatted="false">"Aggiunta dell’allegato in corso…"</string>
     <string name="ui_attaching_uploads_the_selected_subtitle_text_to_cableg_49b856" formatted="false">"Il testo dei sottotitoli scelti viene caricato su Cablegram insieme a questo video, per la riproduzione sulle TV associate. "</string>
     <string name="ui_automatically_synchronized_a65429">"Automaticamente sincronizzato · %1$s"</string>
     <string name="ui_automatically_use_verified_matches_3642f5" formatted="false">"Usa automaticamente i sottotitoli verificati"</string>
@@ -114,7 +114,7 @@
     <string name="ui_because_each_download_counts_against_your_own_account__fb8976" formatted="false">"perché ogni download consuma la quota del tuo account (circa 5–20 al giorno con un account gratuito). "</string>
     <string name="ui_before_you_connect_telegram_435c06" formatted="false">"Prima di collegare Telegram"</string>
     <string name="ui_bot_hub_6dcb6e" formatted="false">"Bot Hub"</string>
-    <string name="ui_bot_hub_review_complete_check_again_any_time_for_curre_700291" formatted="false">"Bot Hub recensione completa. Controllare di nuovo in qualsiasi momento per le raccomandazioni attuali."</string>
+    <string name="ui_bot_hub_review_complete_check_again_any_time_for_curre_700291" formatted="false">"Revisione di Bot Hub completata. Torna quando vuoi per vedere i consigli aggiornati."</string>
     <string name="ui_bot_of_c8ea8f">"Bot %1$s di %2$s"</string>
     <string name="ui_bucket_name_800f2e" formatted="false">"Nome del bucket"</string>
     <string name="ui_cablegram_can_only_reach_the_files_it_creates_never_th_69bc5f" formatted="false">"Cablegram può accedere solo ai file che crea, non agli altri file del tuo Google Drive."</string>
@@ -124,15 +124,15 @@
     <string name="ui_cablegram_folder_updated_in_telegram_to_include_open_t_515a3b">"La cartella Cablegram in Telegram è stata aggiornata. Per includere %1$s, apri questi bot in Telegram, tocca «Avvia» e organizza di nuovo la cartella."</string>
     <string name="ui_cablegram_is_an_unofficial_app_it_isn_t_made_or_endors_7e0562" formatted="false">"Cablegram è un’app non ufficiale, non creata né approvata da Telegram. Usa il tuo account tramite l’API pubblica di Telegram."</string>
     <string name="ui_cablegram_is_streaming_to_your_tv_953537" formatted="false">"Cablegram sta trasmettendo alla tua TV"</string>
-    <string name="ui_cablegram_is_using_the_channel_that_already_exists_in__8a8ad9">"Cablegram sta usando il canale \"%1$s\" che esiste già nel vostro Telegram."</string>
+    <string name="ui_cablegram_is_using_the_channel_that_already_exists_in__8a8ad9">"Cablegram sta usando il canale «%1$s» già presente nel tuo Telegram."</string>
     <string name="ui_cablegram_keeps_the_keys_encrypted_and_uses_them_only__5e4393" formatted="false">"Cablegram conserva le chiavi crittografate e le usa solo per la tua libreria. Per revocare l’accesso, elimina il token in Cloudflare."</string>
     <string name="ui_cablegram_library_is_on_your_tv_f2b773" formatted="false">"La libreria Cablegram è sulla tua TV"</string>
     <string name="ui_cablegram_media_1fb5f3" formatted="false">"Contenuti Cablegram"</string>
     <string name="ui_cablegram_only_uses_its_own_private_channel_never_your_dd2890" formatted="false">"Cablegram usa solo il proprio canale privato, mai le tue chat o i tuoi contatti. Il numero e il codice di accesso vengono inviati solo a Telegram."</string>
     <string name="ui_cablegram_passes_your_password_to_telegram_to_sign_in__0bb35c" formatted="false">"Cablegram invia la password a Telegram per accedere; non la memorizza mai né la invia altrove."</string>
     <string name="ui_cablegram_signs_out_of_telegram_on_this_phone_and_on_y_73f0dc" formatted="false">"Cablegram esce da Telegram su questo telefono e sulle tue TV. I video rimangono nel tuo "</string>
-    <string name="ui_cablegram_turns_your_phone_into_the_library_and_remote_68c907" formatted="false">"Cablegram trasforma il tuo telefono in libreria e telecomando per la tua TV. Ecco un\'occhiata veloce a cosa si può impostare. Tutto è facoltativo."</string>
-    <string name="ui_cablegram_uses_it_to_sign_in_with_telegram_directly_li_f3fc01" formatted="false">"Cablegram lo usa per firmare con Telegram direttamente, come Telegram Desktop."</string>
+    <string name="ui_cablegram_turns_your_phone_into_the_library_and_remote_68c907" formatted="false">"Cablegram trasforma il tuo telefono in libreria e telecomando per la TV. Ecco cosa puoi configurare. Tutto è facoltativo."</string>
+    <string name="ui_cablegram_uses_it_to_sign_in_with_telegram_directly_li_f3fc01" formatted="false">"Cablegram lo usa per accedere direttamente a Telegram, come Telegram Desktop."</string>
     <string name="ui_cablegram_will_stop_remembering_access_to_this_folder__425a31" formatted="false">"Cablegram non conserverà più l’accesso a questa cartella. I video importati restano nella libreria, ma per riprodurre quelli che dipendono dalla cartella potrebbe essere necessario selezionarla di nuovo."</string>
     <string name="ui_cablegram_your_videos_your_screen_your_space_b83cca">"CABLEGRAM · %1$s\nI tuoi video. Il tuo schermo. Il tuo spazio."</string>
     <string name="ui_can_open_3f1941">"%1$s può aprire %2$s."</string>
@@ -142,30 +142,30 @@
     <string name="ui_cancel_19766e" formatted="false">"Annulla"</string>
     <string name="ui_catalog_cover_selected_ff506a" formatted="false">"Locandina del catalogo selezionata"</string>
     <string name="ui_change_details_b71167" formatted="false">"Modifica dettagli"</string>
-    <string name="ui_change_these_only_if_you_use_your_own_server_79f30a" formatted="false">"Modificare questi solo se si utilizza il proprio server."</string>
+    <string name="ui_change_these_only_if_you_use_your_own_server_79f30a" formatted="false">"Modifica queste impostazioni solo se usi un server personale."</string>
     <string name="ui_changes_are_saved_only_when_you_tap_save_changes_3d07da" formatted="false">"Le modifiche vengono salvate solo toccando «Salva modifiche»."</string>
     <string name="ui_changes_saved_16bf14" formatted="false">"Modifiche salvate"</string>
-    <string name="ui_channel_they_disappear_from_cablegram_until_you_connec_2ef282">"Canale \"%1$s\"; scompaiono da Cablegram fino a quando si collega di nuovo."</string>
+    <string name="ui_channel_they_disappear_from_cablegram_until_you_connec_2ef282">"canale «%1$s»; scompaiono da Cablegram finché non colleghi di nuovo Telegram."</string>
     <string name="ui_check_bot_hub_d194d2" formatted="false">"Controlla Bot Hub"</string>
     <string name="ui_check_code_9a5af9" formatted="false">"Verifica codice"</string>
-    <string name="ui_check_source_again_115706" formatted="false">"Controllare la fonte di nuovo"</string>
+    <string name="ui_check_source_again_115706" formatted="false">"Controlla di nuovo la fonte"</string>
     <string name="ui_check_the_email_address_and_try_again_5e6910" formatted="false">"Controlla l\'indirizzo e-mail e riprova."</string>
     <string name="ui_check_the_episode_numbers_season_0_is_for_specials_6ee601" formatted="false">"Controlla i numeri degli episodi. La stagione 0 è per gli episodi speciali."</string>
-    <string name="ui_check_the_timing_in_the_preview_and_adjust_it_if_neede_41bd80" formatted="false">"Controllare la tempistica in anteprima e regolare se necessario"</string>
+    <string name="ui_check_the_timing_in_the_preview_and_adjust_it_if_neede_41bd80" formatted="false">"Controlla la sincronizzazione nell’anteprima e regolala se necessario"</string>
     <string name="ui_check_your_email_773228" formatted="false">"Controlla la tua email"</string>
     <string name="ui_checking_ec963f" formatted="false">"Verifica in corso…"</string>
     <string name="ui_choose_a_paired_tv_in_settings_0b8448" formatted="false">"Scegli una TV associata nelle Impostazioni."</string>
     <string name="ui_choose_a_single_srt_or_vtt_subtitle_file_641ce0" formatted="false">"Scegli un solo file di sottotitoli .srt o .vtt."</string>
     <string name="ui_choose_a_video_frame_17c5be" formatted="false">"Scegli un fotogramma"</string>
     <string name="ui_choose_an_account_name_to_continue_8eba6d" formatted="false">"Scegli un nome dell\'account per continuare."</string>
-    <string name="ui_choose_an_srt_or_vtt_file_then_check_its_language_and__609d6c" formatted="false">"Scegliere un file SRT o VTT, quindi controllare la lingua e l\'anteprima prima di attaccarlo."</string>
-    <string name="ui_choose_another_storage_10ef3b" formatted="false">"Scegli un altro storage"</string>
+    <string name="ui_choose_an_srt_or_vtt_file_then_check_its_language_and__609d6c" formatted="false">"Scegli un file SRT o VTT, poi controlla la lingua e l’anteprima prima di allegarlo."</string>
+    <string name="ui_choose_another_storage_10ef3b" formatted="false">"Scegli un altro spazio di archiviazione"</string>
     <string name="ui_choose_points_at_least_a_minute_apart_in_order_421ffd" formatted="false">"Scegli i punti in ordine cronologico, distanti almeno un minuto."</string>
-    <string name="ui_choose_srt_vtt_file_6633f6" formatted="false">"Scegliere il file SRT/VTT"</string>
+    <string name="ui_choose_srt_vtt_file_6633f6" formatted="false">"Scegli un file SRT/VTT"</string>
     <string name="ui_choose_this_folder_with_the_system_picker_665188" formatted="false">"Scegli questa cartella con il selettore di file del sistema."</string>
     <string name="ui_choose_tv_07f8b4" formatted="false">"Scegli TV"</string>
     <string name="ui_choose_videos_7cf642" formatted="false">"Scegli video"</string>
-    <string name="ui_choose_videos_or_add_folders_with_android_s_picker_one_af9bf1" formatted="false">"Scegliere video o aggiungere cartelle con Android\'s picker, una cartella alla volta. Le tue cartelle selezionate rimangono disponibili qui finché non le rimuovi."</string>
+    <string name="ui_choose_videos_or_add_folders_with_android_s_picker_one_af9bf1" formatted="false">"Scegli i video o aggiungi le cartelle con il selettore di file di Android, una cartella alla volta. Le cartelle selezionate restano disponibili qui finché non le rimuovi."</string>
     <string name="ui_clear_artwork_cache_6b5bf3" formatted="false">"Svuota la cache delle immagini"</string>
     <string name="ui_clear_filters_7179ea" formatted="false">"Cancella filtri"</string>
     <string name="ui_clear_search_3b7ea5" formatted="false">"Cancella ricerca"</string>
@@ -180,35 +180,35 @@
     <string name="ui_cloud_saves_4c5413" formatted="false">"Salvataggi nel cloud"</string>
     <string name="ui_cloud_storage_2ec3eb" formatted="false">"Archiviazione cloud"</string>
     <string name="ui_cloud_storage_9644ab" formatted="false">"Archiviazione cloud"</string>
-    <string name="ui_cloud_storage_connected_fe282c" formatted="false">"Memorizzazione cloud collegata"</string>
-    <string name="ui_cloud_telegram_798118" formatted="false">"Nuvola · Telegram"</string>
+    <string name="ui_cloud_storage_connected_fe282c" formatted="false">"Spazio cloud collegato"</string>
+    <string name="ui_cloud_telegram_798118" formatted="false">"Cloud di Telegram"</string>
     <string name="ui_cloudflare_now_shows_an_access_key_id_a_secret_access__5639c8" formatted="false">"Cloudflare ora mostra un ID chiave di accesso, una chiave di accesso segreta e un endpoint. Il segreto viene mostrato solo una volta, quindi tieni aperta quella pagina."</string>
     <string name="ui_code_340f46" formatted="false">"Codice"</string>
     <string name="ui_collection_name_922214" formatted="false">"Nome della raccolta"</string>
     <string name="ui_collections_9f9fea" formatted="false">"Raccolte"</string>
     <string name="ui_commands_go_through_your_server_keep_the_tv_connec_9e2c9b" formatted="false">"I comandi passano attraverso il tuo server. Tieni la TV collegata alla stessa rete."</string>
-    <string name="ui_commands_use_your_household_connection_keep_the_tv_con_b044c4" formatted="false">"I comandi usano la tua connessione. Tenere la TV collegata a internet."</string>
+    <string name="ui_commands_use_your_household_connection_keep_the_tv_con_b044c4" formatted="false">"I comandi usano la tua connessione. Tieni la TV collegata a internet."</string>
     <string name="ui_confirm_your_email_above_to_use_free_relay_73d5f0" formatted="false">"Conferma l’email qui sopra per usare l’inoltro gratuito tramite server."</string>
     <string name="ui_connect_1a2303" formatted="false">"Connetti"</string>
     <string name="ui_connect_5fd5e3">"Collega %1$s"</string>
-    <string name="ui_connect_a_free_subdl_or_opensubtitles_account_to_searc_402905" formatted="false">"Collegare un account gratuito SubDL o OpenSubtitles per la ricerca."</string>
-    <string name="ui_connect_a_tv_0ff3f5" formatted="false">"Collega una TV"</string>
-    <string name="ui_connect_a_tv_to_browse_play_and_pause_from_your_phone_e98866" formatted="false">"Collega una TV per sfogliare la libreria, riprodurre e mettere in pausa dal telefono."</string>
-    <string name="ui_connect_a_tv_to_enjoy_your_library_on_a_bigger_screen_a1212f" formatted="false">"Collegare una TV per godere la vostra libreria su uno schermo più grande."</string>
-    <string name="ui_connect_a_tv_to_play_c4ff0b" formatted="false">"Collega una TV per riprodurre"</string>
-    <string name="ui_connect_a_tv_to_play_fd22ec">"Collega una TV per riprodurre %1$s."</string>
-    <string name="ui_connect_a_tv_when_you_re_ready_to_watch_d1ae74" formatted="false">"Collegare una TV quando sei pronto a guardare"</string>
-    <string name="ui_connect_another_tv_c29c2b" formatted="false">"Collegare un altro televisore"</string>
-    <string name="ui_connect_at_least_one_account_to_search_9f3093" formatted="false">"Collegare almeno un account per la ricerca."</string>
+    <string name="ui_connect_a_free_subdl_or_opensubtitles_account_to_searc_402905" formatted="false">"Collega un account gratuito SubDL o OpenSubtitles per cercare."</string>
+    <string name="ui_connect_a_tv_0ff3f5" formatted="false">"Associa una TV"</string>
+    <string name="ui_connect_a_tv_to_browse_play_and_pause_from_your_phone_e98866" formatted="false">"Associa una TV per sfogliare la libreria, riprodurre e mettere in pausa dal telefono."</string>
+    <string name="ui_connect_a_tv_to_enjoy_your_library_on_a_bigger_screen_a1212f" formatted="false">"Associa una TV per goderti la tua libreria su uno schermo più grande."</string>
+    <string name="ui_connect_a_tv_to_play_c4ff0b" formatted="false">"Associa una TV per riprodurre"</string>
+    <string name="ui_connect_a_tv_to_play_fd22ec">"Associa una TV per riprodurre %1$s."</string>
+    <string name="ui_connect_a_tv_when_you_re_ready_to_watch_d1ae74" formatted="false">"Associa una TV quando vuoi iniziare a guardare"</string>
+    <string name="ui_connect_another_tv_c29c2b" formatted="false">"Associa un’altra TV"</string>
+    <string name="ui_connect_at_least_one_account_to_search_9f3093" formatted="false">"Collega almeno un account per cercare."</string>
     <string name="ui_connect_google_drive_4406cf" formatted="false">"Collega Google Drive"</string>
     <string name="ui_connect_google_drive_or_cloudflare_r2_to_save_to_the_c_55c851" formatted="false">"Collega Google Drive o Cloudflare R2 per salvare nel cloud."</string>
     <string name="ui_connect_telegram_00c799" formatted="false">"Collega Telegram"</string>
     <string name="ui_connect_telegram_on_this_phone_first_import_telegram_41f79b" formatted="false">"Collega prima Telegram su questo telefono: Importa → Telegram."</string>
-    <string name="ui_connect_tv_c9f94c" formatted="false">"Collega TV"</string>
+    <string name="ui_connect_tv_c9f94c" formatted="false">"Associa TV"</string>
     <string name="ui_connect_your_own_storage_10a917" formatted="false">"Collega il tuo spazio di archiviazione"</string>
-    <string name="ui_connect_your_own_telegram_account_a_private_cablegram__03df9a" formatted="false">"Collegare il proprio account Telegram. Un canale privato Cablegram diventa storage cloud per i tuoi video, utilizzando lo spazio che viene fornito con il tuo account."</string>
+    <string name="ui_connect_your_own_telegram_account_a_private_cablegram__03df9a" formatted="false">"Collega il tuo account Telegram. Un canale privato Cablegram diventa lo spazio cloud per i tuoi video, usando lo spazio incluso nel tuo account."</string>
     <string name="ui_connect_your_storage_04561b" formatted="false">"Collega il tuo spazio di archiviazione"</string>
-    <string name="ui_connect_your_tv_4ad8a8" formatted="false">"Collegare la TV"</string>
+    <string name="ui_connect_your_tv_4ad8a8" formatted="false">"Associa la tua TV"</string>
     <string name="ui_connected_229655" formatted="false">"Connesso"</string>
     <string name="ui_connected_96d2ef">"Connesso: %1$s"</string>
     <string name="ui_connected_as_767c2d">"Collegato come %1$s."</string>
@@ -223,52 +223,52 @@
     <string name="ui_continue_with_google_cce937" formatted="false">"Continua con Google"</string>
     <string name="ui_controlling_2084c5" formatted="false">"CONTROLLO"</string>
     <string name="ui_copy_each_value_from_the_page_cloudflare_showed_you_sp_bb099b" formatted="false">"Copia i valori dalla pagina di Cloudflare. Gli spazi iniziali e finali vengono ignorati."</string>
-    <string name="ui_copying_26b256">"Copia %1$s..."</string>
-    <string name="ui_could_not_connect_check_your_connection_and_try_the_tv_d77e1c" formatted="false">"Non poteva connettersi. Controlla la tua connessione e riprova il codice TV."</string>
-    <string name="ui_could_not_disconnect_storage_a23494" formatted="false">"Non poteva disconnettere lo storage."</string>
-    <string name="ui_could_not_finish_importing_the_file_is_no_longer_avail_63e50e">"Non poteva finire di importare %1$s: il file non è più disponibile."</string>
-    <string name="ui_could_not_import_that_file_3e92a3" formatted="false">"Non poteva importare il file"</string>
+    <string name="ui_copying_26b256">"Copia di %1$s in corso…"</string>
+    <string name="ui_could_not_connect_check_your_connection_and_try_the_tv_d77e1c" formatted="false">"Connessione non riuscita. Controlla la connessione e riprova a inserire il codice della TV."</string>
+    <string name="ui_could_not_disconnect_storage_a23494" formatted="false">"Impossibile scollegare lo spazio di archiviazione."</string>
+    <string name="ui_could_not_finish_importing_the_file_is_no_longer_avail_63e50e">"Impossibile completare l’importazione di %1$s: il file non è più disponibile."</string>
+    <string name="ui_could_not_import_that_file_3e92a3" formatted="false">"Impossibile importare il file"</string>
     <string name="ui_could_not_open_save_to_cloud_3f5142" formatted="false">"Impossibile aprire «Salva nel cloud»"</string>
-    <string name="ui_could_not_open_that_folder_choose_it_again_e42b5b" formatted="false">"Non poteva aprire quella cartella. Sceglilo di nuovo."</string>
+    <string name="ui_could_not_open_that_folder_choose_it_again_e42b5b" formatted="false">"Impossibile aprire la cartella. Selezionala di nuovo."</string>
     <string name="ui_could_not_open_that_video_dcde14" formatted="false">"Impossibile aprire il video"</string>
-    <string name="ui_could_not_open_the_tv_try_again_344ff8" formatted="false">"Non poteva aprire la TV. Riprova."</string>
+    <string name="ui_could_not_open_the_tv_try_again_344ff8" formatted="false">"Impossibile aprire l’app sulla TV. Riprova."</string>
     <string name="ui_could_not_release_folder_access_try_again_b4fdec" formatted="false">"Impossibile revocare l’accesso alla cartella. Riprova."</string>
     <string name="ui_could_not_save_that_name_check_the_api_server_in_setti_1d5712" formatted="false">"Impossibile salvare il nome. Controlla il server API nelle Impostazioni."</string>
     <string name="ui_could_not_save_to_cloud_17d590" formatted="false">"Impossibile salvare nel cloud"</string>
     <string name="ui_could_not_start_cloud_save_8b3f61" formatted="false">"Impossibile avviare il salvataggio nel cloud"</string>
     <string name="ui_could_not_sync_source_availability_863b58" formatted="false">"Non è possibile sincronizzare la disponibilità di sorgenti"</string>
-    <string name="ui_could_not_update_the_language_check_your_connection_an_ce45e9" formatted="false">"Non poteva aggiornare la lingua. Controlla la tua connessione e riprova."</string>
+    <string name="ui_could_not_update_the_language_check_your_connection_an_ce45e9" formatted="false">"Impossibile aggiornare la lingua. Controlla la connessione e riprova."</string>
     <string name="ui_couldn_t_add_the_telegram_copy_to_your_library_try_sav_5406b8" formatted="false">"Impossibile aggiungere la copia Telegram alla libreria. Prova a salvare di nuovo."</string>
     <string name="ui_couldn_t_be_added_android_limits_how_many_f88239">"Impossibile aggiungere %1$s %2$s: Android limita il numero di "</string>
     <string name="ui_couldn_t_change_that_setting_check_your_connection_and_8516e4" formatted="false">"Impossibile modificare l’impostazione. Controlla la connessione e riprova."</string>
     <string name="ui_couldn_t_change_the_profile_lock_check_your_connection_14672d" formatted="false">"Impossibile modificare il blocco del profilo. Controlla la connessione e riprova."</string>
-    <string name="ui_couldn_t_connect_the_tv_check_your_connection_and_try__c92806" formatted="false">"Non ho potuto collegare la TV. Controlla la tua connessione e riprova."</string>
-    <string name="ui_couldn_t_connect_try_again_in_a_moment_ed1a38">"Non ho potuto collegare %1$s. Riprova in un momento."</string>
+    <string name="ui_couldn_t_connect_the_tv_check_your_connection_and_try__c92806" formatted="false">"Impossibile associare la TV. Controlla la connessione e riprova."</string>
+    <string name="ui_couldn_t_connect_try_again_in_a_moment_ed1a38">"Impossibile collegare %1$s. Riprova tra poco."</string>
     <string name="ui_couldn_t_create_the_channel_9f0c99">"Impossibile creare il canale: %1$s"</string>
-    <string name="ui_couldn_t_delete_from_telegram_open_telegram_and_delete_898bc2">"Non è stato possibile eliminare %1$s da Telegram. Aprire Telegram e cancellarlo dal canale."</string>
-    <string name="ui_couldn_t_delete_right_now_e5be9f">"Non ho potuto eliminare %1$s in questo momento."</string>
-    <string name="ui_couldn_t_disconnect_telegram_check_your_connection_and_7a7e1e" formatted="false">"Non riuscivo a scollegare Telegram. Controlla la tua connessione e riprova."</string>
+    <string name="ui_couldn_t_delete_from_telegram_open_telegram_and_delete_898bc2">"Impossibile eliminare %1$s da Telegram. Apri Telegram ed elimina il file dal canale."</string>
+    <string name="ui_couldn_t_delete_right_now_e5be9f">"Al momento non è possibile eliminare %1$s."</string>
+    <string name="ui_couldn_t_disconnect_telegram_check_your_connection_and_7a7e1e" formatted="false">"Impossibile scollegare Telegram. Controlla la connessione e riprova."</string>
     <string name="ui_couldn_t_join_try_save_again_or_uncheck_to_continue_02e0d9" formatted="false">"Impossibile iscriversi al canale. Tocca di nuovo «Salva» oppure deselezionalo per continuare."</string>
     <string name="ui_couldn_t_load_the_account_lock_check_your_connection_85acd6" formatted="false">"Impossibile caricare lo stato del blocco dell’account. Controlla la connessione."</string>
-    <string name="ui_couldn_t_reach_cablegram_check_your_connection_3c4a29" formatted="false">"Non poteva arrivare a Cablegram. Controlla la tua connessione."</string>
-    <string name="ui_couldn_t_reach_cablegram_check_your_connection_and_try_de82d8" formatted="false">"Non poteva arrivare a Cablegram. Controlla la tua connessione e riprova."</string>
-    <string name="ui_couldn_t_reach_cablegram_to_remove_check_your_connecti_8e61be">"Non poteva raggiungere Cablegram per rimuovere %1$s. Controlla la tua connessione e riprova."</string>
-    <string name="ui_couldn_t_restore_check_your_connection_and_try_again_d17b3e">"Non ho potuto restaurare %1$s. Controlla la tua connessione e riprova."</string>
+    <string name="ui_couldn_t_reach_cablegram_check_your_connection_3c4a29" formatted="false">"Impossibile connettersi a Cablegram. Controlla la connessione."</string>
+    <string name="ui_couldn_t_reach_cablegram_check_your_connection_and_try_de82d8" formatted="false">"Impossibile connettersi a Cablegram. Controlla la connessione e riprova."</string>
+    <string name="ui_couldn_t_reach_cablegram_to_remove_check_your_connecti_8e61be">"Impossibile connettersi a Cablegram per rimuovere %1$s. Controlla la connessione e riprova."</string>
+    <string name="ui_couldn_t_restore_check_your_connection_and_try_again_d17b3e">"Impossibile ripristinare %1$s. Controlla la connessione e riprova."</string>
     <string name="ui_couldn_t_save_it_securely_try_again_f85662" formatted="false">"Impossibile salvare in modo sicuro. Riprova."</string>
     <string name="ui_couldn_t_save_to_telegram_234f31">"Impossibile salvare %1$s in Telegram."</string>
-    <string name="ui_couldn_t_send_it_check_your_connection_and_try_again_b8b4ee" formatted="false">"Non potevo mandarlo. Controlla la tua connessione e riprova."</string>
+    <string name="ui_couldn_t_send_it_check_your_connection_and_try_again_b8b4ee" formatted="false">"Invio non riuscito. Controlla la connessione e riprova."</string>
     <string name="ui_couldn_t_send_the_password_to_88150f">"Impossibile inviare la password a %1$s"</string>
     <string name="ui_couldn_t_start_the_google_sign_in_1730f7" formatted="false">"Impossibile avviare l’accesso con Google."</string>
     <string name="ui_couldn_t_update_direct_telegram_needs_a_link_older_tha_894844">"Impossibile aggiornare %1$s. Per usare Telegram direttamente, il collegamento deve risalire a oltre 24 ore fa."</string>
-    <string name="ui_couldn_t_update_the_telegram_folder_check_your_connect_15069c" formatted="false">"Impossibile aggiornare la cartella Telegram. Controlla la connessione e i limiti delle cartelle di Telegram, poi tocca «Organizza cartella Telegram» per riprovare."</string>
+    <string name="ui_couldn_t_update_the_telegram_folder_check_your_connect_15069c" formatted="false">"Impossibile aggiornare la cartella Telegram. Controlla la connessione e i limiti delle cartelle di Telegram, poi tocca «Organizza la cartella Telegram» per riprovare."</string>
     <string name="ui_cover_fa8d84" formatted="false">"Locandina"</string>
-    <string name="ui_cover_kept_on_this_phone_tvs_show_it_while_this_phone__7b244e" formatted="false">"Copertina tenuta su questo telefono. Le TV lo mostrano mentre questo telefono è sullo stesso Wi-Fi."</string>
+    <string name="ui_cover_kept_on_this_phone_tvs_show_it_while_this_phone__7b244e" formatted="false">"La locandina è conservata su questo telefono. Le TV la mostrano quando il telefono è sulla stessa rete Wi-Fi."</string>
     <string name="ui_cover_preview_9cc1b7" formatted="false">"Anteprima della locandina"</string>
     <string name="ui_cover_removed_from_your_household_a7304d" formatted="false">"Locandina rimossa dal tuo account"</string>
     <string name="ui_cover_saved_to_your_household_762369" formatted="false">"Locandina salvata nel tuo account"</string>
     <string name="ui_create_a_free_account_at_opensubtitles_com_c1e6ef" formatted="false">"Crea un account gratuito su opensubtitles.com."</string>
     <string name="ui_create_a_free_cloudflare_account_9d8fd1" formatted="false">"Crea un account gratuito Cloudflare"</string>
-    <string name="ui_create_a_new_cb63aa">"Creare un nuovo \"%1$s\""</string>
+    <string name="ui_create_a_new_cb63aa">"Crea un nuovo «%1$s»"</string>
     <string name="ui_create_account_798ca2" formatted="false">"Crea account"</string>
     <string name="ui_create_an_access_token_ed7ea7" formatted="false">"Crea un token di accesso"</string>
     <string name="ui_create_collection_69152b" formatted="false">"Crea raccolta"</string>
@@ -279,7 +279,7 @@
     <string name="ui_current_tv_55310c" formatted="false">"TV corrente"</string>
     <string name="ui_delete_647459">"Eliminare %1$s?"</string>
     <string name="ui_delete_e2d0a5" formatted="false">"Elimina"</string>
-    <string name="ui_delete_file_permanently_7afb48" formatted="false">"Eliminare il file in modo permanente"</string>
+    <string name="ui_delete_file_permanently_7afb48" formatted="false">"Elimina definitivamente il file"</string>
     <string name="ui_delete_my_account_21d529" formatted="false">"Elimina il mio account"</string>
     <string name="ui_delete_permanently_280b10" formatted="false">"Elimina definitivamente"</string>
     <string name="ui_delete_profile_47311a" formatted="false">"Elimina profilo"</string>
@@ -290,7 +290,7 @@
     <string name="ui_deleting_from_telegram_8a441e">"Eliminazione di %1$s da Telegram…"</string>
     <string name="ui_deleting_from_telegram_retrying_b48c27">"Eliminazione da Telegram… Nuovo tentativo (%1$s)"</string>
     <string name="ui_details_45989d" formatted="false">"Dettagli"</string>
-    <string name="ui_details_changed_on_another_device_your_edits_are_kept__e208b8" formatted="false">"Dettagli cambiati su un altro dispositivo. Le tue modifiche sono conservate su questo telefono. Rivedere e salvare di nuovo per utilizzare la tua versione."</string>
+    <string name="ui_details_changed_on_another_device_your_edits_are_kept__e208b8" formatted="false">"I dettagli sono stati modificati su un altro dispositivo. Le tue modifiche sono conservate su questo telefono. Controllale e salva di nuovo per usare la tua versione."</string>
     <string name="ui_details_saved_on_this_phone_waiting_to_sync_fd7196" formatted="false">"Dettagli salvati su questo telefono · In attesa di sincronizzare"</string>
     <string name="ui_didn_t_answer_open_cablegram_on_the_tv_and_check_setti_5aa87a">"%1$s non ha risposto. Apri Cablegram TV sulla TV e verifica in Impostazioni → Telegram che l’accesso sia attivo, "</string>
     <string name="ui_didn_t_confirm_check_the_tv_e508b0">"%1$s non ha confermato. Controlla la TV."</string>
@@ -301,9 +301,9 @@
     <string name="ui_disconnect_it_first_or_sign_in_with_that_account_693723" formatted="false">"Scollegalo prima, o accedi con quell\'account."</string>
     <string name="ui_disconnect_telegram_3896d7" formatted="false">"Scollega Telegram"</string>
     <string name="ui_disconnect_telegram_eb9ab8" formatted="false">"Scollegare Telegram?"</string>
-    <string name="ui_disconnect_to_switch_5d456e">"Scollegare %1$s per commutare"</string>
+    <string name="ui_disconnect_to_switch_5d456e">"Scollega %1$s per cambiare"</string>
     <string name="ui_disconnected_your_files_stay_where_they_are_fb9447">"%1$s scollegato. I tuoi file rimangono dove sono."</string>
-    <string name="ui_discover_useful_telegram_bots_that_make_managing_organ_090372" formatted="false">"Scopri utili Telegram bot che facilitano la gestione, l\'organizzazione e la fruizione della tua videoteca."</string>
+    <string name="ui_discover_useful_telegram_bots_that_make_managing_organ_090372" formatted="false">"Scopri i bot di Telegram che ti aiutano a gestire, organizzare e goderti la tua libreria video."</string>
     <string name="ui_dismiss_48845b" formatted="false">"Chiudi"</string>
     <string name="ui_don_t_allow_9803bd" formatted="false">"Non consentire"</string>
     <string name="ui_done_11a676" formatted="false">"Fine"</string>
@@ -319,12 +319,12 @@
     <string name="ui_edit_video_fa924e" formatted="false">"Modifica video"</string>
     <string name="ui_either_b5969c" formatted="false">"Qualsiasi"</string>
     <string name="ui_email_address_f2488f" formatted="false">"Indirizzo email"</string>
-    <string name="ui_email_me_a_code_88d420" formatted="false">"Inviami un codice"</string>
+    <string name="ui_email_me_a_code_88d420" formatted="false">"Inviami un codice via email"</string>
     <string name="ui_endpoint_or_account_id_dce8d2" formatted="false">"Endpoint o ID account"</string>
     <string name="ui_enhance_failed_for_this_file_f4b261" formatted="false">"Impossibile ottimizzare questo file"</string>
     <string name="ui_enhanced_43febe">"Migliorato %1$s"</string>
     <string name="ui_enhancing_keeping_primary_audio_5ef242">"Ottimizzazione di %1$s mantenendo l’audio principale…"</string>
-    <string name="ui_enter_a_valid_http_or_https_server_address_cbfe30" formatted="false">"Inserisci un indirizzo valido http:// o https:// server."</string>
+    <string name="ui_enter_a_valid_http_or_https_server_address_cbfe30" formatted="false">"Inserisci un indirizzo del server valido che inizi con http:// o https://."</string>
     <string name="ui_enter_a_valid_tunnel_address_or_leave_it_empty_773859" formatted="false">"Inserisci un indirizzo valido del tunnel o lascialo vuoto."</string>
     <string name="ui_enter_password_7014af" formatted="false">"Inserisci password"</string>
     <string name="ui_enter_the_6_digit_code_we_sent_to_it_expires_in_15_min_89e634">"Inserisci il codice a 6 cifre che abbiamo inviato a %1$s. Scade tra 15 minuti."</string>
@@ -332,11 +332,11 @@
     <string name="ui_enter_the_6_digit_pin_shown_on_the_tv_or_tap_refresh_c_52ae0e" formatted="false">"Inserisci il PIN a 6 cifre mostrato sulla TV oppure tocca «Aggiorna codice» sulla TV."</string>
     <string name="ui_enter_the_details_0aa04d" formatted="false">"Inserisci i dettagli"</string>
     <string name="ui_enter_the_key_with_your_opensubtitles_username_and_pas_5e0f85" formatted="false">"Inserisci la chiave con il tuo nome utente e password OpenSubtitles."</string>
-    <string name="ui_enter_the_phone_number_of_your_telegram_account_it_goe_284479" formatted="false">"Inserisci il numero di telefono del tuo account Telegram. Va a Telegram solo."</string>
+    <string name="ui_enter_the_phone_number_of_your_telegram_account_it_goe_284479" formatted="false">"Inserisci il numero di telefono del tuo account Telegram. Viene inviato solo a Telegram."</string>
     <string name="ui_episode_b19c45" formatted="false">"Episodio"</string>
     <string name="ui_episodes_83f972" formatted="false">"Episodi"</string>
     <string name="ui_even_when_this_phone_is_away_and_anyone_given_its_link_c6c081" formatted="false">"anche quando il telefono non è vicino, e chiunque abbia il link può aprirla.\n\n"</string>
-    <string name="ui_extend_a_day_c30370" formatted="false">"Estendere un giorno"</string>
+    <string name="ui_extend_a_day_c30370" formatted="false">"Prolunga di un giorno"</string>
     <string name="ui_fetched_mb_from_telegram_so_far_827c43">"Ricevuti finora %1$s MB da Telegram"</string>
     <string name="ui_fetching_your_video_from_telegram_c2795c" formatted="false">"Recupero del video da Telegram…"</string>
     <string name="ui_file_50009c" formatted="false">"File"</string>
@@ -347,26 +347,26 @@
     <string name="ui_find_subtitles_e39ed2" formatted="false">"Trova sottotitoli"</string>
     <string name="ui_finding_bots_in_cablegram_bot_hubs_6632c3" formatted="false">"Ricerca di bot in Cablegram Bot Hubs…"</string>
     <string name="ui_finish_signing_in_with_google_then_come_back_ecbd97" formatted="false">"Completa l’accesso con Google, poi torna qui."</string>
-    <string name="ui_finished_importing_6d8eef">"Importazione terminata %1$s."</string>
+    <string name="ui_finished_importing_6d8eef">"Importazione di %1$s completata."</string>
     <string name="ui_folder_74ccd4" formatted="false">"Cartella"</string>
     <string name="ui_folder_access_could_not_be_saved_choose_the_folder_aga_68a028" formatted="false">"Impossibile salvare l’accesso alla cartella. Selezionala di nuovo."</string>
     <string name="ui_folder_access_is_unavailable_choose_the_folder_again_2e4497" formatted="false">"L’accesso alla cartella non è disponibile. Selezionala di nuovo."</string>
     <string name="ui_follow_phone_language_5b74c6" formatted="false">"Usa la lingua del telefono"</string>
     <string name="ui_for_f4a63c">"Per %1$s."</string>
-    <string name="ui_for_your_videos_it_reads_and_manages_one_private_chann_a5212a">"Per i video, l’app legge e gestisce un solo canale privato, «%1$s». Dopo il collegamento puoi scegliere di iscriverti ai canali facoltativi di Cablegram. La libreria, i canali a cui ti iscrivi, l’assistenza e i bot aggiunti vengono organizzati nella cartella Cablegram in Telegram. L’iscrizione riguarda solo i canali selezionati quando tocchi «Salva». Poi l’app legge i suggerimenti del canale pubblico Cablegram Bot Hubs e propone i bot di terze parti uno alla volta. Ogni bot richiede il consenso separato alle autorizzazioni e all’esclusione di responsabilità. Non legge mai le tue chat senza il tuo permesso. Guarda le tue altre chat solo sul telefono, quando chiedi di aggiungere video da lì, e te lo chiede ogni volta prima di farlo. Non le invia mai a Cablegram. Non legge mai i tuoi contatti. Invia al canale solo i video che scegli: uno che salvi con «Salva su Telegram» o uno che aggiungi dalle tue altre chat."</string>
+    <string name="ui_for_your_videos_it_reads_and_manages_one_private_chann_a5212a">"Per i video, l’app legge e gestisce un solo canale privato, «%1$s». Dopo il collegamento puoi scegliere di iscriverti ai canali facoltativi di Cablegram. La libreria, i canali Cablegram a cui ti iscrivi, l’assistenza e i bot aggiunti vengono organizzati nella cartella Cablegram in Telegram. L’iscrizione riguarda solo i canali selezionati quando tocchi «Salva». Poi l’app legge i suggerimenti del canale pubblico Cablegram Bot Hubs e propone i bot di terze parti uno alla volta. Ogni bot richiede il consenso separato alle autorizzazioni e all’esclusione di responsabilità. Non legge mai le tue chat senza il tuo permesso. Accede alle altre chat, sul telefono o sulla TV, solo quando chiedi di aggiungere video da lì, e chiede il tuo permesso ogni volta prima di farlo. Non le invia mai a Cablegram. Non legge mai i tuoi contatti. Invia al canale solo i video che scegli: uno che salvi con «Salva su Telegram» o uno che aggiungi dalle tue altre chat."</string>
     <string name="ui_forward_seconds_55855b">"Avanti di %1$s secondi"</string>
-    <string name="ui_found_your_cablegram_library_channel_in_telegram_again_a824e9" formatted="false">"Trovato il vostro canale \"Cablegram biblioteca\" in Telegram di nuovo."</string>
+    <string name="ui_found_your_cablegram_library_channel_in_telegram_again_a824e9" formatted="false">"Ritrovato il tuo canale «Cablegram library» in Telegram."</string>
     <string name="ui_frame_edb914">"Fotogramma %1$s"</string>
     <string name="ui_frame_selected_7bd944">"Fotogramma %1$s · Selezionato"</string>
     <string name="ui_frames_aren_t_available_for_this_video_on_this_phone_y_09701f" formatted="false">"I fotogrammi di questo video non sono disponibili sul telefono. Puoi mantenere la locandina o cercare nel catalogo."</string>
     <string name="ui_free_97e1da">"%1$s liberi"</string>
-    <string name="ui_free_relay_isn_t_available_here_this_phone_already_giv_decf4c" formatted="false">"Il relè gratuito non è disponibile qui: questo telefono dà già il relè gratuito ad altri Cablegram account."</string>
+    <string name="ui_free_relay_isn_t_available_here_this_phone_already_giv_decf4c" formatted="false">"L’inoltro gratuito tramite server non è disponibile qui: questo telefono lo offre già ad altri account Cablegram."</string>
     <string name="ui_free_up_8fe74c">"Libera %1$s"</string>
     <string name="ui_free_up_phone_space_6d089c" formatted="false">"Libera spazio sul telefono"</string>
     <string name="ui_free_up_space_5912ec" formatted="false">"Libera spazio"</string>
     <string name="ui_from_the_channel_in_telegram_and_can_t_be_undone_732b94" formatted="false">"anche dal canale Telegram; questa operazione è irreversibile."</string>
     <string name="ui_from_your_phone_624fe9" formatted="false">"Dal tuo telefono"</string>
-    <string name="ui_go_to_my_library_f23fc1" formatted="false">"Vai alla mia biblioteca"</string>
+    <string name="ui_go_to_my_library_f23fc1" formatted="false">"Vai alla mia libreria"</string>
     <string name="ui_google_didn_t_return_an_account_try_again_or_use_an_em_555820" formatted="false">"Google non ha restituito un account. Riprova o usa un codice via email."</string>
     <string name="ui_google_drive_disconnected_your_files_stay_in_your_driv_d0a3b7" formatted="false">"Google Drive è stato scollegato. I file restano in Drive."</string>
     <string name="ui_google_drive_isn_t_set_up_on_this_server_7692c7" formatted="false">"Google Drive non è impostato su questo server."</string>
@@ -396,51 +396,51 @@
     <string name="ui_import_a_few_videos_from_your_phone_your_personal_cine_1f8181" formatted="false">"Importa alcuni video dal tuo telefono. Il tuo cinema personale inizia qui."</string>
     <string name="ui_import_connected_storage_telegram_f2fb3f" formatted="false">"Importa → Archiviazione connessa → Telegram"</string>
     <string name="ui_import_videos_fec728" formatted="false">"Importa video"</string>
-    <string name="ui_in_telegram_share_or_forward_videos_into_the_private_c_ab9acc">"In Telegram, condividere o inoltrare video nel canale privato \"%1$s\". "</string>
-    <string name="ui_in_your_household_library_file_not_on_this_phone_698618" formatted="false">"Nella tua biblioteca · File non su questo telefono"</string>
-    <string name="ui_in_your_own_storage_e2575f" formatted="false">"Nel tuo storage"</string>
+    <string name="ui_in_telegram_share_or_forward_videos_into_the_private_c_ab9acc">"In Telegram, condividi o inoltra i video nel canale privato «%1$s». "</string>
+    <string name="ui_in_your_household_library_file_not_on_this_phone_698618" formatted="false">"Nella tua libreria · File non presente sul telefono"</string>
+    <string name="ui_in_your_own_storage_e2575f" formatted="false">"Nel tuo spazio di archiviazione"</string>
     <string name="ui_include_forced_subtitles_5c1992" formatted="false">"Includi sottotitoli forzati"</string>
     <string name="ui_install_cablegram_on_your_android_tv_or_google_tv_and__d27b55" formatted="false">"Installa Cablegram sulla tua TV (Android TV o Google TV; LG e Samsung dove disponibile) e aprila. Poi inserisci il codice a sei cifre mostrato."</string>
     <string name="ui_is_already_in_your_library_5f2bdf">"%1$s è già nella tua libreria"</string>
     <string name="ui_is_already_on_this_phone_417a80">"%1$s è già su questo telefono."</string>
     <string name="ui_is_signing_in_to_your_telegram_type_your_two_step_veri_999fde">"%1$s sta accedendo al tuo Telegram. Inserisci la password della verifica in due passaggi. È crittografata solo per quella TV; Cablegram non può leggerla."</string>
-    <string name="ui_is_still_paired_0d5a10">"%1$s è ancora accoppiato"</string>
-    <string name="ui_is_this_your_tv_525588" formatted="false">"E\' la tua TV?"</string>
+    <string name="ui_is_still_paired_0d5a10">"%1$s è ancora associata"</string>
+    <string name="ui_is_this_your_tv_525588" formatted="false">"È la tua TV?"</string>
     <string name="ui_isn_t_on_so_on_5fb016">"%1$s è spento, quindi %2$s su %3$s…"</string>
-    <string name="ui_isn_t_responding_open_cablegram_on_it_choose_who_s_wat_f5df22">"%1$s non risponde. Aprire Cablegram TV su di esso, scegliere chi sta guardando, poi riprovare."</string>
+    <string name="ui_isn_t_responding_open_cablegram_on_it_choose_who_s_wat_f5df22">"%1$s non risponde. Apri Cablegram TV su quella TV, scegli chi guarda e riprova."</string>
     <string name="ui_it_only_reaches_the_files_cablegram_creates_never_the__2a9187" formatted="false">"Accede solo ai file creati da Cablegram, non agli altri file di Drive."</string>
     <string name="ui_it_replaces_your_saved_subtitle_for_this_copy_you_can__428008" formatted="false">"Sostituisce il sottotitolo salvato per questa copia. È possibile rimuoverlo dai dettagli video. "</string>
     <string name="ui_it_signs_in_to_your_telegram_library_and_stays_paired_7153cf" formatted="false">"Rimane associata e può usare la tua libreria Telegram, se ne colleghi una."</string>
-    <string name="ui_it_stays_on_the_server_until_you_tap_remove_here_chang_9f0819" formatted="false">"Rimane sul server fino a quando non si tocca Rimuovi qui, cambiare la copertura, o rendere il video privato."</string>
+    <string name="ui_it_stays_on_the_server_until_you_tap_remove_here_chang_9f0819" formatted="false">"Rimane sul server finché non tocchi «Rimuovi» qui, cambi la locandina o rendi il video privato."</string>
     <string name="ui_it_will_be_unpaired_4f9898">"L’associazione terminerà %1$s."</string>
     <string name="ui_join_cablegram_channels_d35d5f" formatted="false">"Iscriviti ai canali Cablegram"</string>
     <string name="ui_joined_69318b" formatted="false">"Iscrizione completata"</string>
     <string name="ui_joined_cablegram_channels_your_library_support_and_add_30d764" formatted="false">"I canali Cablegram a cui ti sei iscritto, la libreria, l’assistenza e i bot aggiunti sono organizzati in una cartella Cablegram in Telegram. Puoi uscire dai canali o gestire la cartella lì in qualsiasi momento."</string>
-    <string name="ui_joining_6bbb89" formatted="false">"Unisciti..."</string>
-    <string name="ui_jumping_ee72fc" formatted="false">"Saltare..."</string>
-    <string name="ui_keep_a_cloud_copy_before_removing_the_phone_file_ec15b7" formatted="false">"Mantenere una copia cloud prima di rimuovere il file del telefono."</string>
-    <string name="ui_keep_a_cloud_copy_for_more_ways_to_watch_you_can_conne_2f290d" formatted="false">"Mantenere una copia cloud per più modi di guardare. È possibile collegare il proprio storage in Impostazioni."</string>
-    <string name="ui_keep_a_copy_in_google_drive_8b9c00" formatted="false">"Mantenere una copia in Google Drive"</string>
-    <string name="ui_keep_both_copies_c7bc68" formatted="false">"Mantenere entrambe le copie"</string>
+    <string name="ui_joining_6bbb89" formatted="false">"Iscrizione in corso…"</string>
+    <string name="ui_jumping_ee72fc" formatted="false">"Spostamento in corso…"</string>
+    <string name="ui_keep_a_cloud_copy_before_removing_the_phone_file_ec15b7" formatted="false">"Conserva una copia nel cloud prima di rimuovere il file dal telefono."</string>
+    <string name="ui_keep_a_cloud_copy_for_more_ways_to_watch_you_can_conne_2f290d" formatted="false">"Conserva una copia nel cloud per avere più modi di guardare i tuoi video. Puoi collegare il tuo spazio di archiviazione nelle Impostazioni."</string>
+    <string name="ui_keep_a_copy_in_google_drive_8b9c00" formatted="false">"Conserva una copia in Google Drive"</string>
+    <string name="ui_keep_both_copies_c7bc68" formatted="false">"Mantieni entrambe le copie"</string>
     <string name="ui_keep_current_cover_8963c2" formatted="false">"Mantieni la locandina attuale"</string>
     <string name="ui_keep_editing_e76fd2" formatted="false">"Continua a modificare"</string>
     <string name="ui_keep_it_fdce5d" formatted="false">"Mantieni"</string>
     <string name="ui_keep_on_phone_bded0c" formatted="false">"Mantieni sul telefono"</string>
     <string name="ui_keep_on_phone_cff4f5" formatted="false">"●  Mantieni sul telefono"</string>
-    <string name="ui_keep_your_phone_and_tv_on_the_same_wi_fi_to_stream_fro_e080cd" formatted="false">"Tenere il telefono e la TV sullo stesso Wi-Fi per trasmettere dal telefono."</string>
-    <string name="ui_keep_your_phone_and_tv_on_the_same_wi_fi_while_watchin_7a397d" formatted="false">"Mantenere il telefono e la TV sullo stesso Wi-Fi mentre si guarda. I tuoi file video rimangono sul tuo telefono."</string>
-    <string name="ui_keep_your_phone_on_the_same_wi_fi_e373e7" formatted="false">"Tenere il telefono sullo stesso Wi-Fi"</string>
-    <string name="ui_keep_your_videos_available_even_when_your_phone_is_off_b72efb" formatted="false">"Mantenere i video disponibili anche quando il telefono è spento salvando una copia al proprio storage."</string>
+    <string name="ui_keep_your_phone_and_tv_on_the_same_wi_fi_to_stream_fro_e080cd" formatted="false">"Tieni il telefono e la TV sulla stessa rete Wi-Fi per trasmettere dal telefono."</string>
+    <string name="ui_keep_your_phone_and_tv_on_the_same_wi_fi_while_watchin_7a397d" formatted="false">"Tieni il telefono e la TV sulla stessa rete Wi-Fi durante la visione. I file video restano sul telefono."</string>
+    <string name="ui_keep_your_phone_on_the_same_wi_fi_e373e7" formatted="false">"Tieni il telefono sulla stessa rete Wi-Fi"</string>
+    <string name="ui_keep_your_videos_available_even_when_your_phone_is_off_b72efb" formatted="false">"Salva una copia dei video nel tuo spazio di archiviazione per averli disponibili anche quando il telefono è spento."</string>
     <string name="ui_keep_your_videos_in_storage_you_own_they_go_straight_t_697721" formatted="false">"Conserva i video in uno spazio di archiviazione di tua proprietà. Vengono inviati direttamente dal telefono."</string>
-    <string name="ui_keep_your_videos_in_your_own_cloudflare_r2_storage_the_16689a" formatted="false">"Tieni i tuoi video nel tuo storage Cloudflare R2. Vanno direttamente dal tuo telefono, e la tua TV li suona anche quando il telefono è spento. Circa 5 minuti, una volta."</string>
+    <string name="ui_keep_your_videos_in_your_own_cloudflare_r2_storage_the_16689a" formatted="false">"Conserva i video nel tuo spazio Cloudflare R2. Vengono inviati direttamente dal telefono e la TV li riproduce anche quando il telefono è spento. Bastano circa 5 minuti, una sola volta."</string>
     <string name="ui_language_a4fe65" formatted="false">"Lingua"</string>
     <string name="ui_language_code_26dec0" formatted="false">"Codice linguistico"</string>
     <string name="ui_language_updated_ff0392" formatted="false">"Lingua aggiornata"</string>
     <string name="ui_left_bc8cab">"%1$s rimanenti"</string>
-    <string name="ui_let_this_tv_use_telegram_directly_until_then_3cd46b" formatted="false">"Lasciare che la TV usi Telegram direttamente fino ad allora"</string>
-    <string name="ui_let_use_your_telegram_814f87">"Lasciate che %1$s usi il vostro Telegram?"</string>
+    <string name="ui_let_this_tv_use_telegram_directly_until_then_3cd46b" formatted="false">"Consenti a questa TV di usare Telegram direttamente fino ad allora"</string>
+    <string name="ui_let_use_your_telegram_814f87">"Consentire a %1$s di usare il tuo Telegram?"</string>
     <string name="ui_library_dc20b3" formatted="false">"Libreria"</string>
-    <string name="ui_library_on_tv_11874a" formatted="false">"Biblioteca in TV"</string>
+    <string name="ui_library_on_tv_11874a" formatted="false">"Libreria sulla TV"</string>
     <string name="ui_library_synced_704162" formatted="false">"Libreria sincronizzata"</string>
     <string name="ui_licence_and_notices_ded184" formatted="false">"Licenza e avvisi"</string>
     <string name="ui_source_code_on_github_6de0bf" formatted="false">"Codice sorgente su GitHub"</string>
@@ -449,8 +449,8 @@
     <string name="ui_likely_match_not_verified_3f4c43" formatted="false">"Probabile corrispondenza · Non verificata"</string>
     <string name="ui_likely_match_partly_checked_e71ab3" formatted="false">"Probabile corrispondenza · Verificata in parte"</string>
     <string name="ui_line_it_up_on_your_tv_bedcd2" formatted="false">"Regola la sincronizzazione sulla TV"</string>
-    <string name="ui_listening_for_dialogue_15adbe" formatted="false">"Ascoltare il dialogo..."</string>
-    <string name="ui_listening_for_dialogue_of_c5b5bb">"Ascolto per il dialogo... (%1$s di %2$s)"</string>
+    <string name="ui_listening_for_dialogue_15adbe" formatted="false">"Ascolto del dialogo…"</string>
+    <string name="ui_listening_for_dialogue_of_c5b5bb">"Ascolto del dialogo… (%1$s di %2$s)"</string>
     <string name="ui_live_on_your_tv_from_what_it_loaded_tap_save_timing_wh_600c3a">"In tempo reale sulla TV · %1$s rispetto alla sincronizzazione caricata. Tocca «Salva sincronizzazione» quando coincide."</string>
     <string name="ui_loading_ba3bbb" formatted="false">"Caricamento…"</string>
     <string name="ui_loading_frames_af4f27" formatted="false">"Caricamento dei fotogrammi…"</string>
@@ -462,7 +462,7 @@
     <string name="ui_looking_for_tvs_8edf98" formatted="false">"Alla ricerca di TV..."</string>
     <string name="ui_made_for_your_big_screen_eb0ced" formatted="false">"Realizzato per il tuo grande schermo"</string>
     <string name="ui_make_cablegram_yours_13baae" formatted="false">"Personalizza Cablegram come preferisci."</string>
-    <string name="ui_make_it_a_movie_night_95d58f" formatted="false">"Fare una notte di film"</string>
+    <string name="ui_make_it_a_movie_night_95d58f" formatted="false">"Goditi una serata di cinema"</string>
     <string name="ui_manage_cloud_storage_4ba3e8" formatted="false">"Gestisci l’archiviazione cloud"</string>
     <string name="ui_manage_storage_654d16" formatted="false">"Gestisci l’archiviazione"</string>
     <string name="ui_mb_5e41af">" · %1$s MB"</string>
@@ -481,7 +481,7 @@
     <string name="ui_message_fed2d9">"%1$s · %2$s"</string>
     <string name="ui_min_remaining_9ef9c7">"Circa %1$s min rimanenti"</string>
     <string name="ui_mobile_data_for_tv_streaming_4ce339" formatted="false">"Dati mobili per lo streaming TV"</string>
-    <string name="ui_move_to_3fa287">"Spostarsi a %1$s"</string>
+    <string name="ui_move_to_3fa287">"Sposta in %1$s"</string>
     <string name="ui_movie_941de4" formatted="false">"Film"</string>
     <string name="ui_movies_dff924" formatted="false">"Film"</string>
     <string name="ui_my_tv_home_4a4daa" formatted="false">"La mia TV (casa)"</string>
@@ -494,7 +494,7 @@
     <string name="ui_never_6300ef" formatted="false">"Mai"</string>
     <string name="ui_next_1ff57a" formatted="false">"Avanti"</string>
     <string name="ui_no_bots_are_available_to_review_you_can_check_cablegra_cffc27" formatted="false">"Non ci sono bot da esaminare. Puoi consultare Cablegram Bot Hubs in Telegram."</string>
-    <string name="ui_no_cloud_copies_yet_open_a_title_to_save_a_copy_ffe83b" formatted="false">"Ancora nessuna copia del cloud. Aprire un titolo per salvare una copia."</string>
+    <string name="ui_no_cloud_copies_yet_open_a_title_to_save_a_copy_ffe83b" formatted="false">"Ancora nessuna copia nel cloud. Apri un titolo per salvarne una."</string>
     <string name="ui_no_files_in_this_folder_38c9a3" formatted="false">"Nessun file in questa cartella"</string>
     <string name="ui_no_longer_needs_the_password_9cb267">"%1$s non ha più bisogno della password."</string>
     <string name="ui_no_play_freely_on_the_tv_ea1f0c" formatted="false">"No, riproduci sulla TV senza autorizzazione"</string>
@@ -507,13 +507,13 @@
     <string name="ui_normal_a7248e" formatted="false">"Normale"</string>
     <string name="ui_not_available_on_this_server_210147" formatted="false">"Non disponibile su questo server"</string>
     <string name="ui_not_available_yet_telegram_only_lets_cablegram_end_a_t_cc8d89" formatted="false">"Non ancora disponibile: Telegram consente a Cablegram di terminare la sessione di una TV solo dopo 24 ore dalla connessione. Fino ad allora, la TV riproduce i video di Telegram tramite questo telefono."</string>
-    <string name="ui_not_checked_yet_it_s_checked_against_your_video_when_y_46908b" formatted="false">"Non ancora controllato — è controllato contro il video quando si sceglie"</string>
+    <string name="ui_not_checked_yet_it_s_checked_against_your_video_when_y_46908b" formatted="false">"Non ancora verificato: verrà confrontato con il video quando lo scegli"</string>
     <string name="ui_not_connected_you_didn_t_allow_cablegram_to_use_fb658f">"Non collegato. Non hai permesso a Cablegram di usare %1$s."</string>
     <string name="ui_not_enough_clear_dialogue_could_be_heard_in_your_video_627620" formatted="false">"Non è stato rilevato abbastanza dialogo chiaro per verificare i sottotitoli con l’audio del video."</string>
     <string name="ui_not_now_a0e63d" formatted="false">"Non ora"</string>
     <string name="ui_not_selected_df12ae" formatted="false">"Non selezionato"</string>
     <string name="ui_not_verified_151339" formatted="false">"Non verificato"</string>
-    <string name="ui_nothing_is_hidden_videos_you_remove_from_the_library_a_1d6be6" formatted="false">"Niente e\' nascosto. I video che si rimuove dalla libreria appaiono qui, e si può ripristinarli."</string>
+    <string name="ui_nothing_is_hidden_videos_you_remove_from_the_library_a_1d6be6" formatted="false">"Nessun video nascosto. I video che rimuovi dalla libreria appaiono qui e puoi ripristinarli."</string>
     <string name="ui_now_cecd79">"%1$s ora"</string>
     <string name="ui_of_gb_used_this_month_0cb41d">"%1$s di %2$s GB utilizzati questo mese"</string>
     <string name="ui_of_used_1db5a8">"di %1$s utilizzati"</string>
@@ -528,27 +528,27 @@
     <string name="ui_on_this_phone_f97da4" formatted="false">"Su questo telefono"</string>
     <string name="ui_one_box_to_tick_0f7e37" formatted="false">"Basta selezionare una casella"</string>
     <string name="ui_one_more_big_screen_3514a4" formatted="false">"Un altro grande schermo."</string>
-    <string name="ui_only_attach_subtitles_you_have_permission_to_use_22c046" formatted="false">"Attacca solo i sottotitoli che hai il permesso di usare."</string>
+    <string name="ui_only_attach_subtitles_you_have_permission_to_use_22c046" formatted="false">"Allega solo sottotitoli che hai il permesso di usare."</string>
     <string name="ui_only_the_subtitle_you_choose_its_language_provider_ref_abd48f" formatted="false">"Per le TV associate vengono salvati nel tuo account solo il sottotitolo scelto, la lingua, il riferimento del servizio e la sincronizzazione. Puoi rimuoverlo dai controlli dei sottotitoli del video; viene eliminato anche cancellando la sorgente o il tuo account. Rimuovere un account del servizio interrompe le ricerche ma conserva i sottotitoli già scelti."</string>
     <string name="ui_only_the_subtitle_you_pick_is_saved_for_your_tvs_ab5d20" formatted="false">"Per le TV viene salvato solo il sottotitolo scelto."</string>
-    <string name="ui_open_a_title_and_tap_find_subtitles_cablegram_finds_su_892bc5" formatted="false">"Aprire un titolo e toccare Trova sottotitoli. Cablegram trova sottotitoli che corrispondono al tuo file e invia quello che scegli alla tua TV."</string>
+    <string name="ui_open_a_title_and_tap_find_subtitles_cablegram_finds_su_892bc5" formatted="false">"Apri un titolo e tocca «Trova sottotitoli». Cablegram trova i sottotitoli adatti al file e invia quelli che scegli alla TV."</string>
     <string name="pairing_setup_steps" formatted="false">"1. Installa Cablegram TV sul tuo Android TV o Google TV.\n\n2. Apri Cablegram TV sulla TV per vedere il codice QR e il PIN a sei cifre.\n\n3. Scansiona il codice QR con questo telefono o inserisci il PIN qui sotto."</string>
     <string name="pairing_get_tv_app" formatted="false">"Scarica l’app per TV"</string>
-    <string name="ui_open_cloudflare_sign_up_53c22b" formatted="false">"Aprire Cloudflare signup"</string>
+    <string name="ui_open_cloudflare_sign_up_53c22b" formatted="false">"Apri la registrazione a Cloudflare"</string>
     <string name="ui_open_google_f8b2a8" formatted="false">"Apri Google"</string>
-    <string name="ui_open_in_telegram_700ad9">"Aperto \"%1$s\" in Telegram"</string>
-    <string name="ui_open_it_in_telegram_b012d4" formatted="false">"Aprirlo in Telegram"</string>
+    <string name="ui_open_in_telegram_700ad9">"Apri «%1$s» in Telegram"</string>
+    <string name="ui_open_it_in_telegram_b012d4" formatted="false">"Apri in Telegram"</string>
     <string name="ui_open_library_24974a" formatted="false">"Apri libreria"</string>
-    <string name="ui_open_opensubtitles_api_page_9f649e" formatted="false">"Aprire OpenSubtitles pagina API"</string>
-    <string name="ui_open_r2_41969b" formatted="false">"Aprire R2"</string>
-    <string name="ui_open_r2_cloudflare_asks_you_to_subscribe_to_r2_once_it_10d8f5" formatted="false">"Aprire R2. Cloudflare ti chiede di iscriverti a R2 una volta; è gratuito per iniziare, e può chiedere una carta di pagamento."</string>
-    <string name="ui_open_subdl_api_page_61aa3f" formatted="false">"Aprire SubDL pagina API"</string>
+    <string name="ui_open_opensubtitles_api_page_9f649e" formatted="false">"Apri la pagina API di OpenSubtitles"</string>
+    <string name="ui_open_r2_41969b" formatted="false">"Apri R2"</string>
+    <string name="ui_open_r2_cloudflare_asks_you_to_subscribe_to_r2_once_it_10d8f5" formatted="false">"Apri R2. Cloudflare ti chiede di attivare R2 una sola volta. Iniziare è gratuito, ma potrebbe essere richiesta una carta di pagamento."</string>
+    <string name="ui_open_subdl_api_page_61aa3f" formatted="false">"Apri la pagina API di SubDL"</string>
     <string name="ui_open_the_api_consumers_page_create_a_consumer_and_copy_864978" formatted="false">"Apri la pagina «API consumers», crea un client e copia la sua chiave API."</string>
-    <string name="ui_open_the_api_page_and_copy_your_api_key_3d48c9" formatted="false">"Aprire la pagina API e copiare la chiave API."</string>
+    <string name="ui_open_the_api_page_and_copy_your_api_key_3d48c9" formatted="false">"Apri la pagina API e copia la tua chiave API."</string>
     <string name="ui_open_tv_with_cast_0dd4f2" formatted="false">"Apri l’app sulla TV con Cast"</string>
-    <string name="ui_opening_the_subtitle_2629bd" formatted="false">"Aprire il sottotitolo..."</string>
-    <string name="ui_opening_your_video_3e392b" formatted="false">"Apri il tuo video..."</string>
-    <string name="ui_opening_your_video_from_telegram_0372e4" formatted="false">"Aprire il video da Telegram..."</string>
+    <string name="ui_opening_the_subtitle_2629bd" formatted="false">"Apertura dei sottotitoli…"</string>
+    <string name="ui_opening_your_video_3e392b" formatted="false">"Apertura del video…"</string>
+    <string name="ui_opening_your_video_from_telegram_0372e4" formatted="false">"Apertura del video da Telegram…"</string>
     <string name="ui_opensubtitles_is_connected_8086b6" formatted="false">"OpenSubtitles è collegato."</string>
     <string name="ui_opensubtitles_needs_two_things_an_api_key_for_searchin_6cf012" formatted="false">"OpenSubtitles ha bisogno di due cose: una chiave API per la ricerca, e il tuo nome utente e password OpenSubtitles, "</string>
     <string name="ui_opensubtitles_optional_4070ca" formatted="false">"OpenSubtitles · opzionale"</string>
@@ -556,16 +556,16 @@
     <string name="ui_opensubtitles_username_f5e557" formatted="false">"Nome utente di OpenSubtitles"</string>
     <string name="ui_optional_bots_for_your_library_0e5b67" formatted="false">"Bot facoltativi per la tua libreria"</string>
     <string name="ui_or_717551" formatted="false">"oppure"</string>
-    <string name="ui_or_connect_with_your_phone_number_instead_216b05" formatted="false">"o connettersi con il tuo numero di telefono invece."</string>
+    <string name="ui_or_connect_with_your_phone_number_instead_216b05" formatted="false">"oppure accedi con il tuo numero di telefono."</string>
     <string name="ui_organize_telegram_folder_84e271" formatted="false">"Organizza la cartella Telegram"</string>
-    <string name="ui_organizing_564f6b" formatted="false">"Organizzare..."</string>
+    <string name="ui_organizing_564f6b" formatted="false">"Organizzazione in corso…"</string>
     <string name="ui_original_file_0ee08b" formatted="false">"Il file originale"</string>
     <string name="ui_original_file_9088ed">"File originale: %1$s"</string>
     <string name="ui_original_link_1f7d58" formatted="false">"Link originale"</string>
     <string name="ui_other_accounts_use_this_tv_too_allow_it_only_if_you_ar_7a66a8" formatted="false">"Anche altri account usano questa TV. Autorizza solo se sei vicino alla TV."</string>
     <string name="ui_other_files_apps_a4dea1" formatted="false">"Altri file e app"</string>
     <string name="ui_other_matches_e79832">"Altri risultati (%1$s)"</string>
-    <string name="ui_otherwise_it_plays_your_telegram_videos_through_this_p_72fc1d" formatted="false">"Altrimenti gioca i tuoi Telegram video attraverso questo telefono, e non contiene Telegram sessione."</string>
+    <string name="ui_otherwise_it_plays_your_telegram_videos_through_this_p_72fc1d" formatted="false">"Altrimenti riproduce i tuoi video di Telegram tramite questo telefono, senza mantenere una sessione Telegram."</string>
     <string name="ui_our_terms_changed_edc5de" formatted="false">"I nostri Termini sono cambiati"</string>
     <string name="ui_page_of_8b9ffa">"Pagina %1$s di %2$s"</string>
     <string name="ui_pair_a_tv_first_so_cablegram_can_attach_storage_to_thi_cf1a07" formatted="false">"Associa prima una TV, così Cablegram potrà collegare lo spazio di archiviazione al tuo account."</string>
@@ -585,7 +585,7 @@
     <string name="ui_phone_number_306f1b" formatted="false">"Numero di telefono"</string>
     <string name="ui_phone_space_cloud_copies_transfers_f4925b" formatted="false">"Spazio sul telefono, copie cloud e trasferimenti"</string>
     <string name="ui_pick_a_title_on_your_phone_and_it_plays_on_the_tv_8e206a" formatted="false">"Scegli un video sul telefono per riprodurlo sulla TV."</string>
-    <string name="ui_pick_video_files_to_add_95b421" formatted="false">"Scegliere i file video per aggiungere"</string>
+    <string name="ui_pick_video_files_to_add_95b421" formatted="false">"Scegli i file video da aggiungere"</string>
     <string name="ui_pin_protected_d6dcf5" formatted="false">"Protezione PIN"</string>
     <string name="ui_play_436e61" formatted="false">"Riproduci"</string>
     <string name="ui_play_on_tv_and_adjust_there_43cf9e" formatted="false">"Riproduci sulla TV e regola lì"</string>
@@ -597,27 +597,27 @@
     <string name="ui_playback_denied_270488" formatted="false">"Riproduzione negata."</string>
     <string name="ui_playing_on_8af952">"Riproduzione di %1$s su %2$s"</string>
     <string name="ui_playing_on_d56a8e" formatted="false">"Riproduzione su "</string>
-    <string name="ui_please_read_the_new_terms_of_service_you_can_keep_usin_5c12c3" formatted="false">"Si prega di leggere i nuovi Termini di servizio. Puoi continuare a usare Cablegram quando li accetti."</string>
-    <string name="ui_please_wait_4660a9" formatted="false">"Ti prego, aspetta..."</string>
-    <string name="ui_please_wait_a_few_seconds_before_searching_again_b75ea3" formatted="false">"Si prega di attendere alcuni secondi prima di cercare di nuovo."</string>
-    <string name="ui_point_1_at_891c8a">"N. 1 a %1$s"</string>
-    <string name="ui_point_2_at_45bead">"N. 2 a %1$s"</string>
-    <string name="ui_point_the_camera_at_the_qr_on_the_tv_f4e744" formatted="false">"Puntare la fotocamera al QR sulla TV"</string>
+    <string name="ui_please_read_the_new_terms_of_service_you_can_keep_usin_5c12c3" formatted="false">"Leggi i nuovi Termini di servizio. Potrai continuare a usare Cablegram dopo averli accettati."</string>
+    <string name="ui_please_wait_4660a9" formatted="false">"Attendi…"</string>
+    <string name="ui_please_wait_a_few_seconds_before_searching_again_b75ea3" formatted="false">"Aspetta qualche secondo prima di cercare di nuovo."</string>
+    <string name="ui_point_1_at_891c8a">"Punto 1 a %1$s"</string>
+    <string name="ui_point_2_at_45bead">"Punto 2 a %1$s"</string>
+    <string name="ui_point_the_camera_at_the_qr_on_the_tv_f4e744" formatted="false">"Inquadra il codice QR sulla TV"</string>
     <string name="ui_poor_match_879d4e" formatted="false">"Scarsa corrispondenza"</string>
     <string name="ui_preferred_languages_22af38" formatted="false">"Lingue preferite"</string>
     <string name="ui_preparing_cf1aa6" formatted="false">"Preparazione"</string>
     <string name="ui_preview_324b13" formatted="false">"Anteprima"</string>
-    <string name="ui_preview_a_cover_and_details_from_the_catalog_your_curr_c33f98" formatted="false">"Anteprima una copertura e dettagli dal catalogo. La tua copertura attuale e i dettagli rimangono fino a quando non si sceglie sostituzioni."</string>
+    <string name="ui_preview_a_cover_and_details_from_the_catalog_your_curr_c33f98" formatted="false">"Guarda in anteprima una locandina e i dettagli del catalogo. Quelli attuali restano invariati finché non scegli di sostituirli."</string>
     <string name="ui_privacy_and_terms_9b68c4" formatted="false">"Privacy e condizioni"</string>
     <string name="ui_privacy_policy_506ff3" formatted="false">"Informativa sulla privacy"</string>
     <string name="ui_private_video_f0d5d4" formatted="false">"Video privato"</string>
     <string name="ui_profile_d696a3" formatted="false">"Profilo"</string>
     <string name="ui_profiles_535e52" formatted="false">"Profili"</string>
     <string name="ui_progress_while_cablegram_copies_a_title_to_the_cloud_2e0209" formatted="false">"Avanzamento della copia del video nel cloud"</string>
-    <string name="ui_pull_to_refresh_your_library_once_so_this_telegram_vid_c06d0f" formatted="false">"Tirare per aggiornare la tua libreria una volta in modo che questo video Telegram possa essere collegato, quindi riprovare."</string>
+    <string name="ui_pull_to_refresh_your_library_once_so_this_telegram_vid_c06d0f" formatted="false">"Scorri verso il basso per aggiornare la libreria e consentire il collegamento di questo video di Telegram, poi riprova."</string>
     <string name="ui_quickest_to_set_up_it_only_needs_a_key_1a6632" formatted="false">"Più veloce da impostare: ha solo bisogno di una chiave."</string>
     <string name="ui_read_the_code_f049d5" formatted="false">"Leggi il codice"</string>
-    <string name="ui_read_the_terms_of_service_4e316c" formatted="false">"Leggi le Condizioni di Servizio"</string>
+    <string name="ui_read_the_terms_of_service_4e316c" formatted="false">"Leggi i Termini di servizio"</string>
     <string name="ui_reading_subtitle_f0bc52" formatted="false">"Lettura dei sottotitoli…"</string>
     <string name="ui_ready_on_this_phone_use_play_on_tv_when_a_tv_is_nearby_bbcf10" formatted="false">"Pronto sul telefono. Usa «Riproduci sulla TV» quando una TV è vicina."</string>
     <string name="ui_recently_added_96ec5d" formatted="false">"Aggiunti di recente"</string>
@@ -628,13 +628,13 @@
     <string name="ui_relay_over_mobile_data_a8efaa" formatted="false">"Inoltro con dati mobili"</string>
     <string name="ui_remote_ffa98e" formatted="false">"Telecomando"</string>
     <string name="ui_remove_c3812f" formatted="false">"Rimuovi"</string>
-    <string name="ui_remove_cloud_copy_0b8eaf" formatted="false">"Rimuovere la copia cloud"</string>
+    <string name="ui_remove_cloud_copy_0b8eaf" formatted="false">"Rimuovi la copia nel cloud"</string>
     <string name="ui_remove_copy_63d1ae" formatted="false">"Rimuovi copia"</string>
     <string name="ui_remove_e4dd7c">"Rimuovere %1$s?"</string>
     <string name="ui_remove_folder_1dc4af">"Rimuovi cartella %1$s"</string>
     <string name="ui_remove_folder_f2a987" formatted="false">"Rimuovi cartella"</string>
     <string name="ui_remove_from_library_8e7161" formatted="false">"Rimuovi dalla libreria"</string>
-    <string name="ui_remove_from_library_keeps_the_file_delete_file_permane_9b57b7" formatted="false">"Rimuovere dalla libreria mantiene il file. Eliminare il file rimuove definitivamente la copia di Cablegram."</string>
+    <string name="ui_remove_from_library_keeps_the_file_delete_file_permane_9b57b7" formatted="false">"«Rimuovi dalla libreria» conserva il file. «Elimina definitivamente il file» rimuove la copia di Cablegram."</string>
     <string name="ui_remove_from_phone_b2bf2b" formatted="false">"○  Rimuovi dal telefono"</string>
     <string name="ui_remove_local_copy_67b13a" formatted="false">"Rimuovere la copia locale?"</string>
     <string name="ui_remove_saved_subtitle_4ed88f" formatted="false">"Rimuovi sottotitoli salvati"</string>
@@ -647,15 +647,15 @@
     <string name="ui_removed_subtitles_you_already_chose_stay_ae4157">"%1$s rimosso. I sottotitoli già scelti restano disponibili."</string>
     <string name="ui_removed_the_phone_copy_stays_in_f4b19c">"Copia sul telefono rimossa. %1$s rimane in %2$s."</string>
     <string name="ui_removed_the_phone_copy_stays_in_telegram_1677cc">"Copia sul telefono rimossa. %1$s rimane in Telegram."</string>
-    <string name="ui_removed_this_tv_still_paired_4ec21c">"Rimuoveto questo televisore. %1$s ancora accoppiato."</string>
+    <string name="ui_removed_this_tv_still_paired_4ec21c">"TV rimossa. TV ancora associate: %1$s."</string>
     <string name="ui_replace_key_548dca" formatted="false">"Sostituisci chiave"</string>
     <string name="ui_require_approval_2eb949" formatted="false">"Richiedi autorizzazione"</string>
     <string name="ui_require_phone_approval_to_play_6ebd73" formatted="false">"Richiedere l’autorizzazione del telefono per riprodurre?"</string>
     <string name="ui_reset_point_1_51c411" formatted="false">"Reimposta punto 1"</string>
     <string name="ui_reset_point_2_a016cf" formatted="false">"Reimposta punto 2"</string>
     <string name="ui_resets_ecf9e5">". Si azzera il %1$s"</string>
-    <string name="ui_restart_on_tv_32b64b" formatted="false">"Riavviare in TV"</string>
-    <string name="ui_restore_a76e13" formatted="false">"Ripristino"</string>
+    <string name="ui_restart_on_tv_32b64b" formatted="false">"Riavvia sulla TV"</string>
+    <string name="ui_restore_a76e13" formatted="false">"Ripristina"</string>
     <string name="ui_restored_160ebf">"%1$s ripristinato."</string>
     <string name="ui_resume_d640c7" formatted="false">"Riprendi"</string>
     <string name="ui_resume_playback_b19825" formatted="false">"Riprendi la riproduzione"</string>
@@ -663,11 +663,11 @@
     <string name="ui_retry_saving_to_telegram_eed237" formatted="false">"Riprova il salvataggio su Telegram"</string>
     <string name="ui_review_bot_in_telegram_eec873" formatted="false">"Esamina il bot in Telegram"</string>
     <string name="ui_review_free_space_0a228f" formatted="false">"Esamina e libera spazio"</string>
-    <string name="ui_review_videos_70f10f" formatted="false">"Recensione di video"</string>
+    <string name="ui_review_videos_70f10f" formatted="false">"Esamina i video"</string>
     <string name="ui_safely_stored_in_f9eee7">"Conservazione sicura in %1$s"</string>
-    <string name="ui_same_wi_fi_streams_directly_elsewhere_cablegram_can_us_8633be" formatted="false">"Stessi flussi Wi‑Fi direttamente; altrove Cablegram può usare il relè."</string>
+    <string name="ui_same_wi_fi_streams_directly_elsewhere_cablegram_can_us_8633be" formatted="false">"Sulla stessa rete Wi-Fi, lo streaming è diretto; altrove Cablegram può usare l’inoltro tramite server."</string>
     <string name="ui_save_1509f5" formatted="false">"Salva"</string>
-    <string name="ui_save_a_cloud_copy_dbaf92" formatted="false">"Salvare una copia cloud"</string>
+    <string name="ui_save_a_cloud_copy_dbaf92" formatted="false">"Salva una copia nel cloud"</string>
     <string name="ui_save_a_cloud_copy_of_any_title_to_your_own_google_driv_3aac39" formatted="false">"Salva una copia cloud di qualsiasi titolo nel tuo Google Drive. La TV può riprodurla anche quando il telefono non è vicino e puoi liberare spazio sul telefono."</string>
     <string name="ui_save_account_name_7c6744" formatted="false">"Salva nome account"</string>
     <string name="ui_save_artwork_to_household_2be5ad" formatted="false">"Salva immagine nel tuo account"</string>
@@ -676,7 +676,7 @@
     <string name="ui_save_connection_df24ef" formatted="false">"Salva connessione"</string>
     <string name="ui_save_new_details_7ddcbe" formatted="false">"Salva nuovi dettagli"</string>
     <string name="ui_save_timing_842f19" formatted="false">"Salva sincronizzazione"</string>
-    <string name="ui_save_titles_to_the_cloud_first_then_you_can_remove_the_a6c5d3" formatted="false">"Salva i titoli al cloud per primo. Quindi è possibile rimuovere le copie del telefono."</string>
+    <string name="ui_save_titles_to_the_cloud_first_then_you_can_remove_the_a6c5d3" formatted="false">"Salva prima i titoli nel cloud. Poi potrai rimuovere le copie sul telefono."</string>
     <string name="ui_save_to_48c64f">"Salva in %1$s"</string>
     <string name="ui_save_to_cloud_0fd280" formatted="false">"Salva nel cloud"</string>
     <string name="ui_save_to_household_f31fbf" formatted="false">"Salva nel tuo account"</string>
@@ -691,23 +691,23 @@
     <string name="ui_saving_to_a516ef">"Salvataggio in %1$s"</string>
     <string name="ui_saving_to_telegram_8c9d51">"Salvataggio di %1$s su Telegram…"</string>
     <string name="ui_scan_again_3d0458" formatted="false">"Scansiona di nuovo"</string>
-    <string name="ui_scan_qr_code_instead_375856" formatted="false">"Scansione del codice QR invece"</string>
+    <string name="ui_scan_qr_code_instead_375856" formatted="false">"Scansiona invece il codice QR"</string>
     <string name="ui_search_49c266" formatted="false">"Cerca"</string>
-    <string name="ui_search_cancelled_2949f2" formatted="false">"La ricerca e\' annullata."</string>
+    <string name="ui_search_cancelled_2949f2" formatted="false">"Ricerca annullata."</string>
     <string name="ui_search_title_464919" formatted="false">"Cerca titolo"</string>
-    <string name="ui_search_your_films_and_shows_dac9bc" formatted="false">"Cerca i tuoi film e spettacoli"</string>
-    <string name="ui_searches_go_straight_from_this_phone_to_the_site_you_c_3c8a91" formatted="false">"Le ricerche vanno direttamente da questo telefono al sito che si collega, utilizzando la propria quota. "</string>
+    <string name="ui_search_your_films_and_shows_dac9bc" formatted="false">"Cerca i tuoi film e le tue serie"</string>
+    <string name="ui_searches_go_straight_from_this_phone_to_the_site_you_c_3c8a91" formatted="false">"Le ricerche vengono inviate direttamente da questo telefono al sito che colleghi, usando la quota del tuo account. "</string>
     <string name="ui_searches_go_straight_from_your_phone_to_that_site_f137b0" formatted="false">"Le ricerche vanno direttamente dal tuo telefono a quel sito."</string>
     <string name="ui_searching_c31723" formatted="false">"Ricerca…"</string>
     <string name="ui_searching_for_subtitles_5b7af2" formatted="false">"Ricerca dei sottotitoli…"</string>
     <string name="ui_season_ab5756">"Stagione %1$s"</string>
     <string name="ui_season_bad2b8" formatted="false">"Stagione"</string>
-    <string name="ui_sec_remaining_209f74">"~ %1$s sec rimanente"</string>
-    <string name="ui_secret_access_key_d2aeac" formatted="false">"Chiave di accesso segreto"</string>
+    <string name="ui_sec_remaining_209f74">"Circa %1$s sec rimanenti"</string>
+    <string name="ui_secret_access_key_d2aeac" formatted="false">"Chiave di accesso segreta"</string>
     <string name="ui_seek_seconds_at_a_time_43ffed">"Sposta di %1$s secondi alla volta"</string>
     <string name="ui_select_all_files_7a4dba" formatted="false">"Seleziona tutti i file"</string>
-    <string name="ui_select_files_to_add_b8d466" formatted="false">"Selezionare i file da aggiungere"</string>
-    <string name="ui_select_the_videos_you_want_to_add_to_your_library_896a64" formatted="false">"Selezionare i video che si desidera aggiungere alla libreria."</string>
+    <string name="ui_select_files_to_add_b8d466" formatted="false">"Seleziona i file da aggiungere"</string>
+    <string name="ui_select_the_videos_you_want_to_add_to_your_library_896a64" formatted="false">"Seleziona i video che vuoi aggiungere alla libreria."</string>
     <string name="ui_selected_57fd7a" formatted="false">"Selezionato"</string>
     <string name="ui_selected_catalog_cover_d7f7f8" formatted="false">"Locandina del catalogo selezionata"</string>
     <string name="ui_selected_folders_52fbae" formatted="false">"Cartelle selezionate"</string>
@@ -723,21 +723,21 @@
     <string name="ui_set_point_1_ba1872" formatted="false">"Imposta punto 1"</string>
     <string name="ui_set_point_2_eb0411" formatted="false">"Imposta punto 2"</string>
     <string name="ui_set_tv_volume_43ad09" formatted="false">"Regola volume TV"</string>
-    <string name="ui_setting_up_your_channel_3eeef5">"Impostare il vostro canale \"%1$s\"..."</string>
-    <string name="ui_setting_up_your_telegram_library_took_too_long_check_y_927028" formatted="false">"L\'installazione della vostra biblioteca Telegram ha richiesto troppo tempo. Controlla la tua connessione e riprova."</string>
+    <string name="ui_setting_up_your_channel_3eeef5">"Configurazione del tuo canale «%1$s»…"</string>
+    <string name="ui_setting_up_your_telegram_library_took_too_long_check_y_927028" formatted="false">"La configurazione della tua libreria Telegram ha richiesto troppo tempo. Controlla la connessione e riprova."</string>
     <string name="ui_settings_74a883" formatted="false">"Impostazioni"</string>
     <string name="ui_settings_storage_manage_cloud_storage_or_save_to_cloud_80ea66" formatted="false">"Impostazioni → Archiviazione → Gestisci l’archiviazione cloud, oppure «Salva nel cloud» in un video"</string>
     <string name="ui_settings_subtitle_accounts_then_a_title_find_subtitles_60e1db" formatted="false">"Impostazioni → Account sottotitoli, poi video → Trova sottotitoli"</string>
-    <string name="ui_settings_your_tvs_connect_a_tv_231c90" formatted="false">"Impostazioni → Le tue TV → Collega una TV"</string>
-    <string name="ui_share_or_forward_a_video_into_the_private_channel_and__97bd0c" formatted="false">"Condividi o inoltra un video nel canale privato e si presenta nella tua libreria."</string>
-    <string name="ui_share_your_catalog_with_your_household_your_video_file_fc6c1f" formatted="false">"Sincronizza il tuo catalogo con il tuo account. I tuoi file video rimangono nella tua memoria."</string>
-    <string name="ui_should_this_require_phone_approval_92bae5" formatted="false">"Questo dovrebbe richiedere l\'approvazione del telefono?"</string>
+    <string name="ui_settings_your_tvs_connect_a_tv_231c90" formatted="false">"Impostazioni → Le tue TV → Associa una TV"</string>
+    <string name="ui_share_or_forward_a_video_into_the_private_channel_and__97bd0c" formatted="false">"Condividi o inoltra un video nel canale privato: apparirà nella tua libreria."</string>
+    <string name="ui_share_your_catalog_with_your_household_your_video_file_fc6c1f" formatted="false">"Sincronizza il catalogo con il tuo account. I file video restano nel tuo spazio di archiviazione."</string>
+    <string name="ui_should_this_require_phone_approval_92bae5" formatted="false">"Richiedere l’autorizzazione dal telefono?"</string>
     <string name="ui_show_me_around_80afe5" formatted="false">"Fammi vedere."</string>
     <string name="ui_show_password_6aeaa6" formatted="false">"Mostra password"</string>
     <string name="ui_show_remote_controls_b49919" formatted="false">"Mostra i comandi remoti"</string>
     <string name="ui_show_the_welcome_tour_140eac" formatted="false">"Mostra il tour di benvenuto"</string>
     <string name="ui_show_this_suggestion_3ecb8f" formatted="false">"Mostra questo suggerimento"</string>
-    <string name="ui_shown_on_your_phones_and_tvs_b7ea60" formatted="false">"Mostrato sui vostri telefoni e TV"</string>
+    <string name="ui_shown_on_your_phones_and_tvs_b7ea60" formatted="false">"Mostrato sui tuoi telefoni e sulle tue TV"</string>
     <string name="ui_shown_once_under_the_access_key_id_27f4b9" formatted="false">"Mostrato una volta, sotto l\'ID chiave di accesso."</string>
     <string name="ui_shown_when_you_created_the_token_e2211a" formatted="false">"Mostrato quando hai creato il token."</string>
     <string name="ui_shows_a_code_too_send_your_password_only_if_both_codes_12e5fa">"%1$s mostra anche un codice. Invia la tua password solo se entrambi i codici sono gli stessi."</string>
@@ -769,54 +769,54 @@
     <string name="ui_skip_remaining_bots_89f0a7" formatted="false">"Salta i bot rimanenti"</string>
     <string name="ui_skip_this_bot_b287ce" formatted="false">"Salta questo bot"</string>
     <string name="ui_some_subtitle_sources_were_unavailable_0c879f" formatted="false">"Alcune fonti di sottotitoli non erano disponibili."</string>
-    <string name="ui_something_went_wrong_try_again_in_a_moment_156a12" formatted="false">"Qualcosa e\' andato storto. Riprova in un momento."</string>
+    <string name="ui_something_went_wrong_try_again_in_a_moment_156a12" formatted="false">"Qualcosa è andato storto. Riprova tra poco."</string>
     <string name="ui_source_unavailable_a3feb8" formatted="false">"Fonte non disponibile"</string>
-    <string name="ui_source_unavailable_title_kept_in_library_1c80a2" formatted="false">"Fonte non disponibile · Titolo conservato in biblioteca"</string>
+    <string name="ui_source_unavailable_title_kept_in_library_1c80a2" formatted="false">"Fonte non disponibile · Titolo conservato nella libreria"</string>
     <string name="ui_start_by_importing_a_few_videos_from_your_phone_you_ca_1fb185" formatted="false">"Inizia importando alcuni video dal tuo telefono. Puoi riaprire questo tour da Impostazioni."</string>
-    <string name="ui_start_it_there_then_use_the_shift_buttons_above_the_su_b40115" formatted="false">"Avviare lì, quindi utilizzare i pulsanti di spostamento sopra: il sottotitolo si muove direttamente sulla TV."</string>
+    <string name="ui_start_it_there_then_use_the_shift_buttons_above_the_su_b40115" formatted="false">"Avvia la riproduzione sulla TV, poi usa i pulsanti qui sopra: la sincronizzazione dei sottotitoli cambia subito sulla TV."</string>
     <string name="ui_starting_on_12d09e">"Avvio della riproduzione su %1$s…"</string>
     <string name="ui_starting_on_bc52ee">"Avvio di %1$s su %2$s…"</string>
     <string name="ui_starting_telegram_44fd03" formatted="false">"Avvio di Telegram…"</string>
     <string name="ui_still_drifting_fix_with_two_points_a620b2" formatted="false">"Lo sfasamento aumenta? Correggilo con due punti"</string>
     <string name="ui_stop_cae7d5" formatted="false">"Interrompi"</string>
     <string name="ui_stop_casting_0f1360" formatted="false">"Interrompi trasmissione Cast"</string>
-    <string name="ui_stop_playback_19b81a" formatted="false">"Interrompere la riproduzione"</string>
+    <string name="ui_stop_playback_19b81a" formatted="false">"Interrompi la riproduzione"</string>
     <string name="ui_stopped_early_to_limit_how_much_of_this_video_is_downl_32edd7" formatted="false">"La verifica si è interrotta in anticipo per limitare il download del video da Telegram, quindi i sottotitoli trovati non sono verificati. Salta la verifica la prossima volta oppure usa l’anteprima per sincronizzarli."</string>
     <string name="ui_storage_a69c4d" formatted="false">"Archiviazione"</string>
     <string name="ui_storage_disconnected_your_files_stay_in_the_bucket_del_cc7dcf" formatted="false">"Archiviazione scollegata. I file restano nel bucket; elimina il token API in Cloudflare per revocare l’accesso."</string>
-    <string name="ui_stream_to_your_tv_over_mobile_data_25ced7" formatted="false">"Stream alla tua TV su dati mobili?"</string>
+    <string name="ui_stream_to_your_tv_over_mobile_data_25ced7" formatted="false">"Trasmettere alla TV usando i dati mobili?"</string>
     <string name="ui_subdl_is_connected_be1fd7" formatted="false">"SubDL è collegato."</string>
     <string name="ui_subdl_recommended_7b58c1" formatted="false">"SubDL · consigliato"</string>
     <string name="ui_subtitle_account_connected_c16774" formatted="false">"Account sottotitoli collegato"</string>
     <string name="ui_subtitle_accounts_9602a0" formatted="false">"Account sottotitoli"</string>
     <string name="ui_subtitle_attached_d084f3" formatted="false">"Sottotitoli allegati"</string>
-    <string name="ui_subtitle_couldn_t_be_removed_try_again_e1a4f7" formatted="false">"Il sottotitolo non poteva essere rimosso. Riprova."</string>
-    <string name="ui_subtitle_files_saved_next_to_your_video_are_picked_up__665d7f" formatted="false">"Anche i file subtitle salvati accanto al video vengono raccolti."</string>
+    <string name="ui_subtitle_couldn_t_be_removed_try_again_e1a4f7" formatted="false">"Impossibile rimuovere i sottotitoli. Riprova."</string>
+    <string name="ui_subtitle_files_saved_next_to_your_video_are_picked_up__665d7f" formatted="false">"Vengono rilevati anche i file di sottotitoli salvati nella stessa cartella del video."</string>
     <string name="ui_subtitle_preferences_e56581" formatted="false">"Preferenze dei sottotitoli"</string>
-    <string name="ui_subtitle_sources_are_busy_try_again_in_about_min_9e2402">"Le fonti di sottotitolo sono occupate. Riprova in circa %1$s min."</string>
-    <string name="ui_subtitle_sources_are_busy_try_again_shortly_69358b" formatted="false">"Le fonti di sottotitolo sono occupate. Riprova tra poco."</string>
+    <string name="ui_subtitle_sources_are_busy_try_again_in_about_min_9e2402">"I servizi di sottotitoli sono occupati. Riprova tra circa %1$s min."</string>
+    <string name="ui_subtitle_sources_are_busy_try_again_shortly_69358b" formatted="false">"I servizi di sottotitoli sono occupati. Riprova tra poco."</string>
     <string name="ui_subtitle_sources_couldn_t_be_reached_try_again_in_a_mo_5b82ed" formatted="false">"Impossibile raggiungere le fonti dei sottotitoli. Riprova tra poco."</string>
     <string name="ui_subtitle_timing_5a6158" formatted="false">"Sincronizzazione dei sottotitoli"</string>
     <string name="ui_subtitles_0ee695" formatted="false">"Sottotitoli"</string>
-    <string name="ui_subtitles_couldn_t_be_loaded_check_your_connection_and_ee628f" formatted="false">"I sottotitoli non potevano essere caricati. Controlla la tua connessione e riprova."</string>
+    <string name="ui_subtitles_couldn_t_be_loaded_check_your_connection_and_ee628f" formatted="false">"Impossibile caricare i sottotitoli. Controlla la connessione e riprova."</string>
     <string name="ui_subtitles_find_another_59ba49">"Sottotitoli: %1$s · Cerca altri"</string>
     <string name="ui_subtitles_in_your_language_6e5267" formatted="false">"Sottotitoli nella tua lingua"</string>
-    <string name="ui_subtitles_were_selected_automatically_8b4712">"%1$s sottotitoli sono stati selezionati automaticamente."</string>
-    <string name="ui_suggested_by_your_telegram_channel_379fe3" formatted="false">"Suggerito dal vostro canale Telegram"</string>
+    <string name="ui_subtitles_were_selected_automatically_8b4712">"Sono stati selezionati automaticamente i sottotitoli in %1$s."</string>
+    <string name="ui_suggested_by_your_telegram_channel_379fe3" formatted="false">"Suggerito dal tuo canale Telegram"</string>
     <string name="ui_summary_8e76a9" formatted="false">"Trama"</string>
-    <string name="ui_summary_optional_c6c899" formatted="false">"Riepilogo (opzionale)"</string>
+    <string name="ui_summary_optional_c6c899" formatted="false">"Trama (facoltativa)"</string>
     <string name="ui_sync_library_dd3492" formatted="false">"Sincronizza libreria"</string>
     <string name="ui_sync_library_titles_b3b6cc" formatted="false">"Sincronizza titoli della libreria"</string>
     <string name="ui_sync_needs_attention_retry_f4d943" formatted="false">"Controlla la sincronizzazione · Riprova"</string>
     <string name="ui_syncing_6c2de6">"Sincronizzazione di %1$s"</string>
     <string name="ui_syncing_library_8e43e6" formatted="false">"Sincronizzazione della libreria…"</string>
-    <string name="ui_tap_to_type_it_in_cablegram_it_s_encrypted_for_that_tv_e9550f" formatted="false">"Toccare per digitarlo in Cablegram. E\' criptato solo per quella TV."</string>
+    <string name="ui_tap_to_type_it_in_cablegram_it_s_encrypted_for_that_tv_e9550f" formatted="false">"Tocca per inserire la password in Cablegram. È crittografata solo per quella TV."</string>
     <string name="ui_telegram_4bdd3a">"Telegram · %1$s"</string>
     <string name="ui_telegram_connected_815464" formatted="false">"Telegram connesso"</string>
     <string name="ui_telegram_connected_videos_you_share_into_cablegram_lib_8c4c5d" formatted="false">"Telegram connesso. I video che condividi in «Cablegram library» appaiono sulla TV."</string>
     <string name="ui_telegram_didn_t_confirm_the_upload_try_saving_again_c7e964" formatted="false">"Telegram non ha confermato il caricamento. Prova a salvare di nuovo."</string>
-    <string name="ui_telegram_didn_t_provide_this_video_check_that_telegram_4bfa84" formatted="false">"Telegram non ha fornito questo video. Controllare che Telegram è collegato in Impostazioni, quindi riprovare."</string>
-    <string name="ui_telegram_didn_t_start_check_your_connection_and_try_ag_f28228" formatted="false">"Telegram non ha cominciato. Controlla la tua connessione e riprova."</string>
+    <string name="ui_telegram_didn_t_provide_this_video_check_that_telegram_4bfa84" formatted="false">"Telegram non ha fornito questo video. Controlla nelle Impostazioni che Telegram sia collegato, poi riprova."</string>
+    <string name="ui_telegram_didn_t_start_check_your_connection_and_try_ag_f28228" formatted="false">"Avvio di Telegram non riuscito. Controlla la connessione e riprova."</string>
     <string name="ui_telegram_disconnected_some_tvs_may_still_be_signed_in__3b14d3" formatted="false">"Telegram disconnesso. Alcune TV potrebbero avere ancora una sessione attiva: apri Telegram → Impostazioni → Dispositivi e termina le sessioni «Cablegram» che non riconosci."</string>
     <string name="ui_telegram_disconnected_your_tvs_are_signed_out_of_teleg_5f064d" formatted="false">"Telegram disconnesso. Anche le TV sono state disconnesse da Telegram."</string>
     <string name="ui_telegram_isn_t_set_up_in_this_version_of_the_app_4d3c36" formatted="false">"Telegram non è impostato in questa versione dell\'app."</string>
@@ -827,22 +827,22 @@
     <string name="ui_telegram_sign_in_for_tvs_168c1b" formatted="false">"Accesso a Telegram per le TV"</string>
     <string name="ui_telegram_signed_cablegram_out_on_this_phone_for_exampl_c6a476" formatted="false">"Telegram ha disconnesso Cablegram su questo telefono (ad esempio da Telegram → Dispositivi). Accedi di nuovo oppure scollegalo."</string>
     <string name="ui_telegram_will_show_a_new_login_alert_possibly_someone__6a8b3b" formatted="false">"Telegram mostrerà un avviso di nuovo accesso, forse «Qualcuno ha appena avuto accesso ai tuoi messaggi». È Cablegram "</string>
-    <string name="ui_temporary_email_addresses_can_t_be_used_use_an_email_a_5c8d8f" formatted="false">"Gli indirizzi e-mail temporanei non possono essere utilizzati. Usa un indirizzo e-mail che mantieni."</string>
+    <string name="ui_temporary_email_addresses_can_t_be_used_use_an_email_a_5c8d8f" formatted="false">"Non puoi usare un indirizzo email temporaneo. Usa un indirizzo che continuerai a usare."</string>
     <string name="ui_temporary_tv_2b77cf" formatted="false">"TV temporanea"</string>
     <string name="ui_temporary_tv_reminders_b50239" formatted="false">"Promemoria per TV temporanee"</string>
-    <string name="ui_temporary_unpaired_d52b66">"Temporanea · associazione rimossa %1$s"</string>
+    <string name="ui_temporary_unpaired_d52b66">"Temporanea · l’associazione termina %1$s"</string>
     <string name="ui_terms_of_service_d9f3cc" formatted="false">"Termini di servizio."</string>
-    <string name="ui_that_cast_device_isn_t_your_selected_tv_choose_a_paire_45fa19" formatted="false">"Quel dispositivo Cast non e\' la tua TV selezionata. Scegli una TV in coppia."</string>
-    <string name="ui_that_code_didn_t_match_check_the_code_on_the_tv_and_tr_630194" formatted="false">"Quel codice non corrispondeva. Controllare il codice in TV e riprovare."</string>
+    <string name="ui_that_cast_device_isn_t_your_selected_tv_choose_a_paire_45fa19" formatted="false">"Quel dispositivo Cast non è la TV selezionata. Scegli una TV associata."</string>
+    <string name="ui_that_code_didn_t_match_check_the_code_on_the_tv_and_tr_630194" formatted="false">"Il codice non corrisponde. Controlla quello sulla TV e riprova."</string>
     <string name="ui_that_code_expired_or_was_tried_too_often_ask_for_a_new_0aa93e" formatted="false">"Il codice è scaduto o è stato provato troppe volte. Richiedine uno nuovo."</string>
-    <string name="ui_that_code_expired_scan_the_new_code_on_the_tv_or_type__1c6e7a" formatted="false">"Quel codice e\' scaduto. Scansiona il nuovo codice in TV o digita il nuovo PIN."</string>
-    <string name="ui_that_code_isn_t_right_check_the_email_and_try_again_38ed4a" formatted="false">"Quel codice non e\' giusto. Controllare l\'e-mail e riprovare."</string>
+    <string name="ui_that_code_expired_scan_the_new_code_on_the_tv_or_type__1c6e7a" formatted="false">"Il codice è scaduto. Scansiona il nuovo codice sulla TV o inserisci il nuovo PIN."</string>
+    <string name="ui_that_code_isn_t_right_check_the_email_and_try_again_38ed4a" formatted="false">"Il codice non è corretto. Controlla l’email e riprova."</string>
     <string name="ui_that_pack_does_not_identify_one_exact_episode_choose_a_deb1db" formatted="false">"Questo pacchetto non identifica un singolo episodio preciso. Scegli altri sottotitoli."</string>
     <string name="ui_that_share_did_not_include_a_video_or_web_link_496fff" formatted="false">"Questa condivisione non includeva un video."</string>
     <string name="ui_that_subtitle_file_is_damaged_or_in_the_wrong_language_711e0a" formatted="false">"Il file dei sottotitoli è danneggiato o nella lingua sbagliata."</string>
-    <string name="ui_that_took_too_long_start_again_8a44f3" formatted="false">"Ci e\' voluto troppo tempo. Ricominciate."</string>
+    <string name="ui_that_took_too_long_start_again_8a44f3" formatted="false">"L’operazione ha richiesto troppo tempo. Ricomincia."</string>
     <string name="ui_the_account_owner_s_profile_can_t_be_deleted_2f8068" formatted="false">"Il profilo del proprietario dell\'account non può essere cancellato."</string>
-    <string name="ui_the_biggest_catalogue_often_better_for_older_titles_it_9d2b9e" formatted="false">"Il catalogo più grande, spesso meglio per i titoli più vecchi. Trova sottotitoli realizzati per il tuo file esatto."</string>
+    <string name="ui_the_biggest_catalogue_often_better_for_older_titles_it_9d2b9e" formatted="false">"Il catalogo più grande, spesso migliore per i titoli meno recenti. Trova sottotitoli realizzati proprio per il tuo file."</string>
     <string name="ui_the_bot_will_be_added_to_your_cablegram_library_channe_1d4a14" formatted="false">"Il bot verrà aggiunto al canale della tua libreria Cablegram come amministratore con il permesso di pubblicare messaggi. Telegram consente inoltre agli amministratori di accedere all’attività del canale, alle statistiche e alle informazioni sui membri. Il bot può ricevere i nuovi post della libreria, inclusi video e didascalie. Gli altri permessi facoltativi sono disattivati. Se è già amministratore, manterrà i permessi esistenti. Alcuni bot richiedono ulteriori configurazioni in Telegram."</string>
     <string name="ui_the_cablegram_apps_are_open_source_anyone_can_check_wh_3a0623" formatted="false">"Le app di Cablegram sono open source. Chiunque può verificare cosa fanno con il tuo account Telegram. Questo non include i server di Cablegram."</string>
     <string name="ui_the_cover_will_be_removed_from_your_household_on_the_n_135e1a" formatted="false">"La locandina verrà rimossa dal tuo account alla prossima sincronizzazione"</string>
@@ -852,17 +852,17 @@
     <string name="ui_the_relay_is_used_when_your_tv_can_t_reach_this_phone__b14902">"L’inoltro tramite server viene usato quando la TV non riesce a raggiungere questo telefono tramite Wi-Fi%1$s."</string>
     <string name="ui_the_request_was_not_accepted_refresh_and_try_again_35aa7e" formatted="false">"La richiesta non è stata accettata. Aggiorna e riprova"</string>
     <string name="ui_the_sign_in_expired_start_again_683df5" formatted="false">"La procedura di accesso è scaduta. Ricomincia."</string>
-    <string name="ui_the_subtitle_file_couldn_t_be_read_choose_it_again_or__f88faf" formatted="false">"Il file sottotitolo non poteva essere letto. Scegliere di nuovo o salvare una copia su questo telefono."</string>
+    <string name="ui_the_subtitle_file_couldn_t_be_read_choose_it_again_or__f88faf" formatted="false">"Impossibile leggere il file dei sottotitoli. Selezionalo di nuovo o salva una copia su questo telefono."</string>
     <string name="ui_the_subtitle_sites_see_your_ip_address_the_title_file__cc820e" formatted="false">"I siti di sottotitoli ricevono il tuo indirizzo IP, il titolo, il nome del file, gli identificatori, l’hash e le lingue scelte. Video, audio e schemi di attività restano su questo telefono. Le richieste e i download consumano la tua quota personale."</string>
     <string name="ui_the_terms_just_changed_please_read_them_again_648707" formatted="false">"I Termini sono appena cambiati. Per favore leggili di nuovo."</string>
     <string name="ui_the_terms_or_privacy_policy_just_changed_please_read_t_fa977a" formatted="false">"I Termini o l\'Informativa sulla Privacy sono appena cambiati. Per favore leggili di nuovo."</string>
     <string name="ui_the_title_stays_visible_on_the_tv_but_your_phone_must__e1e2d8" formatted="false">"Il titolo resta visibile sulla TV, ma ogni riproduzione deve essere approvata dal telefono, una alla volta."</string>
     <string name="ui_the_tv_adfd45" formatted="false">"La TV"</string>
     <string name="ui_the_tv_will_be_signed_out_and_lose_access_to_your_libr_699735" formatted="false">"La TV verrà disconnessa e perderà l’accesso alla libreria. I file video resteranno su questo telefono."</string>
-    <string name="ui_the_video_couldn_t_be_loaded_check_your_connection_the_e810b2" formatted="false">"Il video non poteva essere caricato. Controllare la connessione, quindi chiudere questa schermata e riprovare."</string>
+    <string name="ui_the_video_couldn_t_be_loaded_check_your_connection_the_e810b2" formatted="false">"Impossibile caricare il video. Controlla la connessione, poi chiudi questa schermata e riprova."</string>
     <string name="ui_their_watch_progress_and_my_list_are_removed_from_ever_c54b92" formatted="false">"I progressi di visione e «La mia lista» di questo profilo verranno rimossi da tutte le TV. L’operazione è irreversibile."</string>
     <string name="ui_then_tap_create_bucket_name_it_with_lowercase_letters__10114b" formatted="false">"Poi tocca «Create bucket». Usa lettere minuscole, cifre e trattini, ad esempio my-cablegram-videos. Lascia invariate le altre impostazioni."</string>
-    <string name="ui_these_are_independent_third_party_bots_and_are_not_dev_296876" formatted="false">"Questi sono robot indipendenti di terze parti e non sono sviluppati, di proprietà o gestiti da Cablegram."</string>
+    <string name="ui_these_are_independent_third_party_bots_and_are_not_dev_296876" formatted="false">"Questi bot indipendenti sono di terze parti. Non sono sviluppati, posseduti o gestiti da Cablegram."</string>
     <string name="ui_these_channels_are_optional_uncheck_any_you_don_t_want_b5e843" formatted="false">"Questi canali sono facoltativi. Deseleziona quelli che non desideri. Tocca Salva per iscriverti ai canali selezionati con il tuo account Telegram, oppure deselezionali tutti per continuare senza iscriverti."</string>
     <string name="ui_these_results_expired_search_again_d13b31" formatted="false">"Questi risultati sono scaduti. Cerca di nuovo."</string>
     <string name="ui_these_videos_are_already_safely_stored_in_the_cloud_8fce14" formatted="false">"Questi video sono già memorizzati in modo sicuro nel cloud."</string>
@@ -872,21 +872,21 @@
     <string name="ui_this_episode_already_exists_the_existing_copy_will_be__a1c21f" formatted="false">"Questo episodio esiste già. La copia esistente verrà conservata."</string>
     <string name="ui_this_file_changed_so_the_saved_subtitle_no_longer_appl_af0270" formatted="false">"Il file è cambiato e i sottotitoli salvati non corrispondono più. Cerca di nuovo."</string>
     <string name="ui_this_file_has_no_usable_subtitle_cues_or_has_invalid_t_f01576" formatted="false">"Il file non contiene sottotitoli utilizzabili o ha tempi non validi. Scegli un altro file SRT/VTT."</string>
-    <string name="ui_this_file_is_larger_than_your_available_storage_e6fe5f" formatted="false">"Questo file è più grande del tuo storage disponibile."</string>
-    <string name="ui_this_household_already_uses_the_telegram_account_of_7d8c2e">"Il tuo account Cablegram utilizza già il conto Telegram di %1$s. "</string>
+    <string name="ui_this_file_is_larger_than_your_available_storage_e6fe5f" formatted="false">"Le dimensioni del file superano lo spazio disponibile."</string>
+    <string name="ui_this_household_already_uses_the_telegram_account_of_7d8c2e">"Il tuo account Cablegram usa già l’account Telegram di %1$s. "</string>
     <string name="ui_this_month_s_free_relay_traffic_is_used_up_same_wi_fi__ef740a">"Il traffico gratuito di inoltro tramite server per questo mese è esaurito%1$s. La riproduzione sulla stessa rete Wi-Fi continua a funzionare."</string>
-    <string name="ui_this_name_is_saved_on_the_server_every_paired_tv_and_p_0a385b" formatted="false">"Questo nome viene salvato sul server. Ogni TV e telefono abbinati vedranno la stessa libreria."</string>
-    <string name="ui_this_phone_is_on_the_same_wi_fi_as_the_tv_4eb203">"Questo telefono è %1$s sullo stesso Wi‑Fi come la TV."</string>
-    <string name="ui_this_phone_isn_t_registered_with_your_household_yet_co_bd64f3" formatted="false">"Questo telefono non e\' ancora registrato con il tuo account. Connettiti con il tuo numero di telefono."</string>
+    <string name="ui_this_name_is_saved_on_the_server_every_paired_tv_and_p_0a385b" formatted="false">"Questo nome viene salvato sul server. Tutti i telefoni e le TV associati vedranno la stessa libreria."</string>
+    <string name="ui_this_phone_is_on_the_same_wi_fi_as_the_tv_4eb203">"Questo telefono è raggiungibile all’indirizzo %1$s sulla stessa rete Wi-Fi della TV."</string>
+    <string name="ui_this_phone_isn_t_registered_with_your_household_yet_co_bd64f3" formatted="false">"Questo telefono non è ancora registrato nel tuo account. Accedi invece con il tuo numero di telefono."</string>
     <string name="ui_this_phone_isn_t_signed_in_to_telegram_yet_so_it_can_t_a21b4f" formatted="false">"Questo telefono non ha ancora effettuato l’accesso a Telegram, quindi non può autorizzare le TV o salvare video su Telegram."</string>
     <string name="ui_this_phone_stops_sharing_and_controlling_your_tvs_your_960038" formatted="false">"Questo telefono smette di condividere e controllare le TV. I tuoi video rimangono su questo telefono, e la tua libreria torna quando accedi di nuovo."</string>
-    <string name="ui_this_recommendation_is_shared_for_informational_purpos_02f61b" formatted="false">"Questa raccomandazione è condivisa solo per scopi informativi. L\'utilizzo del bot è completamente facoltativo e a propria discrezione e responsabilità dell\'utente.\n\nCablegram non è responsabile per il funzionamento del bot, il contenuto, le pratiche sulla privacy, o qualsiasi conseguenza derivante dal suo utilizzo. Si prega di rivedere i suoi permessi prima di aggiungerlo al vostro canale."</string>
-    <string name="ui_this_subtitle_is_too_large_choose_a_file_smaller_than__3cd02a" formatted="false">"Questo sottotitolo è troppo grande. Scegliere un file più piccolo di 2 MB."</string>
-    <string name="ui_this_title_is_in_your_household_library_but_its_file_i_7fef21" formatted="false">"Questo titolo è nella tua biblioteca, ma il suo file non è su questo telefono. Importare lo stesso file qui per riprodurlo da questo telefono."</string>
+    <string name="ui_this_recommendation_is_shared_for_informational_purpos_02f61b" formatted="false">"Questo suggerimento è fornito solo a scopo informativo. L’uso del bot è del tutto facoltativo, a tua discrezione e sotto la tua responsabilità.\n\nCablegram non è responsabile del funzionamento, dei contenuti o delle pratiche sulla privacy del bot, né delle conseguenze del suo utilizzo. Esamina le sue autorizzazioni prima di aggiungerlo al tuo canale."</string>
+    <string name="ui_this_subtitle_is_too_large_choose_a_file_smaller_than__3cd02a" formatted="false">"Il file dei sottotitoli è troppo grande. Scegli un file più piccolo di 2 MB."</string>
+    <string name="ui_this_title_is_in_your_household_library_but_its_file_i_7fef21" formatted="false">"Questo titolo è nella tua libreria, ma il file non è su questo telefono. Importa qui lo stesso file per riprodurlo da questo telefono."</string>
     <string name="ui_this_title_s_file_isn_t_available_right_now_b15ec6" formatted="false">"Il file di questo titolo non è disponibile in questo momento."</string>
     <string name="ui_this_video_can_t_be_opened_right_now_so_it_can_t_be_pr_395068" formatted="false">"Al momento non è possibile aprire questo video, quindi l’anteprima non è disponibile."</string>
     <string name="ui_this_video_file_can_t_jump_to_different_points_quickly_99ad99" formatted="false">"Questo file video non consente di passare rapidamente tra punti diversi, quindi non è possibile verificare i sottotitoli rispetto all’audio. Usa l’anteprima per sincronizzarli."</string>
-    <string name="ui_this_video_is_stored_in_your_telegram_channel_not_on_t_c9f607" formatted="false">"Questo video è memorizzato nel vostro canale Telegram, non su questo telefono. Rimuovere dalla libreria lo nasconde "</string>
+    <string name="ui_this_video_is_stored_in_your_telegram_channel_not_on_t_c9f607" formatted="false">"Questo video è salvato nel tuo canale Telegram, non su questo telefono. «Rimuovi dalla libreria» lo nasconde "</string>
     <string name="ui_this_video_is_taking_too_long_to_open_from_telegram_so_c2df43" formatted="false">"Il video impiega troppo tempo ad aprirsi da Telegram, quindi l’anteprima non è disponibile al momento. Puoi comunque regolare il ritardo dei sottotitoli."</string>
     <string name="ui_this_video_isn_t_stored_on_this_phone_so_it_can_t_be_c_2ce4b8" formatted="false">"Questo video non è salvato sul telefono, quindi non è possibile verificarlo o visualizzarne l’anteprima qui."</string>
     <string name="ui_this_video_s_format_couldn_t_be_read_so_matches_can_t__eac0fe" formatted="false">"Impossibile leggere il formato del video, quindi non è possibile verificare i sottotitoli trovati rispetto all’audio."</string>
@@ -894,17 +894,17 @@
     <string name="ui_those_files_are_already_in_your_library_9b2db9" formatted="false">"Quei file sono già nella tua libreria"</string>
     <string name="ui_tick_the_box_to_accept_the_terms_first_5e5035" formatted="false">"Seleziona prima la casella per accettare i Termini."</string>
     <string name="ui_timing_already_matches_5dc089" formatted="false">"I sottotitoli sono già sincronizzati"</string>
-    <string name="ui_timing_couldn_t_be_checked_against_your_video_f82f68" formatted="false">"Timing non poteva essere controllato contro il tuo video"</string>
-    <string name="ui_timing_couldn_t_be_confirmed_you_can_adjust_it_while_w_b0677a" formatted="false">"La tempistica non poteva essere confermata — è possibile regolare durante l\'osservazione"</string>
+    <string name="ui_timing_couldn_t_be_checked_against_your_video_f82f68" formatted="false">"Impossibile verificare la sincronizzazione con il tuo video"</string>
+    <string name="ui_timing_couldn_t_be_confirmed_you_can_adjust_it_while_w_b0677a" formatted="false">"Sincronizzazione non confermata: puoi regolarla durante la visione"</string>
     <string name="ui_timing_differs_from_your_copy_it_may_be_another_cut_355268" formatted="false">"I tempi non corrispondono alla tua copia: potrebbe essere un montaggio diverso"</string>
     <string name="ui_title_7e8cd2" formatted="false">"Titolo"</string>
     <string name="ui_titles_77f1d9">"%1$s titoli"</string>
-    <string name="ui_too_many_tries_wait_a_while_and_try_again_114288" formatted="false">"Troppe prove. Aspetta un po\' e riprova."</string>
+    <string name="ui_too_many_tries_wait_a_while_and_try_again_114288" formatted="false">"Troppi tentativi. Aspetta un po’ e riprova."</string>
     <string name="ui_transfer_blocked_381459" formatted="false">"Trasferimento bloccato."</string>
-    <string name="ui_transfer_on_wi_fi_only_992dd6" formatted="false">"Trasferimento su Wi-Fi solo"</string>
-    <string name="ui_transfer_only_while_charging_645032" formatted="false">"Trasferire solo durante la ricarica"</string>
+    <string name="ui_transfer_on_wi_fi_only_992dd6" formatted="false">"Trasferisci solo tramite Wi-Fi"</string>
+    <string name="ui_transfer_only_while_charging_645032" formatted="false">"Trasferisci solo durante la ricarica"</string>
     <string name="ui_transfers_privacy_af4a2f" formatted="false">"Trasferimenti e privacy"</string>
-    <string name="ui_transfers_wait_for_wi_fi_bdb4ad" formatted="false">"I trasferimenti aspettano Wi‑Fi."</string>
+    <string name="ui_transfers_wait_for_wi_fi_bdb4ad" formatted="false">"I trasferimenti sono in attesa del Wi-Fi."</string>
     <string name="ui_transfers_wait_until_this_phone_is_charging_be1621" formatted="false">"I trasferimenti attendono che il telefono sia in carica."</string>
     <string name="ui_try_again_5b5ded" formatted="false">"riprova"</string>
     <string name="ui_try_again_d8b839" formatted="false">"Riprova"</string>
@@ -913,11 +913,11 @@
     <string name="ui_turn_on_r2_and_make_a_bucket_2479a0" formatted="false">"Attiva R2 e crea un bucket"</string>
     <string name="ui_tv_approval_requests_f2f42a">"Approvazione TV · %1$s richieste"</string>
     <string name="ui_tv_can_use_if_lan_does_not_match_3a3e2d">"La TV può usare %1$s se non si trova sulla stessa rete locale."</string>
-    <string name="ui_tv_changed_choose_a_tv_and_try_again_69312c" formatted="false">"La TV e\' cambiata. Scegli una TV e riprova."</string>
+    <string name="ui_tv_changed_choose_a_tv_and_try_again_69312c" formatted="false">"La TV è cambiata. Scegli una TV e riprova."</string>
     <string name="ui_tv_code_8c33e0" formatted="false">"Codice TV"</string>
-    <string name="ui_tv_connected_5710cb" formatted="false">"TV connessa"</string>
+    <string name="ui_tv_connected_5710cb" formatted="false">"TV associata"</string>
     <string name="ui_tv_playback_approval_4438c0" formatted="false">"Autorizzazione alla riproduzione sulla TV"</string>
-    <string name="ui_tv_removed_scan_a_pin_when_you_want_one_again_ee2752" formatted="false">"La TV e\' stata rimossa. Scansiona un PIN quando lo vuoi di nuovo."</string>
+    <string name="ui_tv_removed_scan_a_pin_when_you_want_one_again_ee2752" formatted="false">"TV rimossa. Scansiona un PIN quando vuoi associarne una di nuovo."</string>
     <string name="ui_tv_series_e50677" formatted="false">"Serie TV"</string>
     <string name="ui_tv_show_0f6684" formatted="false">"Serie TV"</string>
     <string name="ui_tv_show_453862" formatted="false">"Serie TV"</string>
@@ -927,20 +927,20 @@
     <string name="ui_unknown_error_3e4443" formatted="false">"errore sconosciuto"</string>
     <string name="ui_unlimited_relay_gb_used_this_month_3d67d0">"Inoltro tramite server illimitato · %1$s GB usati questo mese"</string>
     <string name="ui_unpair_it_at_e679be" formatted="false">"Rimuovi associazione alle"</string>
-    <string name="ui_up_55490a" formatted="false">"Su."</string>
-    <string name="ui_updating_the_telegram_folder_took_too_long_tap_organiz_34b802" formatted="false">"L\'aggiornamento della cartella Telegram ha richiesto troppo tempo. Toccare Organizza cartella Telegram per riprovare."</string>
-    <string name="ui_use_a_different_email_b73370" formatted="false">"Utilizzare un\'email diversa"</string>
+    <string name="ui_up_55490a" formatted="false">"Su"</string>
+    <string name="ui_updating_the_telegram_folder_took_too_long_tap_organiz_34b802" formatted="false">"L’aggiornamento della cartella Telegram ha richiesto troppo tempo. Tocca «Organizza la cartella Telegram» per riprovare."</string>
+    <string name="ui_use_a_different_email_b73370" formatted="false">"Usa un’email diversa"</string>
     <string name="ui_use_my_preferred_languages_c40b32" formatted="false">"Usa le mie lingue preferite"</string>
     <string name="ui_use_subtitle_0f7916" formatted="false">"Usa sottotitoli"</string>
-    <string name="ui_use_the_qr_code_on_your_tv_instead_7c5651" formatted="false">"Utilizzare il codice QR sulla TV invece"</string>
-    <string name="ui_use_these_details_780f71" formatted="false">"Utilizzare questi dettagli"</string>
+    <string name="ui_use_the_qr_code_on_your_tv_instead_7c5651" formatted="false">"Usa invece il codice QR sulla TV"</string>
+    <string name="ui_use_these_details_780f71" formatted="false">"Usa questi dettagli"</string>
     <string name="ui_use_this_cover_241378" formatted="false">"Usa questa locandina"</string>
     <string name="ui_use_your_own_bucket_and_keys_1a0fdb" formatted="false">"Usa il tuo bucket e le tue chiavi"</string>
-    <string name="ui_use_your_own_telegram_account_as_cloud_storage_share_v_0d5978" formatted="false">"Usa il tuo account Telegram come cloud storage. Condividi i video in un canale privato e guardali sulla tua TV."</string>
+    <string name="ui_use_your_own_telegram_account_as_cloud_storage_share_v_0d5978" formatted="false">"Usa il tuo account Telegram come spazio cloud. Condividi i video in un canale privato e guardali sulla TV."</string>
     <string name="ui_uses_telegram_directly_f552f4" formatted="false">" · utilizza Telegram direttamente"</string>
-    <string name="ui_uses_your_own_free_account_at_subdl_or_opensubtitles_o_35b12b" formatted="false">"Utilizza il tuo account gratuito a SubDL o OpenSubtitles. Uno e\' abbastanza."</string>
+    <string name="ui_uses_your_own_free_account_at_subdl_or_opensubtitles_o_35b12b" formatted="false">"Usa il tuo account gratuito su SubDL o OpenSubtitles. Ne basta uno."</string>
     <string name="ui_video_added_08c7ee" formatted="false">"Video aggiunto"</string>
-    <string name="ui_video_and_timing_patterns_stay_on_this_phone_searches__db1095" formatted="false">"I modelli video e i tempi rimangono su questo telefono. Le ricerche vanno direttamente ai vostri fornitori utilizzando la vostra quota personale."</string>
+    <string name="ui_video_and_timing_patterns_stay_on_this_phone_searches__db1095" formatted="false">"Il video e i dati temporali restano su questo telefono. Le ricerche vengono inviate direttamente ai tuoi servizi usando la tua quota personale."</string>
     <string name="ui_video_d534be" formatted="false">"Video"</string>
     <string name="ui_video_frame_a4a3c5">"Fotogramma del video %1$s"</string>
     <string name="ui_video_frame_selected_0e54db" formatted="false">"Fotogramma del video selezionato"</string>
@@ -955,49 +955,49 @@
     <string name="ui_wants_to_play_a_private_title_b90ffa">"%1$s vuole riprodurre un titolo privato"</string>
     <string name="ui_wants_to_play_videos_from_your_cablegram_library_chann_84f55e">"%1$s vuole riprodurre video dal tuo canale «Cablegram library». Accederà al tuo account Telegram come dispositivo indipendente."</string>
     <string name="ui_watch_without_your_phone_7d2fb5" formatted="false">"Guarda senza telefono"</string>
-    <string name="ui_we_couldn_t_send_the_email_try_again_in_a_few_minutes_fb5f5f" formatted="false">"Non potevamo mandare l\'e-mail. Riprova tra qualche minuto."</string>
+    <string name="ui_we_couldn_t_send_the_email_try_again_in_a_few_minutes_fb5f5f" formatted="false">"Non siamo riusciti a inviare l’email. Riprova tra qualche minuto."</string>
     <string name="ui_web_video_7d35b3" formatted="false">"Video web"</string>
     <string name="ui_what_cablegram_can_do_86c731" formatted="false">"Che cosa Cablegram può fare"</string>
     <string name="ui_what_it_costs_r2_includes_10_gb_free_after_that_cloudf_499770" formatted="false">"Costi: R2 include 10 GB gratuiti; oltre questa soglia Cloudflare addebita circa 0,015 USD per GB al mese. I download sono gratuiti."</string>
     <string name="ui_what_it_does_c74ea9" formatted="false">"Che cosa fa"</string>
     <string name="ui_when_your_tv_can_t_reach_this_phone_on_wi_fi_cablegram_b99318" formatted="false">"Quando la TV non riesce a raggiungere il telefono tramite Wi-Fi, Cablegram può trasmettere tramite il proprio server di inoltro. Con i dati mobili, questo consuma il traffico del tuo piano."</string>
     <string name="ui_where_your_details_go_c282bf" formatted="false">"Dove vanno i tuoi dati"</string>
-    <string name="ui_wi_fi_only_ca99bb" formatted="false">"Wi-Fi solo"</string>
-    <string name="ui_with_country_code_e_g_31_6_1234_5678_f10939" formatted="false">"Con codice paese, ad esempio +31 6 1234 5678"</string>
-    <string name="ui_with_your_household_library_everyone_in_your_household_90c154" formatted="false">"con la tua biblioteca. Tutte le tue TV, i tuoi telefoni e il telecomando web potranno poi mostrarla, "</string>
-    <string name="ui_without_use_the_tv_then_goes_back_to_who_s_watching_an_cef3ab" formatted="false">"senza uso. La TV poi torna a Chi sta guardando, e il tuo telefono deve permetterlo di nuovo."</string>
+    <string name="ui_wi_fi_only_ca99bb" formatted="false">"Solo Wi-Fi"</string>
+    <string name="ui_with_country_code_e_g_31_6_1234_5678_f10939" formatted="false">"Con prefisso internazionale, ad esempio +31 6 1234 5678"</string>
+    <string name="ui_with_your_household_library_everyone_in_your_household_90c154" formatted="false">"con la tua libreria. Tutte le tue TV, i tuoi telefoni e il telecomando web potranno poi mostrarla, "</string>
+    <string name="ui_without_use_the_tv_then_goes_back_to_who_s_watching_an_cef3ab" formatted="false">"di inattività. La TV torna a «Chi sta guardando?» e il telefono deve autorizzare di nuovo l’accesso."</string>
     <string name="ui_won_t_open_b1de63">"%1$s non aprirà %2$s."</string>
     <string name="ui_year_89f683" formatted="false">"Anno"</string>
     <string name="ui_year_optional_246c90" formatted="false">"Anno (opzionale)"</string>
     <string name="ui_you_can_check_this_ba4981" formatted="false">"Puoi controllare questo"</string>
-    <string name="ui_you_can_still_shift_the_timing_684cd9" formatted="false">" Puoi ancora cambiare il tempismo."</string>
+    <string name="ui_you_can_still_shift_the_timing_684cd9" formatted="false">" Puoi comunque regolare la sincronizzazione."</string>
     <string name="ui_you_ll_see_cablegram_in_telegram_settings_devices_and__e6a486" formatted="false">"Puoi terminare ogni sessione Cablegram in Telegram → Impostazioni → Dispositivi. Disconnettere Telegram in Cablegram scollega la libreria e termina la sessione su questo telefono. Controlla Dispositivi per terminare eventuali sessioni TV ancora attive."</string>
     <string name="ui_you_re_all_set_f08920" formatted="false">"È tutto pronto"</string>
     <string name="ui_you_re_no_longer_in_the_channel_you_left_it_or_it_was__46af5b">"Non sei più nel canale \"%1$s\" (lo hai lasciato o è stato cancellato), quindi Cablegram non riesce a vedere i suoi video."</string>
     <string name="ui_you_skipped_the_audio_check_so_matches_aren_t_verified_d4b86d" formatted="false">"Hai saltato la verifica dell’audio, quindi i sottotitoli trovati non sono verificati. Usa l’anteprima per sincronizzarli a orecchio o visivamente."</string>
     <string name="ui_you_stay_in_control_faa171" formatted="false">"Il controllo resta a te"</string>
-    <string name="ui_you_ve_used_of_this_month_s_free_relay_traffic_f1430c">"Hai usato %1$s%% del traffico di relè libero di questo mese."</string>
+    <string name="ui_you_ve_used_of_this_month_s_free_relay_traffic_f1430c">"Hai usato il %1$s%% del traffico gratuito di inoltro tramite server di questo mese."</string>
     <string name="ui_your_account_17a7e5" formatted="false">"il tuo account"</string>
-    <string name="ui_your_account_has_two_step_verification_enter_your_tele_9e706f" formatted="false">"Il tuo account ha due fasi di verifica. Inserisci la tua password Telegram."</string>
+    <string name="ui_your_account_has_two_step_verification_enter_your_tele_9e706f" formatted="false">"La verifica in due passaggi è attiva sul tuo account. Inserisci la password di Telegram."</string>
     <string name="ui_your_copy_c7710a" formatted="false">"La tua copia"</string>
     <string name="ui_your_copy_in_will_remain_available_for_tv_playback_bb5796">"La tua copia in %1$s rimarrà disponibile per la riproduzione TV."</string>
     <string name="ui_your_current_details_and_cover_will_be_kept_e0092d" formatted="false">"I dati e la locandina attuali verranno mantenuti."</string>
-    <string name="ui_your_detail_edits_are_saved_on_this_phone_review_any_c_251495" formatted="false">"Le modifiche dei tuoi dettagli vengono salvate su questo telefono. Verificare eventuali modifiche in conflitto, o riprova sincronizzazione quando collegato."</string>
+    <string name="ui_your_detail_edits_are_saved_on_this_phone_review_any_c_251495" formatted="false">"Le modifiche ai dettagli sono salvate su questo telefono. Controlla quelle in conflitto o riprova a sincronizzare quando hai una connessione."</string>
     <string name="ui_your_files_wherever_you_keep_them_b9f61b" formatted="false">"I tuoi file, ovunque tu li tenga."</string>
     <string name="ui_your_google_account_s_email_isn_t_verified_sign_in_wit_c385f8" formatted="false">"L\'e-mail del tuo account Google non è verificata. Accedi con un codice e-mail."</string>
     <string name="ui_your_library_1ad842" formatted="false">"La tua libreria"</string>
-    <string name="ui_your_library_your_big_screen_1ff86b" formatted="false">"La tua biblioteca.\nIl tuo grande schermo."</string>
+    <string name="ui_your_library_your_big_screen_1ff86b" formatted="false">"La tua libreria.\nIl tuo grande schermo."</string>
     <string name="ui_your_login_stays_on_this_phone_572eb1" formatted="false">"Il tuo login rimane su questo telefono."</string>
     <string name="ui_your_name_2c6b2e" formatted="false">"Il tuo nome"</string>
     <string name="ui_your_own_storage_6765b7" formatted="false">"Il tuo spazio di archiviazione"</string>
     <string name="ui_your_own_storage_cc541c" formatted="false">"il tuo spazio di archiviazione"</string>
-    <string name="ui_your_own_storage_isn_t_available_on_this_server_d34244" formatted="false">"La tua memoria non è disponibile su questo server."</string>
+    <string name="ui_your_own_storage_isn_t_available_on_this_server_d34244" formatted="false">"Su questo server non è disponibile l’uso di uno spazio di archiviazione personale."</string>
     <string name="ui_your_personal_provider_quota_is_exhausted_or_rate_limi_8a5042" formatted="false">"Hai esaurito la quota del servizio o superato il limite di richieste. Riprova più tardi."</string>
     <string name="ui_your_phone_807163" formatted="false">"Il tuo telefono"</string>
-    <string name="ui_your_phone_keeps_the_library_and_does_the_setup_e69ab1" formatted="false">"Il tuo telefono mantiene la libreria e fa la configurazione."</string>
+    <string name="ui_your_phone_keeps_the_library_and_does_the_setup_e69ab1" formatted="false">"La libreria e la configurazione si gestiscono dal telefono."</string>
     <string name="ui_your_phone_number_login_code_and_password_go_straight__bc3e04" formatted="false">"Il tuo numero di telefono, il codice di accesso e la password vanno direttamente a Telegram. Non vengono mai inviati o memorizzati sui server di Cablegram."</string>
-    <string name="ui_your_provider_credentials_were_refused_update_them_in__aa1759" formatted="false">"Il servizio ha rifiutato le tue credenziali. Aggiornale in «Account per sottotitoli»."</string>
-    <string name="ui_your_session_expired_sign_in_again_to_keep_this_tv_con_46a834" formatted="false">"La tua sessione è scaduta. Accedi di nuovo per tenere questo televisore collegato."</string>
+    <string name="ui_your_provider_credentials_were_refused_update_them_in__aa1759" formatted="false">"Il servizio ha rifiutato le tue credenziali. Aggiornale in «Account sottotitoli»."</string>
+    <string name="ui_your_session_expired_sign_in_again_to_keep_this_tv_con_46a834" formatted="false">"La sessione è scaduta. Accedi di nuovo per mantenere questa TV associata."</string>
     <string name="ui_your_storage_is_already_connected_17b55e" formatted="false">"L\'archiviazione è già collegata."</string>
     <string name="ui_your_temporary_tv_fd49e9" formatted="false">"La tua TV temporanea"</string>
     <string name="ui_your_tv_can_play_this_with_sound_fda245" formatted="false">"La TV può riprodurre questo video con audio. "</string>
@@ -1010,11 +1010,11 @@
     <string name="ui_your_tvs_427608" formatted="false">"Le tue TV"</string>
     <string name="ui_your_video_6e928e" formatted="false">"Il tuo video"</string>
     <string name="ui_your_video_couldn_t_be_opened_so_matches_can_t_be_chec_0a5097" formatted="false">"Impossibile aprire il video, quindi non è possibile verificare i sottotitoli trovati rispetto all’audio."</string>
-    <string name="ui_your_videos_stay_in_storage_you_own_cablegram_doesn_t__0ccf72" formatted="false">"I tuoi video rimangono nella tua memoria. Cablegram non fornisce film."</string>
-    <string name="ui_your_videos_stay_in_your_own_storage_cablegram_keeps_y_89b144" formatted="false">"I tuoi video rimangono nella tua memoria. Cablegram mantiene la vostra biblioteca organizzata e pronta per la vostra TV."</string>
+    <string name="ui_your_videos_stay_in_storage_you_own_cablegram_doesn_t__0ccf72" formatted="false">"I video restano nel tuo spazio di archiviazione. Cablegram non fornisce film."</string>
+    <string name="ui_your_videos_stay_in_your_own_storage_cablegram_keeps_y_89b144" formatted="false">"I video restano nel tuo spazio di archiviazione. Cablegram mantiene la tua libreria organizzata e pronta per la TV."</string>
     <string name="ui_your_videos_your_big_screen_b7a07b" formatted="false">"I tuoi video.\nIl tuo grande schermo."</string>
-    <string name="ui_couldnt_allow_profile">"Impossibile consentire %1$s: %2$s."</string>
-    <string name="ui_couldnt_deny_profile">"Impossibile negare %1$s: %2$s."</string>
+    <string name="ui_couldnt_allow_profile">"Impossibile autorizzare l’accesso a %1$s: %2$s."</string>
+    <string name="ui_couldnt_deny_profile">"Impossibile negare l’accesso a %1$s: %2$s."</string>
     <string name="ui_couldnt_allow_playback">"Impossibile consentire la riproduzione: %1$s."</string>
     <string name="ui_couldnt_deny_playback">"Impossibile negare la riproduzione: %1$s."</string>
     <string name="ui_about_1_minute" formatted="false">"circa 1 minuto"</string>
@@ -1115,7 +1115,7 @@
     <string name="telegram_code_no_resend" formatted="false">"Telegram non ha altri modi per inviare questo codice. Controlla il numero o riprova più tardi."</string>
     <string name="telegram_code_change_number" formatted="false">"Numero sbagliato? Modificalo"</string>
     <string name="companion_tv_title" formatted="false">"App complementare per la tua TV"</string>
-    <string name="companion_tv_body" formatted="false">"Questa app conserva la tua libreria; la tua TV la riproduce. Installa Cablegram sulla tua TV (Android TV o Google TV; LG e Samsung dove disponibile) e abbinala dopo l\'accesso. Su Android TV e Google TV, il telefono fa anche da telecomando."</string>
+    <string name="companion_tv_body" formatted="false">"Questa app conserva la tua libreria; la TV ne riproduce i video. Installa Cablegram sulla TV (Android TV o Google TV; LG e Samsung dove disponibile) e associala dopo l’accesso. Su Android TV e Google TV, il telefono fa anche da telecomando."</string>
     <string name="companion_tv_link" formatted="false">"Come ottenere l\'app TV"</string>
     <string name="settings_feedback_note" formatted="false">"Cablegram è nuovo e continua a crescere — dicci cosa ne pensi."</string>
     <string name="settings_feedback_button" formatted="false">"Invia feedback"</string>
@@ -1125,5 +1125,5 @@
     <string name="feedback_prompt_later" formatted="false">"Non ora"</string>
     <string name="telegram_other_account_signed_out">"Questo telefono aveva l\'accesso a Telegram come %1$s, ma questo account Cablegram usa %2$s. Cablegram ha disconnesso %1$s su questo telefono. Collega %2$s qui per aggiungere video e approvare le TV."</string>
     <string name="telegram_unused_account_signed_out">"Questo telefono aveva l\'accesso a Telegram come %1$s, che questo account Cablegram non usa. Cablegram l\'ha disconnesso su questo telefono."</string>
-    <string name="telegram_replaced_account">"Telegram %1$s ora sostituisce %2$s per questo account Cablegram. I video del canale libreria di %2$s non sono più disponibili e le TV collegate a %2$s si disconnettono."</string>
+    <string name="telegram_replaced_account">"L’account Telegram %1$s ora sostituisce %2$s per questo account Cablegram. I video del canale della libreria di %2$s non sono più disponibili e le TV con una sessione attiva su %2$s si disconnettono."</string>
 </resources>

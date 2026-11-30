@@ -25,7 +25,7 @@
     <string name="delete_account_removed_account" formatted="false">"حساب و نشانی ایمیل شما"</string>
     <string name="delete_account_removed_files" formatted="false">"تمام فایل‌هایی که Cablegram برای شما ذخیره کرده است"</string>
     <string name="delete_account_removed_heading" formatted="false">"مواردی که حذف می‌شوند"</string>
-    <string name="delete_account_removed_household" formatted="false">"پروفایل‌های شما و همه تلفن‌ها و تلویزیون‌های جفت‌شده"</string>
+    <string name="delete_account_removed_household" formatted="false">"پروفایل‌های شما و همهٔ گوشی‌ها و تلویزیون‌های متصل"</string>
     <string name="delete_account_removed_library" formatted="false">"کتابخانه، سابقهٔ پیشرفت تماشا و «فهرست من»"</string>
     <string name="delete_account_removed_telegram" formatted="false">"اتصال به حساب تلگرام شما و نشست تلگرام در این گوشی"</string>
     <string name="delete_account_send_code" formatted="false">"ارسال کد به ایمیل من"</string>
@@ -39,7 +39,7 @@
     <string name="ui_30_min_f69fa2" formatted="false">"۳۰ دقیقه"</string>
     <string name="ui_4_hours_e5bc99" formatted="false">"۴ ساعت"</string>
     <string name="ui_a_code_was_sent_a_moment_ago_wait_a_minute_before_aski_cc929d" formatted="false">"کدی به‌تازگی ارسال شده است. برای درخواست کد جدید، یک دقیقه صبر کنید."</string>
-    <string name="ui_a_home_for_your_favorites_1b3984" formatted="false">"خانه‌ای برای فیلم‌های محبوب شما"</string>
+    <string name="ui_a_home_for_your_favorites_1b3984" formatted="false">"خانه‌ای برای علاقه‌مندی‌های شما"</string>
     <string name="ui_a_hotel_a_friend_s_or_a_rental_it_is_unpaired_at_the_t_312310" formatted="false">"تلویزیون هتل، خانهٔ دوست یا محل اقامت اجاره‌ای. اتصال آن در زمانی که انتخاب می‌کنید قطع می‌شود."</string>
     <string name="ui_a_little_closer_to_your_big_screen_57b69f" formatted="false">"یک قدم نزدیک‌تر به صفحهٔ بزرگ تلویزیون."</string>
     <string name="ui_a_message_in_your_library_channel_names_a_tmdb_entry_f_47bc0f">"پیامی در کانال کتابخانهٔ شما، اطلاعاتی از TMDB برای این ویدیو معرفی کرده است (%1$s، TMDB %2$s). تا زمانی که آن را انتخاب نکنید، جست‌وجویی انجام نمی‌شود."</string>
@@ -98,7 +98,7 @@
     <string name="ui_app_connection_535ee6" formatted="false">"برنامه و اتصال"</string>
     <string name="ui_apply_31e392" formatted="false">"اعمال"</string>
     <string name="ui_approve_my_tvs_automatically_23e7c5" formatted="false">"تأیید خودکار تلویزیون‌های من"</string>
-    <string name="ui_ask_b8c209" formatted="false">"هر بار بپرس"</string>
+    <string name="ui_ask_b8c209" formatted="false">"درخواست اجازه"</string>
     <string name="ui_attach_subtitle_file_5a9bf5" formatted="false">"پیوست فایل زیرنویس"</string>
     <string name="ui_attach_to_video_e7fae7" formatted="false">"پیوست به ویدیو"</string>
     <string name="ui_attaching_513d9a" formatted="false">"در حال پیوست کردن…"</string>
@@ -128,7 +128,7 @@
     <string name="ui_cablegram_keeps_the_keys_encrypted_and_uses_them_only__5e4393" formatted="false">"Cablegram کلیدها را به‌صورت رمزگذاری‌شده نگه می‌دارد و فقط برای کتابخانهٔ شما استفاده می‌کند. برای لغو دسترسی در آینده، توکن را در Cloudflare حذف کنید."</string>
     <string name="ui_cablegram_library_is_on_your_tv_f2b773" formatted="false">"کتابخانهٔ Cablegram روی تلویزیون شماست"</string>
     <string name="ui_cablegram_media_1fb5f3" formatted="false">"رسانه‌های Cablegram"</string>
-    <string name="ui_cablegram_only_uses_its_own_private_channel_never_your_dd2890" formatted="false">"Cablegram فقط از کانال خصوصی خودش استفاده می‌کند و به گفت‌وگوها یا مخاطبان شما دسترسی ندارد. شماره و کد ورود شما فقط به تلگرام ارسال می‌شوند."</string>
+    <string name="ui_cablegram_only_uses_its_own_private_channel_never_your_dd2890" formatted="false">"Cablegram فقط از کانال خصوصی خودش استفاده می‌کند، نه از گفت‌وگوها یا مخاطبان شما. شماره و کد ورود شما فقط به تلگرام ارسال می‌شوند."</string>
     <string name="ui_cablegram_passes_your_password_to_telegram_to_sign_in__0bb35c" formatted="false">"Cablegram رمز عبور شما را برای ورود به تلگرام می‌فرستد و هرگز آن را ذخیره نمی‌کند یا به جای دیگری نمی‌فرستد."</string>
     <string name="ui_cablegram_signs_out_of_telegram_on_this_phone_and_on_y_73f0dc" formatted="false">"Cablegram از حساب تلگرام در این گوشی و تلویزیون‌های شما خارج می‌شود. ویدیوها در "</string>
     <string name="ui_cablegram_turns_your_phone_into_the_library_and_remote_68c907" formatted="false">"Cablegram گوشی شما را به کتابخانه و کنترل تلویزیون تبدیل می‌کند. در این راهنمای کوتاه با امکانات آن آشنا شوید. راه‌اندازی همهٔ این موارد اختیاری است."</string>
@@ -219,7 +219,7 @@
     <string name="ui_connected_to_your_r2_storage_eb0a33" formatted="false">"به فضای ذخیره‌سازی R2 شما متصل شد."</string>
     <string name="ui_connecting_72021e" formatted="false">"در حال اتصال…"</string>
     <string name="ui_continue_31fbef" formatted="false">"ادامه"</string>
-    <string name="ui_continue_watching_81ebbe" formatted="false">"ادامه تماشا"</string>
+    <string name="ui_continue_watching_81ebbe" formatted="false">"ادامهٔ تماشا"</string>
     <string name="ui_continue_with_google_cce937" formatted="false">"ادامه با Google"</string>
     <string name="ui_controlling_2084c5" formatted="false">"در حال کنترل"</string>
     <string name="ui_copy_each_value_from_the_page_cloudflare_showed_you_sp_bb099b" formatted="false">"هر مقدار را از صفحه‌ای که Cloudflare نشان داده است کپی کنید. فاصله‌های ابتدا و انتهای مقادیر نادیده گرفته می‌شوند."</string>
@@ -332,7 +332,7 @@
     <string name="ui_enter_the_6_digit_pin_shown_on_the_tv_or_tap_refresh_c_52ae0e" formatted="false">"پین شش‌رقمی نمایش‌داده‌شده روی تلویزیون را وارد کنید یا در تلویزیون «تازه‌سازی کد» را بزنید."</string>
     <string name="ui_enter_the_details_0aa04d" formatted="false">"جزئیات را وارد کنید"</string>
     <string name="ui_enter_the_key_with_your_opensubtitles_username_and_pas_5e0f85" formatted="false">"کلید را با نام کاربری و رمز عبور OpenSubtitles خود وارد کنید."</string>
-    <string name="ui_enter_the_phone_number_of_your_telegram_account_it_goe_284479" formatted="false">"شمارهٔ حساب تلگرام خود را وارد کنید. این شماره فقط به تلگرام ارسال می‌شود."</string>
+    <string name="ui_enter_the_phone_number_of_your_telegram_account_it_goe_284479" formatted="false">"شمارهٔ تلفن حساب تلگرام خود را وارد کنید. این شماره فقط به تلگرام ارسال می‌شود."</string>
     <string name="ui_episode_b19c45" formatted="false">"قسمت"</string>
     <string name="ui_episodes_83f972" formatted="false">"قسمت‌ها"</string>
     <string name="ui_even_when_this_phone_is_away_and_anyone_given_its_link_c6c081" formatted="false">"حتی وقتی این گوشی در دسترس نباشد. هر کسی که پیوند آن را داشته باشد نیز می‌تواند آن را باز کند.\n\n"</string>
@@ -353,14 +353,14 @@
     <string name="ui_folder_access_is_unavailable_choose_the_folder_again_2e4497" formatted="false">"دسترسی به پوشه وجود ندارد. پوشه را دوباره انتخاب کنید."</string>
     <string name="ui_follow_phone_language_5b74c6" formatted="false">"استفاده از زبان گوشی"</string>
     <string name="ui_for_f4a63c">"برای %1$s"</string>
-    <string name="ui_for_your_videos_it_reads_and_manages_one_private_chann_a5212a">"برای ویدیوهای شما، فقط یک کانال خصوصی به نام «%1$s» را می‌خواند و مدیریت می‌کند. پس از اتصال، می‌توانید در کانال‌های اختیاری Cablegram هم عضو شوید. کتابخانه، کانال‌های Cablegram که عضو شده‌اید، پشتیبانی و ربات‌های افزوده‌شده در پوشه‌ای به نام Cablegram در Telegram مرتب می‌شوند. فقط پس از زدن «ذخیره»، در کانال‌هایی که انتخاب کرده‌اید عضو می‌شود. سپس پیشنهادهای کانال عمومی Cablegram Bot Hubs را می‌خواند و ربات‌های شخص ثالث را یکی‌یکی معرفی می‌کند. افزودن هر ربات به کتابخانه به موافقت جداگانهٔ شما با دسترسی‌ها و متن سلب مسئولیت آن نیاز دارد. هرگز بدون اجازهٔ شما گفتگوهایتان را نمی‌خواند. فقط وقتی از آن می‌خواهید ویدیوهایی را از گفتگوهای دیگرتان اضافه کند، روی همین گوشی به آن‌ها نگاه می‌کند و هر بار پیش از آن از شما می‌پرسد. آن‌ها را هرگز به Cablegram نمی‌فرستد. هرگز مخاطبین شما را نمی‌خواند. تنها چیزهایی که به همان کانال می‌فرستد ویدیوهایی است که خودتان انتخاب می‌کنید: ویدیویی که با «ذخیره در Telegram» ذخیره می‌کنید یا ویدیویی که از گفتگوهای دیگرتان اضافه می‌کنید."</string>
+    <string name="ui_for_your_videos_it_reads_and_manages_one_private_chann_a5212a">"برای ویدیوهای شما، یک کانال خصوصی به نام «%1$s» را می‌خواند و مدیریت می‌کند. پس از اتصال، می‌توانید در کانال‌های اختیاری Cablegram هم عضو شوید. کتابخانه، کانال‌های Cablegram که عضو شده‌اید، پشتیبانی و ربات‌های افزوده‌شده در پوشه‌ای به نام Cablegram در Telegram مرتب می‌شوند. فقط پس از زدن «ذخیره»، در کانال‌هایی که انتخاب کرده‌اید عضو می‌شود. سپس پیشنهادهای کانال عمومی Cablegram Bot Hubs را می‌خواند و ربات‌های شخص ثالث را یکی‌یکی معرفی می‌کند. افزودن هر ربات به کتابخانه به موافقت جداگانهٔ شما با دسترسی‌ها و متن سلب مسئولیت آن نیاز دارد. هرگز بدون اجازهٔ شما گفت‌وگوهایتان را نمی‌خواند. فقط وقتی از آن می‌خواهید ویدیوهایی را از گفت‌وگوهای دیگرتان اضافه کند، روی گوشی یا تلویزیون شما آن‌ها را بررسی می‌کند و هر بار پیش از آن از شما اجازه می‌گیرد. آن‌ها را هرگز به Cablegram نمی‌فرستد. هرگز مخاطبان شما را نمی‌خواند. فقط ویدیوهایی را به همان کانال می‌فرستد که خودتان انتخاب می‌کنید: ویدیویی که با «ذخیره در تلگرام» ذخیره می‌کنید یا ویدیویی که از گفت‌وگوهای دیگرتان اضافه می‌کنید."</string>
     <string name="ui_forward_seconds_55855b">"%1$s ثانیه جلو"</string>
     <string name="ui_found_your_cablegram_library_channel_in_telegram_again_a824e9" formatted="false">"کانال «Cablegram library» شما دوباره در تلگرام پیدا شد."</string>
     <string name="ui_frame_edb914">"فریم %1$s"</string>
     <string name="ui_frame_selected_7bd944">"فریم %1$s · انتخاب‌شده"</string>
     <string name="ui_frames_aren_t_available_for_this_video_on_this_phone_y_09701f" formatted="false">"فریم‌های این ویدیو در این گوشی در دسترس نیستند. می‌توانید پوستر فعلی را نگه دارید یا در کاتالوگ جست‌وجو کنید."</string>
     <string name="ui_free_97e1da">"%1$s فضای خالی"</string>
-    <string name="ui_free_relay_isn_t_available_here_this_phone_already_giv_decf4c" formatted="false">"انتقال رایگان از طریق سرور واسط در دسترس نیست؛ این گوشی قبلاً این امکان را برای حساب‌های دیگر Cablegram فراهم کرده است."</string>
+    <string name="ui_free_relay_isn_t_available_here_this_phone_already_giv_decf4c" formatted="false">"انتقال رایگان از طریق سرور واسط در دسترس نیست؛ این گوشی هم‌اکنون این امکان را برای حساب‌های دیگر Cablegram فراهم می‌کند."</string>
     <string name="ui_free_up_8fe74c">"آزاد کردن %1$s"</string>
     <string name="ui_free_up_phone_space_6d089c" formatted="false">"آزاد کردن فضای گوشی"</string>
     <string name="ui_free_up_space_5912ec" formatted="false">"آزاد کردن فضا"</string>
@@ -410,7 +410,7 @@
     <string name="ui_isn_t_responding_open_cablegram_on_it_choose_who_s_wat_f5df22">"%1$s پاسخ نمی‌دهد. Cablegram TV را روی آن باز کنید، پروفایل بیننده را انتخاب کنید و دوباره تلاش کنید."</string>
     <string name="ui_it_only_reaches_the_files_cablegram_creates_never_the__2a9187" formatted="false">"فقط به فایل‌هایی که Cablegram ایجاد می‌کند دسترسی دارد، نه به سایر فایل‌های Drive شما."</string>
     <string name="ui_it_replaces_your_saved_subtitle_for_this_copy_you_can__428008" formatted="false">"این زیرنویس جایگزین زیرنویس ذخیره‌شده برای این نسخه می‌شود. می‌توانید آن را از بخش جزئیات ویدیو حذف کنید. "</string>
-    <string name="ui_it_signs_in_to_your_telegram_library_and_stays_paired_7153cf" formatted="false">"جفت‌شده می‌ماند و در صورت اتصال کتابخانه Telegram می‌تواند از آن استفاده کند."</string>
+    <string name="ui_it_signs_in_to_your_telegram_library_and_stays_paired_7153cf" formatted="false">"متصل می‌ماند و اگر کتابخانهٔ Telegram خود را متصل کنید، می‌تواند از آن استفاده کند."</string>
     <string name="ui_it_stays_on_the_server_until_you_tap_remove_here_chang_9f0819" formatted="false">"تا زمانی که اینجا «حذف» را بزنید، پوستر را تغییر دهید یا ویدیو را خصوصی کنید، روی سرور باقی می‌ماند."</string>
     <string name="ui_it_will_be_unpaired_4f9898">"اتصال آن %1$s قطع می‌شود."</string>
     <string name="ui_join_cablegram_channels_d35d5f" formatted="false">"عضویت در کانال‌های Cablegram"</string>
@@ -423,7 +423,7 @@
     <string name="ui_keep_a_copy_in_google_drive_8b9c00" formatted="false">"نگه داشتن یک نسخه در Google Drive"</string>
     <string name="ui_keep_both_copies_c7bc68" formatted="false">"نگه داشتن هر دو نسخه"</string>
     <string name="ui_keep_current_cover_8963c2" formatted="false">"نگه داشتن پوستر فعلی"</string>
-    <string name="ui_keep_editing_e76fd2" formatted="false">"ادامه ویرایش"</string>
+    <string name="ui_keep_editing_e76fd2" formatted="false">"ادامهٔ ویرایش"</string>
     <string name="ui_keep_it_fdce5d" formatted="false">"نگه داشتن"</string>
     <string name="ui_keep_on_phone_bded0c" formatted="false">"نگه داشتن در گوشی"</string>
     <string name="ui_keep_on_phone_cff4f5" formatted="false">"●  نگه داشتن در گوشی"</string>
@@ -518,7 +518,7 @@
     <string name="ui_of_gb_used_this_month_0cb41d">"این ماه %1$s از %2$s گیگابایت مصرف شده است"</string>
     <string name="ui_of_used_1db5a8">"از %1$s مصرف شده"</string>
     <string name="ui_off_a_notification_asks_before_each_tv_signs_in_to_tel_6f98b3" formatted="false">"خاموش: پیش از ورود هر تلویزیون به تلگرام، اعلانی برای تأیید نمایش داده می‌شود. روشن: تلویزیون‌های متصل بدون درخواست تأیید وارد می‌شوند."</string>
-    <string name="ui_ok_565339" formatted="false">"باشه"</string>
+    <string name="ui_ok_565339" formatted="false">"تأیید"</string>
     <string name="ui_on_a_tv_shared_with_other_accounts_ask_again_after_f81d7a" formatted="false">"در تلویزیون مشترک با حساب‌های دیگر، درخواست دوبارهٔ اجازه پس از"</string>
     <string name="ui_on_phone_9557b8" formatted="false">"روی گوشی"</string>
     <string name="ui_on_phone_saving_561d79" formatted="false">"روی گوشی · در حال ذخیره…"</string>
@@ -565,7 +565,7 @@
     <string name="ui_other_accounts_use_this_tv_too_allow_it_only_if_you_ar_7a66a8" formatted="false">"حساب‌های دیگری هم از این تلویزیون استفاده می‌کنند. فقط اگر کنار آن هستید، اجازه دهید."</string>
     <string name="ui_other_files_apps_a4dea1" formatted="false">"سایر فایل‌ها و برنامه‌ها"</string>
     <string name="ui_other_matches_e79832">"زیرنویس‌های دیگر (%1$s)"</string>
-    <string name="ui_otherwise_it_plays_your_telegram_videos_through_this_p_72fc1d" formatted="false">"در غیر این صورت، ویدیوهای تلگرام را از طریق این گوشی پخش می‌کند و نشست تلگرامی روی تلویزیون ایجاد نمی‌شود."</string>
+    <string name="ui_otherwise_it_plays_your_telegram_videos_through_this_p_72fc1d" formatted="false">"در غیر این صورت، ویدیوهای تلگرام شما را از طریق این گوشی پخش می‌کند و هیچ نشست تلگرام روی تلویزیون نگه داشته نمی‌شود."</string>
     <string name="ui_our_terms_changed_edc5de" formatted="false">"شرایط استفاده تغییر کرده است"</string>
     <string name="ui_page_of_8b9ffa">"صفحهٔ %1$s از %2$s"</string>
     <string name="ui_pair_a_tv_first_so_cablegram_can_attach_storage_to_thi_cf1a07" formatted="false">"ابتدا تلویزیونی متصل کنید تا Cablegram بتواند فضای ذخیره‌سازی را به حساب شما متصل کند."</string>
@@ -578,7 +578,7 @@
     <string name="ui_paste_the_key_here_don_t_use_your_subdl_password_26ff9e" formatted="false">"کلید را اینجا بچسبانید. از رمز عبور SubDL خود استفاده نکنید."</string>
     <string name="ui_pause_858e4b" formatted="false">"مکث"</string>
     <string name="ui_pause_playback_65a4a8" formatted="false">"مکث پخش"</string>
-    <string name="ui_paused_on_a7fb4a" formatted="false">"پخش متوقف شده روی "</string>
+    <string name="ui_paused_on_a7fb4a" formatted="false">"پخش در حالت مکث روی "</string>
     <string name="ui_permission_object_read_write_apply_it_to_a_specific_bu_ac52d4" formatted="false">"دسترسی Object Read &amp; Write را انتخاب کنید. آن را به یک باکت مشخص محدود کنید و باکت مرحلهٔ ۲ را انتخاب کنید. سپس Create را بزنید."</string>
     <string name="ui_personal_keys_do_not_grant_copyright_permission_use_tr_003d6d" formatted="false">"کلیدهای شخصی، مجوز استفاده از آثار دارای حق نشر نیستند. فقط زیرنویس‌هایی را ذخیره و روی دستگاه‌های خودتان استفاده کنید که حق قانونی استفاده از آن‌ها را دارید. شرایط سرویس‌ها در subdl.com/terms و opensubtitles.com اعمال می‌شود. برای درخواست حذف به‌دلیل نقض حق نشر، نام اثر و جزئیات زیرنویس را به copyright@cablegram.app بفرستید."</string>
     <string name="ui_phone_approval_required_112e8c" formatted="false">"تأیید از طریق گوشی لازم است"</string>
@@ -844,7 +844,7 @@
     <string name="ui_the_account_owner_s_profile_can_t_be_deleted_2f8068" formatted="false">"پروفایل مالک حساب قابل حذف نیست."</string>
     <string name="ui_the_biggest_catalogue_often_better_for_older_titles_it_9d2b9e" formatted="false">"بزرگ‌ترین مجموعهٔ زیرنویس؛ معمولاً برای آثار قدیمی مناسب‌تر است و زیرنویس مخصوص نسخهٔ فایل شما را پیدا می‌کند."</string>
     <string name="ui_the_bot_will_be_added_to_your_cablegram_library_channe_1d4a14" formatted="false">"این ربات به‌عنوان مدیر و با اجازهٔ ارسال پیام به کانال کتابخانهٔ Cablegram شما اضافه می‌شود. تلگرام به مدیران دسترسی به فعالیت‌ها، آمار و اطلاعات اعضای کانال را هم می‌دهد. ربات می‌تواند پست‌های جدید کتابخانه، از جمله ویدیوها و توضیحات آن‌ها را دریافت کند. سایر دسترسی‌های اختیاری غیرفعال‌اند. اگر ربات از قبل مدیر باشد، دسترسی‌های فعلی آن حفظ می‌شوند. بعضی ربات‌ها به تنظیمات بیشتری در تلگرام نیاز دارند."</string>
-    <string name="ui_the_cablegram_apps_are_open_source_anyone_can_check_wh_3a0623" formatted="false">"برنامه‌های Cablegram متن‌باز هستند. هر کسی می‌تواند بررسی کند که با حساب تلگرام شما چه می‌کنند. سرورهای Cablegram شامل این موضوع نمی‌شوند."</string>
+    <string name="ui_the_cablegram_apps_are_open_source_anyone_can_check_wh_3a0623" formatted="false">"برنامه‌های Cablegram متن‌باز هستند. هر کسی می‌تواند بررسی کند که با حساب تلگرام شما چه می‌کنند. این موضوع دربارهٔ سرورهای Cablegram صدق نمی‌کند."</string>
     <string name="ui_the_cover_will_be_removed_from_your_household_on_the_n_135e1a" formatted="false">"پوستر در همگام‌سازی بعدی از حساب شما حذف می‌شود"</string>
     <string name="ui_the_cover_will_be_saved_to_your_household_on_the_next__87cda3" formatted="false">"پوستر در همگام‌سازی بعدی در حساب شما ذخیره می‌شود"</string>
     <string name="ui_the_name_you_gave_the_bucket_2ae9c0" formatted="false">"نامی که برای باکت انتخاب کرده‌اید."</string>
@@ -971,7 +971,7 @@
     <string name="ui_year_optional_246c90" formatted="false">"سال (اختیاری)"</string>
     <string name="ui_you_can_check_this_ba4981" formatted="false">"می‌توانید این مورد را بررسی کنید"</string>
     <string name="ui_you_can_still_shift_the_timing_684cd9" formatted="false">" همچنان می‌توانید زمان‌بندی را تغییر دهید."</string>
-    <string name="ui_you_ll_see_cablegram_in_telegram_settings_devices_and__e6a486" formatted="false">"می‌توانید هر نشست Cablegram را در تلگرام ← تنظیمات ← دستگاه‌ها پایان دهید. قطع اتصال تلگرام در Cablegram، کتابخانه را قطع می‌کند و از حساب در این گوشی خارج می‌شود. برای پایان دادن به نشست‌های باقی‌ماندهٔ تلویزیون، بخش دستگاه‌ها را بررسی کنید."</string>
+    <string name="ui_you_ll_see_cablegram_in_telegram_settings_devices_and__e6a486" formatted="false">"می‌توانید هر نشست Cablegram را در تلگرام ← تنظیمات ← دستگاه‌ها پایان دهید. با قطع اتصال تلگرام در Cablegram، اتصال کتابخانه قطع می‌شود و این گوشی از حساب تلگرام خارج می‌شود. برای پایان دادن به نشست‌های باقی‌ماندهٔ تلویزیون، بخش دستگاه‌ها را بررسی کنید."</string>
     <string name="ui_you_re_all_set_f08920" formatted="false">"همه‌چیز آماده است"</string>
     <string name="ui_you_re_no_longer_in_the_channel_you_left_it_or_it_was__46af5b">"دیگر عضو کانال «%1$s» نیستید؛ از آن خارج شده‌اید یا کانال حذف شده است. بنابراین Cablegram به ویدیوهای آن دسترسی ندارد."</string>
     <string name="ui_you_skipped_the_audio_check_so_matches_aren_t_verified_d4b86d" formatted="false">"بررسی صدا را رد کردید؛ بنابراین هماهنگی زیرنویس‌ها تأیید نشده است. با دیدن و شنیدن پیش‌نمایش، زمان‌بندی زیرنویس را تنظیم کنید."</string>
@@ -1051,7 +1051,7 @@
     <string name="tv_rename" formatted="false">"تغییر نام"</string>
     <string name="tv_rename_title" formatted="false">"تغییر نام تلویزیون"</string>
     <string name="tv_name_label" formatted="false">"نام تلویزیون"</string>
-    <string name="ui_this_phone_uses_your_own_server_on_the_tv_choose_use_y_2bf9a0" formatted="false">"این تلفن از سرور خودتان استفاده می‌کند. روی تلویزیون ابتدا «استفاده از سرور خودتان» را انتخاب کنید و %1$s را وارد کنید."</string>
+    <string name="ui_this_phone_uses_your_own_server_on_the_tv_choose_use_y_2bf9a0" formatted="false">"این گوشی از سرور خودتان استفاده می‌کند. روی تلویزیون ابتدا «استفاده از سرور خودتان» را انتخاب کنید و %1$s را وارد کنید."</string>
     <string name="library_filter_unwatched">"تماشا نشده"</string>
     <string name="library_filter_in_progress">"نیمه‌تمام"</string>
     <string name="library_filter_more">"بیشتر"</string>
@@ -1068,7 +1068,7 @@
     <string name="library_where_telegram">"در Telegram"</string>
     <string name="library_where_unavailable">"منبع در دسترس نیست"</string>
     <string name="library_progress_heading">"پیشرفت"</string>
-    <string name="library_watched_any">"هر کدام"</string>
+    <string name="library_watched_any">"هرکدام"</string>
     <string name="library_watched_started">"شروع‌شده"</string>
     <string name="library_watched_done">"تماشا شده"</string>
     <string name="library_collection_heading">"مجموعه"</string>
@@ -1089,11 +1089,11 @@
     <string name="library_added_to">"به %1$s اضافه شد"</string>
     <string name="library_removed_from">"از %1$s حذف شد"</string>
     <string name="library_free_up_title">"آزاد کردن فضای گوشی"</string>
-    <string name="library_free_up_summary">"%1$d از %2$d عنوان نسخهٔ دیگری دارند. حذف نسخهٔ گوشی %3$s آزاد می‌کند."</string>
+    <string name="library_free_up_summary">"%1$d عنوان از %2$d عنوان نسخهٔ دیگری دارند. با حذف نسخهٔ روی گوشی، %3$s فضا آزاد می‌شود."</string>
     <string name="library_free_up_skipped">"%1$d عنوان نسخهٔ دیگری ندارند و روی گوشی می‌مانند."</string>
     <string name="library_free_up_none">"هیچ‌یک از این عنوان‌ها نسخهٔ دیگری ندارند، پس چیزی آزاد نمی‌شود."</string>
     <string name="library_freed_done">"%1$s روی گوشی آزاد شد"</string>
-    <string name="library_remove_keep_desc">"فایل‌ها سر جایشان می‌مانند. ویدیوهای Telegram پنهان می‌شوند و قابل بازیابی‌اند."</string>
+    <string name="library_remove_keep_desc">"فایل‌ها در محل فعلی باقی می‌مانند. ویدیوهای Telegram پنهان می‌شوند و قابل بازیابی‌اند."</string>
     <string name="library_remove_delete_label">"فایل‌ها هم حذف شوند"</string>
     <string name="library_remove_delete_phone">"فایل‌های گوشی حذف می‌شوند: %1$d (%2$s)."</string>
     <string name="library_remove_delete_telegram">"از کانال Telegram شما حذف می‌شود: %1$d."</string>
@@ -1111,19 +1111,19 @@
     <string name="telegram_code_resend" formatted="false">"ارسال دوبارهٔ کد"</string>
     <string name="telegram_code_resend_sms" formatted="false">"ارسال با پیامک"</string>
     <string name="telegram_code_resend_call" formatted="false">"با من تماس بگیرید و کد را بگویید"</string>
-    <string name="telegram_code_resend_wait" formatted="false">"ارسال دوباره تا %1$d ثانیه دیگر"</string>
+    <string name="telegram_code_resend_wait" formatted="false">"ارسال دوباره پس از %1$d ثانیه"</string>
     <string name="telegram_code_no_resend" formatted="false">"تلگرام راه دیگری برای فرستادن این کد ندارد. شماره را بررسی کنید یا بعداً دوباره امتحان کنید."</string>
     <string name="telegram_code_change_number" formatted="false">"شماره اشتباه است؟ آن را تغییر دهید"</string>
-    <string name="companion_tv_title" formatted="false">"اپلیکیشن همراه برای تلویزیون شما"</string>
-    <string name="companion_tv_body" formatted="false">"این اپلیکیشن کتابخانه شما را نگه می‌دارد و تلویزیون آن را پخش می‌کند. Cablegram را روی تلویزیون خود (Android TV یا Google TV؛ و LG و Samsung در صورت در دسترس بودن) نصب کنید و پس از ورود جفتش کنید. روی Android TV و Google TV، گوشی شما کنترل هم هست."</string>
-    <string name="companion_tv_link" formatted="false">"نحوه دریافت برنامه تلویزیون"</string>
+    <string name="companion_tv_title" formatted="false">"برنامهٔ همراه تلویزیون شما"</string>
+    <string name="companion_tv_body" formatted="false">"این برنامه روی گوشی، کتابخانهٔ شما را نگه می‌دارد و تلویزیون ویدیوهای آن را پخش می‌کند. Cablegram را روی تلویزیون خود (Android TV یا Google TV؛ و LG و Samsung در صورت در دسترس بودن) نصب کنید و پس از ورود به حساب، تلویزیون را به گوشی متصل کنید. در Android TV و Google TV، گوشی شما نقش کنترل تلویزیون را هم دارد."</string>
+    <string name="companion_tv_link" formatted="false">"نحوهٔ دریافت برنامهٔ تلویزیون"</string>
     <string name="settings_feedback_note" formatted="false">"Cablegram تازه است و هنوز در حال رشد است — نظرتان را به ما بگویید."</string>
     <string name="settings_feedback_button" formatted="false">"ارسال بازخورد"</string>
     <string name="feedback_prompt_title" formatted="false">"تجربه چطور بود؟"</string>
     <string name="feedback_prompt_body" formatted="false">"Cablegram تازه است و هنوز در حال رشد است. به ما بگویید چه چیزی خوب کار کرد، چه بخشی ناهماهنگ بود یا بعداً چه امکانی دوست دارید."</string>
     <string name="feedback_prompt_send" formatted="false">"ارسال بازخورد"</string>
     <string name="feedback_prompt_later" formatted="false">"فعلاً نه"</string>
-    <string name="telegram_other_account_signed_out">"این گوشی با حساب %1$s وارد تلگرام شده بود، اما این حساب Cablegram از %2$s استفاده می‌کند. Cablegram حساب %1$s را روی این گوشی از تلگرام خارج کرد. برای افزودن ویدیو و تأیید تلویزیون‌ها، %2$s را اینجا وصل کنید."</string>
+    <string name="telegram_other_account_signed_out">"این گوشی با حساب %1$s وارد تلگرام شده بود، اما این حساب Cablegram از %2$s استفاده می‌کند. Cablegram حساب %1$s را روی این گوشی از تلگرام خارج کرد. برای افزودن ویدیو و تأیید تلویزیون‌ها، %2$s را اینجا متصل کنید."</string>
     <string name="telegram_unused_account_signed_out">"این گوشی با حساب %1$s وارد تلگرام شده بود که این حساب Cablegram از آن استفاده نمی‌کند. Cablegram آن را روی این گوشی از تلگرام خارج کرد."</string>
     <string name="telegram_replaced_account">"حساب تلگرام %1$s اکنون جای %2$s را برای این حساب Cablegram می‌گیرد. ویدیوهای کانال کتابخانهٔ %2$s دیگر در دسترس نیستند و تلویزیون‌هایی که با %2$s وارد شده‌اند خارج می‌شوند."</string>
 </resources>

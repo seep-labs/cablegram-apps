@@ -5,7 +5,7 @@
     <string name="ui_telegram_not_connected_message" formatted="false">"Telegram no está conectado en este televisor ni en tu teléfono."</string>
     <string name="ui_video_unavailable_title" formatted="false">"Vídeo no disponible"</string>
     <string name="ui_phone_lost_file_message" formatted="false">"Este vídeo no está en tu teléfono. Vuelve a añadir el vídeo en tu teléfono."</string>
-    <string name="ui_phone_replaced_message" formatted="false">"Este vídeo estaba en tu instalación anterior del teléfono. Vuelve a añadir el vídeo en tu teléfono."</string>
+    <string name="ui_phone_replaced_message" formatted="false">"Este vídeo pertenecía a una instalación anterior de la aplicación en tu teléfono. Vuelve a añadir el vídeo en tu teléfono."</string>
     <string name="ui_phone_offline_title" formatted="false">"Teléfono sin conexión"</string>
     <string name="ui_phone_offline_message" formatted="false">"No se puede acceder a tu teléfono. Abre Cablegram en tu teléfono y comprueba que tiene internet."</string>
     <string name="ui_storage_disconnected_title" formatted="false">"Almacenamiento desconectado"</string>

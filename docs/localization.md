@@ -49,12 +49,29 @@ before distributing these app builds for cross-device synchronization.
 
 ## Maintaining translations
 
-English source strings live in each app's `res/values/strings.xml` and
-`ui_strings.xml`; translations live in `values-de`, `values-ar`, `values-fa`,
+English source strings live in each app's `res/values/strings.xml`,
+`ui_strings.xml` and feature-specific XML catalogs; translations live in `values-de`, `values-ar`, `values-fa`,
 `values-ru`, `values-es` and `values-it`. Phone episode/season counts use Android
 plurals, including Arabic and Russian quantity categories. Keep positional format
 arguments intact. `values/languages.xml` and `xml/locales_config.xml` must agree in
 both apps.
+
+Keep shared phone/TV terminology and quoted button labels consistent. In Persian,
+use "اتصال" for pairing and "متصل کنید" in instructions, rather than
+"جفت کردن" or "جفت‌سازی". Preserve product names, URLs, placeholders, escaped
+newlines and spaces used when joining strings. Arabic singular/dual plural forms
+may spell out the number without repeating a numeric placeholder; retain all
+required quantity categories.
+
+The iOS [Localizable.xcstrings](../apps/ios-phone/Cablegram/Resources/Localizable.xcstrings)
+catalog is generated from the Android phone resources; do not edit it directly.
+After changing those resources, run
+`python3 scripts/localization/android-to-xcstrings.py`, then the same command with
+`--check`. Review iOS-only wording separately in
+[Strings-ios.xcstrings](../apps/ios-phone/Cablegram/Resources/Strings-ios.xcstrings)
+and [InfoPlist.xcstrings](../apps/ios-phone/Cablegram/Resources/InfoPlist.xcstrings).
+AI-assisted wording reviews do not replace native-speaker review or on-device
+checks for clipping, right-to-left layout and number formatting.
 
 The initial longer-message drafts were generated locally with Argos translation
 models; common controls were edited manually. The phone catalogs subsequently
