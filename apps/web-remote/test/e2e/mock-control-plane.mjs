@@ -8,7 +8,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { extname, join } from "node:path";
 const site = new URL("../../", import.meta.url).pathname;
 const TV = "11111111-1111-4111-8111-111111111111";
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webmanifest": "application/json" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webmanifest": "application/json", ".svg": "image/svg+xml" };
 const cmds = new Map();
 const json = (res, code, body) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };
 createServer((req, res) => {
@@ -47,7 +47,7 @@ createServer((req, res) => {
       if (c.command === "mute" && c.polls >= 2) status = "completed";
       return json(res, 200, { id: c.id, command: c.command, target_device_id: TV, status, reason, expires_in_ms: 3000 });  // play never completes
     }
-    if (p === "/config.js") { res.writeHead(200, { "content-type": "text/javascript" }); return res.end('export const API_BASE = "";'); }
+    if (p === "/config.js") { res.writeHead(200, { "content-type": "text/javascript" }); return res.end('export const API_BASE = "";\nexport const APP_STORE_URL = "https://apps.apple.com/app/id6825378545";\nexport const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=app.cablegram.phone";'); }
     const file = join(site, p === "/" ? "index.html" : p);
     if (existsSync(file)) { res.writeHead(200, { "content-type": types[extname(file)] || "text/plain" }); return res.end(readFileSync(file)); }
     res.writeHead(404); res.end();

@@ -1,4 +1,4 @@
-import { API_BASE } from "../config.js";
+import { API_BASE, APP_STORE_URL, PLAY_STORE_URL } from "../config.js";
 import { createApi, REMOTE, ApiError, validateServerUrl } from "./api.js";
 import { trackCommand, OUTCOME } from "./outcome.js";
 import { capturePairLink, clearPendingPair, pendingPair } from "./pairlink.js";
@@ -32,6 +32,9 @@ function mount(...nodes) {
 
 /** Icons are fixed markup from this file, never server text, so building them from a string is safe. */
 const ICONS = {
+  // Store marks (Simple Icons, CC0), filled.
+  apple: '<path fill="currentColor" stroke="none" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>',
+  googleplay: '<path fill="currentColor" stroke="none" d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/>',
   library: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
   remote: '<rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="8" r="2"/><path d="M10 14h4M10 17.5h4"/>',
   tv: '<rect x="2.5" y="4.5" width="19" height="13" rx="2"/><path d="M8 21h8"/>',
@@ -348,9 +351,12 @@ async function renderSignIn(error = "", email = "") {
     },
   }, input, submit);
   const docs = await legal();
+  const apps = getTheApp();
   signinPage(
     h("h1", {}, "Cablegram Remote"),
     h("p", {}, "Choose videos and control your TV from this phone."),
+    apps,
+    apps && h("h2", {}, "Or use Cablegram in this browser"),
     googleSlot,
     form,
     errorLine,
@@ -531,6 +537,24 @@ async function showGoogleButton(slot, onError) {
   });
   google.accounts.id.renderButton(slot, { type: "standard", theme: "filled_black", size: "large", text: "continue_with", shape: "pill", width: 300 });
   slot.after(h("p", { class: "or" }, "or"));
+}
+
+/** The phone apps on the official server, the store for this phone first. Self-hosted servers don't get them. */
+function getTheApp() {
+  if (api.baseUrl !== api.defaultBaseUrl) return null;
+  const stores = [
+    APP_STORE_URL && { href: APP_STORE_URL, label: "App Store", icon: "apple", qr: "icons/qr-app-store.svg", first: /iphone|ipad|ipod/i.test(navigator.userAgent) },
+    PLAY_STORE_URL && { href: PLAY_STORE_URL, label: "Google Play", icon: "googleplay", qr: "icons/qr-google-play.svg", first: /android/i.test(navigator.userAgent) },
+  ].filter(Boolean).sort((a, b) => Number(b.first) - Number(a.first));
+  if (!stores.length) return null;
+  return h("div", { class: "get-app" },
+    h("p", {}, "Get the Cablegram app"),
+    h("p", { class: "hint" }, "The app also plays the videos on your phone on the TV."),
+    h("p", { class: "hint qr-hint" }, "On a computer? Scan a code with your phone’s camera."),
+    h("div", { class: "stores" }, stores.map((store) => h("div", { class: "store" },
+      h("a", { class: `button${store.first ? " primary" : ""}`, href: store.href, target: "_blank", rel: "noopener" }, icon(store.icon), h("span", {}, store.label)),
+      // On a laptop: scan with the phone instead. Hidden on touch screens (styles.css).
+      h("img", { class: "qr", src: store.qr, alt: `QR code for Cablegram on ${store.label}`, width: "132", height: "132" })))));
 }
 
 function installHint() {
