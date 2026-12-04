@@ -2,10 +2,10 @@
 <resources>
     <!-- Spec 008: add videos from your Telegram chats. -->
     <string name="discovery_add_button" formatted="false">"Aus deinen Telegram-Chats hinzufügen"</string>
-    <string name="discovery_notice_title" formatted="false">"Das passiert auf deinem Handy."</string>
-    <string name="discovery_notice_body" formatted="false">"Cablegram ist auf diesem Handy bei Telegram angemeldet, wie Telegram Desktop. Es sieht sich deine Chats hier auf diesem Handy an. Chatnamen, Anzahlen, Nachrichten und Vorschaubilder werden nie an die Server von Cablegram gesendet. Nur die Videos, die du hinzufügst, landen in „Cablegram library“."</string>
+    <string name="discovery_notice_title" formatted="false">"Das passiert auf deinem Telefon."</string>
+    <string name="discovery_notice_body" formatted="false">"Cablegram ist auf diesem Telefon bei Telegram angemeldet, wie Telegram Desktop. Es sieht sich deine Chats hier auf diesem Telefon an. Chatnamen, Anzahlen, Nachrichten und Vorschaubilder werden nie an die Server von Cablegram gesendet. Nur die Videos, die du hinzufügst, landen in „Cablegram library“."</string>
     <string name="discovery_ask_title" formatted="false">"In deinen Kanälen und Gruppen nach Videos suchen?"</string>
-    <string name="discovery_ask_body" formatted="false">"Cablegram durchsucht auf diesem Handy die letzten 100 Videos und Dateien in jedem deiner Kanäle und in jeder deiner Gruppen und zählt darunter die langen Videos. Kurze Clips werden übersprungen, solange du das nicht in den „Erweiterten Einstellungen“ änderst. Persönliche Chats, „Gespeicherte Nachrichten“ und Chats mit Bots werden nicht durchsucht, solange du das nicht einschaltest."</string>
+    <string name="discovery_ask_body" formatted="false">"Cablegram durchsucht auf diesem Telefon die letzten 100 Videos und Dateien in jedem deiner Kanäle und in jeder deiner Gruppen und zählt darunter die langen Videos. Kurze Clips werden übersprungen, solange du das nicht in den „Erweiterten Einstellungen“ änderst. Persönliche Chats, „Gespeicherte Nachrichten“ und Chats mit Bots werden nicht durchsucht, solange du das nicht einschaltest."</string>
     <string name="discovery_look" formatted="false">"Nach Videos suchen"</string>
     <string name="discovery_not_now" formatted="false">"Jetzt nicht"</string>
     <string name="discovery_title" formatted="false">"Videos finden"</string>
@@ -39,7 +39,7 @@
     </plurals>
     <string name="picker_title" formatted="false">"Videos hinzufügen"</string>
     <string name="picker_all" formatted="false">"Alle Chats"</string>
-    <string name="picker_in_library" formatted="false">"In der Bibliothek"</string>
+    <string name="picker_in_library" formatted="false">"In der Mediathek"</string>
     <string name="picker_deleting" formatted="false">"Wird gelöscht"</string>
     <string name="picker_more" formatted="false">"Mehr anzeigen"</string>
     <string name="picker_empty" formatted="false">"Noch keine Videos in deinen ausgewählten Chats."</string>
@@ -47,24 +47,24 @@
     <string name="picker_failed" formatted="false">"%1$d konnten nicht hinzugefügt werden."</string>
     <string name="picker_try_again" formatted="false">"Erneut versuchen"</string>
     <string name="picker_readd_title" formatted="false">"Erneut hinzufügen?"</string>
-    <string name="picker_readd_body" formatted="false">"%1$d davon wurden zuvor aus deiner Bibliothek entfernt. Erneut hinzufügen?"</string>
+    <string name="picker_readd_body" formatted="false">"%1$d davon wurden zuvor aus deiner Mediathek entfernt. Erneut hinzufügen?"</string>
     <string name="picker_readd_confirm" formatted="false">"Erneut hinzufügen"</string>
     <string name="picker_cancel" formatted="false">"Abbrechen"</string>
     <string name="picker_done" formatted="false">"Fertig"</string>
     <string name="discovery_pick" formatted="false">"Videos auswählen"</string>
     <plurals name="picker_add">
-        <item quantity="one">"%1$d zur Bibliothek hinzufügen"</item>
-        <item quantity="other">"%1$d zur Bibliothek hinzufügen"</item>
+        <item quantity="one">"%1$d zur Mediathek hinzufügen"</item>
+        <item quantity="other">"%1$d zur Mediathek hinzufügen"</item>
     </plurals>
     <plurals name="picker_added">
-        <item quantity="one">"%1$d Video hinzugefügt. Es erscheint in Kürze in deiner Bibliothek."</item>
-        <item quantity="other">"%1$d Videos hinzugefügt. Sie erscheinen in Kürze in deiner Bibliothek."</item>
+        <item quantity="one">"%1$d Video hinzugefügt. Es erscheint in Kürze in deiner Mediathek."</item>
+        <item quantity="other">"%1$d Videos hinzugefügt. Sie erscheinen in Kürze in deiner Mediathek."</item>
     </plurals>
-    <string name="picker_banner" formatted="false">"🔒 Durchsuchen nur auf diesem Handy. Nichts hiervon wird an Cablegram gesendet."</string>
-    <string name="picker_banner_personal" formatted="false">"🔒 Durchsuchen nur auf diesem Handy, einschließlich persönlicher Chats. Nichts hiervon wird an Cablegram gesendet."</string>
+    <string name="picker_banner" formatted="false">"🔒 Durchsuchen nur auf diesem Telefon. Nichts hiervon wird an Cablegram gesendet."</string>
+    <string name="picker_banner_personal" formatted="false">"🔒 Durchsuchen nur auf diesem Telefon, einschließlich persönlicher Chats. Nichts hiervon wird an Cablegram gesendet."</string>
     <string name="picker_how" formatted="false">"So funktioniert es"</string>
     <string name="how_title" formatted="false">"So funktioniert es"</string>
-    <string name="how_body" formatted="false">"Cablegram ist auf diesem Handy bei Telegram angemeldet, wie Telegram Desktop. Der Code, der deine Chats ansieht, liegt an einer einzigen Stelle: im Paket app.cablegram.discovery der Handy-App, und der Open-Source-Test der App (TelegramApiSurfaceTest) listet jeden Telegram-Aufruf auf, den sie ausführen darf. Chatnamen, Anzahlen, Nachrichten und Vorschaubilder bleiben auf diesem Handy. Nur die Videos, die du hinzufügst, werden an „Cablegram library“ weitergeleitet."</string>
+    <string name="how_body" formatted="false">"Cablegram ist auf diesem Telefon bei Telegram angemeldet, wie Telegram Desktop. Der Code, der deine Chats liest, liegt an einer einzigen Stelle: im Paket app.cablegram.discovery der Cablegram-App auf dem Telefon. Der Open-Source-Test der App (TelegramApiSurfaceTest) listet jeden Telegram-Aufruf auf, den sie ausführen darf. Chatnamen, Anzahlen, Nachrichten und Vorschaubilder bleiben auf diesem Telefon. Nur die Videos, die du hinzufügst, werden an „Cablegram library“ weitergeleitet."</string>
     <string name="how_link" formatted="false">"Den Test auf GitHub ansehen"</string>
     <string name="discovery_advanced" formatted="false">"Erweiterte Einstellungen"</string>
     <string name="advanced_personal_title" formatted="false">"Auch in persönlichen Chats suchen"</string>
@@ -92,11 +92,11 @@
         <item quantity="other">"%1$d Chats hatten seit der letzten Suche keine neuen Nachrichten und wurden nicht erneut geprüft."</item>
     </plurals>
     <string name="discovery_bots_switch" formatted="false">"Auch in Chats mit Bots suchen"</string>
-    <string name="discovery_bots_hint" formatted="false">"Dazu zählen Download- und Speicher-Bots. Es werden nur Videos und Dateien angesehen, auf diesem Handy."</string>
+    <string name="discovery_bots_hint" formatted="false">"Dazu zählen Download- und Speicher-Bots. Es werden nur Videos und Dateien angesehen, auf diesem Telefon."</string>
     <string name="discovery_bots_title" formatted="false">"Auch in Chats mit Bots suchen?"</string>
-    <string name="discovery_bots_body" formatted="false">"Cablegram sieht sich dann auch die letzten 100 Videos und Dateien in deinen Chats mit Bots an, auf diesem Handy. Nichts davon wird an Cablegram gesendet. Das geschieht erst, wenn du unten auf die Schaltfläche tippst, und du kannst es jederzeit wieder ausschalten."</string>
+    <string name="discovery_bots_body" formatted="false">"Cablegram sieht sich dann auch die letzten 100 Videos und Dateien in deinen Chats mit Bots an, auf diesem Telefon. Nichts davon wird an Cablegram gesendet. Das geschieht erst, wenn du unten auf die Schaltfläche tippst, und du kannst es jederzeit wieder ausschalten."</string>
     <string name="discovery_kind_bot" formatted="false">"Chat mit einem Bot"</string>
-    <string name="picker_banner_bots" formatted="false">"🔒 Durchsuchen nur auf diesem Handy, einschließlich Chats mit Bots. Nichts hiervon wird an Cablegram gesendet."</string>
-    <string name="picker_banner_personal_bots" formatted="false">"🔒 Durchsuchen nur auf diesem Handy, einschließlich persönlicher Chats und Chats mit Bots. Nichts hiervon wird an Cablegram gesendet."</string>
-    <string name="discovery_ask_body_more" formatted="false">"Cablegram durchsucht auf diesem Handy die letzten 100 Videos und Dateien in jedem deiner Kanäle und in jeder deiner Gruppen sowie in den weiteren Chat-Arten, die du eingeschaltet hast, und zählt darunter die langen Videos. Kurze Clips werden übersprungen, solange du das nicht in den „Erweiterten Einstellungen“ änderst."</string>
+    <string name="picker_banner_bots" formatted="false">"🔒 Durchsuchen nur auf diesem Telefon, einschließlich Chats mit Bots. Nichts hiervon wird an Cablegram gesendet."</string>
+    <string name="picker_banner_personal_bots" formatted="false">"🔒 Durchsuchen nur auf diesem Telefon, einschließlich persönlicher Chats und Chats mit Bots. Nichts hiervon wird an Cablegram gesendet."</string>
+    <string name="discovery_ask_body_more" formatted="false">"Cablegram durchsucht auf diesem Telefon die letzten 100 Videos und Dateien in jedem deiner Kanäle und in jeder deiner Gruppen sowie in den weiteren Chat-Arten, die du eingeschaltet hast, und zählt darunter die langen Videos. Kurze Clips werden übersprungen, solange du das nicht in den „Erweiterten Einstellungen“ änderst."</string>
 </resources>

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telegram sign-in, Telegram section and profile lock on the TV. -->
+<resources>
+    <string name="tg_sign_in_title">"ورود با تلگرام"</string>
+    <string name="tg_consent_versions">"با ادامه، شرایط استفاده (%1$s) و سیاست حریم خصوصی (%2$s) Cablegram را می‌پذیرید. متن این اسناد به‌ترتیب در cablegram.app/terms و cablegram.app/privacy در دسترس است."</string>
+    <string name="tg_consent">"با ادامه، شرایط استفاده و سیاست حریم خصوصی Cablegram را می‌پذیرید. متن این اسناد به‌ترتیب در cablegram.app/terms و cablegram.app/privacy در دسترس است."</string>
+    <string name="tg_pair_instead_hint">"از قبل از Cablegram روی گوشی استفاده می‌کنید؟ می‌توانید به‌جای ورود با تلگرام، تلویزیون را به گوشی متصل کنید."</string>
+    <string name="tg_age_confirm">"تأیید می‌کنم که به حداقل سن لازم برای استفاده از Cablegram رسیده‌ام"</string>
+    <string name="tg_age_missing">"ابتدا تأیید کنید که به حداقل سن لازم رسیده‌اید."</string>
+    <string name="tg_pair_with_phone">"اتصال به گوشی"</string>
+    <string name="tg_qr_instructions">"تلگرام را روی گوشی باز کنید. به تنظیمات ← دستگاه‌ها ← اتصال دستگاه دسکتاپ بروید و این کد را اسکن کنید."</string>
+    <string name="tg_use_phone_number">"ورود با شمارهٔ تلفن"</string>
+    <string name="tg_qr_description">"کد QR ورود به تلگرام"</string>
+    <string name="tg_qr_loading">"در حال بارگذاری کد QR…"</string>
+    <string name="tg_enter_phone">"شمارهٔ تلفن را وارد کنید"</string>
+    <string name="tg_enter_code">"کد تلگرام را وارد کنید"</string>
+    <string name="tg_password_title">"رمز تأیید دومرحله‌ای تلگرام"</string>
+    <string name="tg_submit">"ارسال"</string>
+    <string name="tg_phone_invalid">"این شمارهٔ تلفن معتبر نیست."</string>
+    <string name="tg_code_wrong">"کد نادرست است یا منقضی شده است."</string>
+    <string name="tg_password_too_many">"تعداد دفعات وارد کردن رمز اشتباه از حد مجاز گذشته است. لطفاً مراحل ورود را از ابتدا شروع کنید."</string>
+    <string name="tg_sign_in_failed">"ورود به تلگرام ناموفق بود. لطفاً دوباره تلاش کنید."</string>
+    <string name="tg_choose_account_title">"حساب را در تلگرام انتخاب کنید"</string>
+    <string name="tg_choose_account_body">"این حساب تلگرام به چند حساب Cablegram متصل است. ربات Cablegram برایتان پیامی فرستاده است. در همان پیام، حسابی را که می‌خواهید روی این تلویزیون استفاده کنید انتخاب کنید."</string>
+    <string name="tg_signing_in">"در حال ورود به Cablegram…"</string>
+    <string name="tg_ambiguous">"این حساب تلگرام به چند حساب Cablegram متصل است. به‌جای این روش، تلویزیون را به گوشی متصل کنید."</string>
+    <string name="tg_other_account">"با حساب تلگرام دیگری وارد شده‌اید."</string>
+    <string name="tg_bot_timeout">"در مهلت تعیین‌شده، تأییدی از ربات Cablegram دریافت نشد. دوباره امتحان کنید."</string>
+    <string name="tg_lock_allow_title">"در تلگرام تأیید کنید"</string>
+    <string name="tg_lock_ask_again">"ارسال دوبارهٔ درخواست به تلگرام"</string>
+    <string name="tg_lock_bot_blocked">"ربات Cablegram در تلگرام مسدود شده است. برای رفع مسدودی و ارسال دوبارهٔ درخواست، «ارسال دوبارهٔ درخواست به تلگرام» را انتخاب کنید."</string>
+    <string name="tg_lock_check_telegram">"پیام ربات Cablegram را در تلگرام باز کنید و دسترسی این تلویزیون را تأیید کنید."</string>
+    <string name="tg_lock_check_telegram_or_phone">"پیام ربات Cablegram را در تلگرام باز کنید و دسترسی این تلویزیون را تأیید کنید. همچنین می‌توانید در برنامهٔ Cablegram روی گوشی، «اجازه دادن» را بزنید."</string>
+    <string name="section_prompt_title">"روی این تلویزیون"</string>
+    <string name="section_prompt_body">"Cablegram روی همین تلویزیون، کانال‌ها و گروه‌های شما را برای یافتن ویدیوهای طولانی جست‌وجو می‌کند. هیچ اطلاعاتی از سایر گفت‌وگوها به خارج از این تلویزیون ارسال نمی‌شود."</string>
+    <string name="section_prompt_lock">"از این پس، باز کردن این حساب روی این تلویزیون به تأیید شما در تلگرام نیاز دارد."</string>
+    <string name="section_looking">"در حال جست‌وجوی ویدیو روی این تلویزیون…"</string>
+    <string name="section_personal_chats">"گفت‌وگوهای شخصی: %1$s"</string>
+    <string name="section_saved_messages">"پیام‌های ذخیره‌شده: %1$s"</string>
+    <string name="section_on">"فعال"</string>
+    <string name="section_untitled_chat">"گفت‌وگوی بدون نام"</string>
+    <string name="section_connect_on_phone">"برای افزودن ویدیو به کتابخانه، تلگرام را در برنامهٔ Cablegram روی گوشی متصل کنید."</string>
+    <string name="section_added">"«%1$s» به کتابخانه اضافه شد."</string>
+    <string name="section_back_to_chats">"بازگشت به گفت‌وگوهای تلگرام من"</string>
+    <string name="section_my_chats">"گفت‌وگوهای تلگرام من"</string>
+    <string name="section_look_again">"جست‌وجوی دوباره"</string>
+    <string name="welcome_pick_on_phone">"ویدیویی را روی گوشی انتخاب کنید تا اینجا پخش شود."</string>
+    <string name="welcome_connect_telegram">"پیشنهاد می‌کنیم حساب تلگرام خود را از طریق برنامهٔ Cablegram روی گوشی یا تنظیمات این تلویزیون متصل کنید تا حتی وقتی گوشی خاموش است، بتوانید روی تلویزیون ویدیو تماشا کنید."</string>
+    <string name="welcome_subtitles">"از طریق گوشی، زیرنویس را به زبان دلخواهتان انتخاب کنید."</string>
+    <string name="section_off">"غیرفعال"</string>
+    <plurals name="tg_try_again_minutes">
+        <item quantity="one">"%1$d دقیقهٔ دیگر دوباره امتحان کنید."</item>
+        <item quantity="other">"%1$d دقیقهٔ دیگر دوباره امتحان کنید."</item>
+    </plurals>
+    <plurals name="tg_password_wrong">
+        <item quantity="one">"رمز اشتباه است. %1$d بار دیگر می‌توانید امتحان کنید."</item>
+        <item quantity="other">"رمز اشتباه است. %1$d بار دیگر می‌توانید امتحان کنید."</item>
+    </plurals>
+    <string name="discovery_look" formatted="false">"جست‌وجوی ویدیو"</string>
+    <string name="discovery_not_now" formatted="false">"فعلاً نه"</string>
+    <string name="discovery_stop" formatted="false">"توقف"</string>
+    <string name="discovery_manage" formatted="false">"مدیریت گفت‌وگوها"</string>
+    <string name="discovery_advanced" formatted="false">"تنظیمات پیشرفته"</string>
+    <string name="discovery_kind_saved" formatted="false">"پیام‌های ذخیره‌شده"</string>
+    <string name="discovery_show_empty" formatted="false">"نمایش %1$d گفت‌وگو بدون ویدیو"</string>
+    <string name="discovery_checked" formatted="false">"%1$d از %2$d گفت‌وگو بررسی شد"</string>
+    <plurals name="discovery_videos">
+        <item quantity="one">"%1$d ویدیو در میان ۱۰۰ مورد اخیر"</item>
+        <item quantity="other">"%1$d ویدیو در میان ۱۰۰ مورد اخیر"</item>
+    </plurals>
+    <plurals name="discovery_videos_about">
+        <item quantity="one">"حدود %1$d ویدیو در میان ۱۰۰ مورد اخیر"</item>
+        <item quantity="other">"حدود %1$d ویدیو در میان ۱۰۰ مورد اخیر"</item>
+    </plurals>
+    <string name="advanced_min_option" formatted="false">"%1$d دقیقه"</string>
+    <string name="advanced_min_any">"بدون محدودیت"</string>
+    <string name="ui_next_1ff57a" formatted="false">"بعدی"</string>
+    <string name="ui_delete_e2d0a5" formatted="false">"حذف"</string>
+    <string name="ui_add_to_library_2bf9ea" formatted="false">"افزودن به کتابخانه"</string>
+    <string name="picker_in_library" formatted="false">"در کتابخانه"</string>
+</resources>

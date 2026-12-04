@@ -31,7 +31,7 @@
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "این ایمیل از قبل به حساب Apple دیگری وصل است."
+            "value": "این ایمیل از قبل به حساب Apple دیگری متصل است."
           }
         },
         "it": {
@@ -72,7 +72,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple no compartió una dirección de correo. Permite compartir tu correo (u Ocultar mi correo) e inténtalo de nuevo."
+            "value": "Apple no ha compartido una dirección de correo. Comparte tu correo o usa «Ocultar mi correo» e inténtalo de nuevo."
           }
         },
         "fa": {
@@ -84,13 +84,13 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple non ha condiviso un indirizzo email. Consenti la condivisione dell'email (o Nascondi la mia email) e riprova."
+            "value": "Apple non ha condiviso un indirizzo email. Consenti la condivisione dell’email (oppure scegli «Nascondi la mia email») e riprova."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple не передал адрес электронной почты. Разрешите передачу почты (или «Скрыть e-mail») и попробуйте снова."
+            "value": "Apple не передала адрес электронной почты. Разрешите передачу своего адреса (или выберите «Скрыть e-mail») и попробуйте снова."
           }
         }
       }
@@ -278,7 +278,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Выбрать из Файлов"
+            "value": "Выбрать из приложения «Файлы»"
           }
         }
       }
@@ -325,7 +325,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Выбрать из Фото"
+            "value": "Выбрать из «Фото»"
           }
         }
       }
@@ -336,13 +336,13 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يرى Cablegram فقط الفيديوهات التي سمحت بها في الصور."
+            "value": "لا يستطيع Cablegram الوصول إلا إلى الفيديوهات التي سمحت له بالوصول إليها في «الصور»."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cablegram sieht nur die Videos, die Sie in Fotos freigegeben haben."
+            "value": "Cablegram sieht nur die Videos, die du in Fotos freigegeben hast."
           }
         },
         "en": {
@@ -354,25 +354,25 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cablegram solo ve los vídeos que permitiste en Fotos."
+            "value": "Cablegram solo puede ver los vídeos de Fotos a los que le has dado acceso."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cablegram فقط ویدیوهایی را می‌بیند که در عکس‌ها اجازه داده‌اید."
+            "value": "Cablegram فقط ویدیوهایی را می‌بیند که در عکس‌ها اجازهٔ دسترسی به آن‌ها را داده‌اید."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cablegram vede solo i video che hai consentito in Foto."
+            "value": "Cablegram può vedere solo i video a cui hai consentito l’accesso in Foto."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cablegram видит только те видео, которые вы разрешили в Фото."
+            "value": "Cablegram видит только те видео в «Фото», к которым вы разрешили доступ."
           }
         }
       }
@@ -389,7 +389,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie Videos aus Fotos oder Dateien oder fügen Sie einen Ordner hinzu. Cablegram listet sie dort auf, wo sie liegen, und kopiert nichts."
+            "value": "Wähle Videos aus Fotos oder Dateien oder füge einen Ordner hinzu. Cablegram listet sie dort auf, wo sie liegen, und kopiert nichts."
           }
         },
         "en": {
@@ -407,7 +407,7 @@
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "ویدیوها را از عکس‌ها یا فایل‌ها انتخاب کنید یا پوشه‌ای اضافه کنید. Cablegram آن‌ها را همان‌جا که هستند فهرست می‌کند و چیزی کپی نمی‌کند."
+            "value": "ویدیوها را از عکس‌ها یا فایل‌ها انتخاب کنید یا پوشه‌ای اضافه کنید. Cablegram آن‌ها را در محل فعلی‌شان فهرست می‌کند و چیزی کپی نمی‌کند."
           }
         },
         "it": {
@@ -419,7 +419,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Выберите видео из Фото или Файлов либо добавьте папку. Cablegram показывает их там, где они лежат, и ничего не копирует."
+            "value": "Выберите видео из приложений «Фото» или «Файлы» либо добавьте папку. Cablegram показывает их в списке, не меняя их расположение и ничего не копируя."
           }
         }
       }
@@ -483,7 +483,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Zugriff auf Fotos ist aus. Aktivieren Sie ihn in den Einstellungen für Cablegram, um Videos aus Fotos zu wählen."
+            "value": "Der Zugriff auf Fotos ist deaktiviert. Aktiviere ihn in den Einstellungen für Cablegram, um Videos aus Fotos auszuwählen."
           }
         },
         "en": {
@@ -501,7 +501,7 @@
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "دسترسی به عکس‌ها خاموش است. برای انتخاب ویدیو از عکس‌ها، آن را در تنظیمات برای Cablegram روشن کنید."
+            "value": "دسترسی به عکس‌ها غیرفعال است. برای انتخاب ویدیو از عکس‌ها، این دسترسی را در تنظیمات برای Cablegram فعال کنید."
           }
         },
         "it": {
@@ -513,7 +513,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Доступ к фото выключен. Включите его для Cablegram в настройках, чтобы выбирать видео из фото."
+            "value": "Доступ к «Фото» отключён. Включите его для Cablegram в настройках, чтобы выбирать видео из «Фото»."
           }
         }
       }
@@ -524,7 +524,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "السماح بمزيد من الفيديوهات"
+            "value": "السماح بالوصول إلى مزيد من الفيديوهات"
           }
         },
         "de": {
@@ -542,25 +542,25 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Permitir más vídeos"
+            "value": "Permitir el acceso a más vídeos"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "اجازهٔ ویدیوهای بیشتر"
+            "value": "اجازهٔ دسترسی به ویدیوهای بیشتر"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Consenti altri video"
+            "value": "Consenti l’accesso ad altri video"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Разрешить больше видео"
+            "value": "Разрешить доступ к другим видео"
           }
         }
       }
@@ -571,7 +571,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "أبقِ Cablegram مفتوحًا أثناء تشغيل التلفزيون لمقاطع الفيديو من هذا الـ iPhone."
+            "value": "أبقِ Cablegram مفتوحًا أثناء تشغيل التلفزيون للفيديوهات من جهاز iPhone هذا."
           }
         },
         "de": {
@@ -589,7 +589,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantén Cablegram abierto mientras tu TV reproduce vídeos de este iPhone."
+            "value": "Mantén Cablegram abierto mientras tu televisor reproduce vídeos de este iPhone."
           }
         },
         "fa": {
@@ -618,7 +618,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "بث عبر المُرحِّل · %1$@ ميغابايت"
+            "value": "بث عبر الخادم الوسيط · %1$@ ميغابايت"
           }
         },
         "de": {
@@ -636,19 +636,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transmitiendo por relé · %1$@ MB"
+            "value": "Transmitiendo a través del servicio de retransmisión · %1$@ MB"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "پخش از طریق رله · %1$@ مگابایت"
+            "value": "پخش از طریق سرور واسط · %1$@ مگابایت"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Streaming tramite relay · %1$@ MB"
+            "value": "Streaming tramite server di inoltro · %1$@ MB"
           }
         },
         "ru": {
@@ -665,7 +665,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "بث عبر المُرحِّل · %1$@ ميغابايت من بيانات الجوال"
+            "value": "بث عبر الخادم الوسيط · %1$@ ميغابايت من بيانات الجوّال"
           }
         },
         "de": {
@@ -683,19 +683,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transmitiendo por relé · %1$@ MB de datos móviles"
+            "value": "Transmitiendo a través del servicio de retransmisión · %1$@ MB de datos móviles"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "پخش از طریق رله · %1$@ مگابایت داده همراه"
+            "value": "پخش از طریق سرور واسط · %1$@ مگابایت مصرف اینترنت همراه"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Streaming tramite relay · %1$@ MB di dati mobili"
+            "value": "Streaming tramite server di inoltro · %1$@ MB di dati mobili"
           }
         },
         "ru": {
@@ -736,7 +736,7 @@
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "در حال پخش برای %1$@"
+            "value": "در حال ارسال ویدیو به %1$@"
           }
         },
         "it": {
@@ -765,7 +765,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cablegram ist auf diesem Handy bei Telegram angemeldet, wie Telegram Desktop. Der Code, der deine Chats ansieht, liegt an einer einzigen Stelle: im Ordner Discovery des CablegramCore-Pakets der App, und der Open-Source-Test der App (DiscoverySurfaceTests) listet jeden Telegram-Aufruf auf, den sie ausführen darf. Chatnamen, Anzahlen, Nachrichten und Vorschaubilder bleiben auf diesem Handy. Nur die Videos, die du hinzufügst, werden an „Cablegram library“ weitergeleitet."
+            "value": "Cablegram ist auf diesem Telefon bei Telegram angemeldet, wie Telegram Desktop. Der Code, der deine Chats liest, liegt an einer einzigen Stelle: im Ordner Discovery des CablegramCore-Pakets der App. Der Open-Source-Test der App (DiscoverySurfaceTests) listet jeden Telegram-Aufruf auf, den sie ausführen darf. Chatnamen, Anzahlen, Nachrichten und Vorschaubilder bleiben auf diesem Telefon. Nur die Videos, die du hinzufügst, werden an „Cablegram library“ weitergeleitet."
           }
         },
         "en": {
@@ -783,7 +783,7 @@
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cablegram روی این گوشی مثل Telegram Desktop وارد Telegram شده است. کدی که گفتگوهای شما را بررسی می‌کند فقط در یک جا قرار دارد: پوشهٔ Discovery در بستهٔ CablegramCore برنامه، و آزمون متن‌باز برنامه (DiscoverySurfaceTests) تمام درخواست‌هایی را که مجاز است به Telegram بفرستد فهرست می‌کند. نام گفتگوها، تعدادها، پیام‌ها و پیش‌نمایش‌ها روی همین گوشی می‌مانند. فقط ویدیوهایی که اضافه می‌کنید به «Cablegram library» هدایت می‌شوند."
+            "value": "Cablegram روی این گوشی مثل Telegram Desktop وارد Telegram شده است. کدی که گفت‌وگوهای شما را بررسی می‌کند فقط در یک جا قرار دارد: پوشهٔ Discovery در بستهٔ CablegramCore برنامه، و آزمون متن‌باز برنامه (DiscoverySurfaceTests) تمام درخواست‌هایی را که مجاز است به Telegram بفرستد فهرست می‌کند. نام گفت‌وگوها، تعدادها، پیام‌ها و پیش‌نمایش‌ها روی همین گوشی می‌مانند. فقط ویدیوهایی که اضافه می‌کنید به «Cablegram library» فوروارد می‌شوند."
           }
         },
         "it": {

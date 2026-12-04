@@ -188,27 +188,27 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                                 if (st.choosingAccount) {
                                     val cancelFocus = remember { FocusRequester() }
                                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                        Text("Choose the account in Telegram", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+                                        Text(ui.getString(R.string.tg_choose_account_title), color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
                                         Text(
-                                            "This Telegram account is used by more than one Cablegram account. The Cablegram bot sent you a message: choose the account for this TV there.",
+                                            ui.getString(R.string.tg_choose_account_body),
                                             color = Muted,
                                             fontSize = 17.sp,
                                             lineHeight = 24.sp,
                                             textAlign = TextAlign.Center,
                                             modifier = Modifier.widthIn(max = 640.dp),
                                         )
-                                        Button(onClick = viewModel::cancelStandaloneSignIn, modifier = Modifier.focusRequester(cancelFocus)) { Text("Cancel") }
+                                        Button(onClick = viewModel::cancelStandaloneSignIn, modifier = Modifier.focusRequester(cancelFocus)) { Text(ui.getString(R.string.ui_cancel_19766e)) }
                                     }
                                     LaunchedEffect(Unit) { runCatching { cancelFocus.requestFocus() } }
                                 } else {
-                                    Text("Signing in to Cablegram...", color = Color.White)
+                                    Text(ui.getString(R.string.tg_signing_in), color = Color.White)
                                 }
                             }
                             StandaloneStep.Error -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                    Text(st.errorText ?: "Telegram sign-in failed", color = Color(0xFFFF6B6B))
+                                    Text(st.errorText ?: ui.getString(R.string.tg_sign_in_failed), color = Color(0xFFFF6B6B))
                                     BackHandler(onBack = viewModel::cancelStandaloneSignIn)
-                                    Button(onClick = viewModel::cancelStandaloneSignIn) { Text("Back") }
+                                    Button(onClick = viewModel::cancelStandaloneSignIn) { Text(ui.getString(R.string.ui_back_76900f)) }
                                 }
                             }
                         }
@@ -578,7 +578,7 @@ private fun PhoneApprovalPanel(
             BrandMark()
             Spacer(Modifier.height(24.dp))
             Text(
-                if (botLinked) "Allow in Telegram" else ui.getString(R.string.ui_allow_on_your_phone_f78aa2),
+                if (botLinked) ui.getString(R.string.tg_lock_allow_title) else ui.getString(R.string.ui_allow_on_your_phone_f78aa2),
                 color = Muted,
                 fontSize = 16.sp,
             )
@@ -586,9 +586,9 @@ private fun PhoneApprovalPanel(
             Spacer(Modifier.height(14.dp))
             Text(
                 when {
-                    botBlocked -> "Cablegram's bot is blocked in Telegram. Tap Ask Telegram again to unblock and retry."
-                    botLinked && telegramOnly -> "Check Telegram: the Cablegram bot asked you to allow this TV."
-                    botLinked -> "Check Telegram: the Cablegram bot asked you to allow this TV. Or tap Allow in the Cablegram app on your phone."
+                    botBlocked -> ui.getString(R.string.tg_lock_bot_blocked)
+                    botLinked && telegramOnly -> ui.getString(R.string.tg_lock_check_telegram)
+                    botLinked -> ui.getString(R.string.tg_lock_check_telegram_or_phone)
                     sharedTv -> ui.getString(R.string.ui_other_accounts_use_this_tv_too_so_this_account_s_phone_9a6f28)
                     else -> ui.getString(R.string.ui_this_account_is_locked_open_cablegram_on_a_phone_signe_af553c)
                 },
@@ -599,7 +599,7 @@ private fun PhoneApprovalPanel(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (botBlocked) {
                     Button(onClick = onAskTelegramAgain, colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
-                        Text("Ask Telegram again")
+                        Text(ui.getString(R.string.tg_lock_ask_again))
                     }
                 }
                 Button(
@@ -958,7 +958,7 @@ private fun PairingScreen(
                 }
                 if (offerTelegramSignIn) {
                     Button(onClick = onTelegramSignIn, colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
-                        Text("Sign in with Telegram")
+                        Text(ui.getString(R.string.tg_sign_in_title))
                     }
                 }
                 if (offerReviewerSignIn) {

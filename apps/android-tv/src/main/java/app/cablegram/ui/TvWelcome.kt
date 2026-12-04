@@ -38,9 +38,9 @@ import androidx.tv.material3.Text
  * and says where it lives; the phone's welcome tour carries the detail.
  */
 private val WHAT_YOU_CAN_DO = listOf(
-    "Pick a video on your phone and it plays here.",
-    "Connect Telegram, in the phone app or this TV's Settings, to watch here even when your phone is off. Recommended.",
-    "Choose subtitles in your language from the phone.",
+    app.cablegram.R.string.welcome_pick_on_phone,
+    app.cablegram.R.string.welcome_connect_telegram,
+    app.cablegram.R.string.welcome_subtitles,
 )
 
 /**
@@ -77,7 +77,7 @@ internal fun ConnectedWelcomeDialog(visible: Boolean, onDismiss: () -> Unit) {
             )
             Spacer(Modifier.height(20.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                WHAT_YOU_CAN_DO.forEach { WelcomePoint(it, fontSize = 16.sp) }
+                WHAT_YOU_CAN_DO.forEach { WelcomePoint(ui.getString(it), fontSize = 16.sp) }
             }
             Spacer(Modifier.height(24.dp))
             val startFocus = remember { FocusRequester() }
