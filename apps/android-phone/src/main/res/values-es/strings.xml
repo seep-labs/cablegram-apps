@@ -1123,4 +1123,7 @@
     <string name="feedback_prompt_body" formatted="false">"Cablegram es nuevo y sigue creciendo. Cuéntanos qué funcionó bien, qué se sintió mejorable o qué te gustaría ver después."</string>
     <string name="feedback_prompt_send" formatted="false">"Enviar comentarios"</string>
     <string name="feedback_prompt_later" formatted="false">"Ahora no"</string>
+    <string name="telegram_other_account_signed_out">"Este teléfono tenía la sesión de Telegram iniciada como %1$s, pero esta cuenta de Cablegram usa %2$s. Cablegram cerró la sesión de %1$s en este teléfono. Conecta %2$s aquí para añadir vídeos y aprobar televisores."</string>
+    <string name="telegram_unused_account_signed_out">"Este teléfono tenía la sesión de Telegram iniciada como %1$s, que esta cuenta de Cablegram no usa. Cablegram cerró esa sesión en este teléfono."</string>
+    <string name="telegram_replaced_account">"Telegram %1$s sustituye ahora a %2$s en esta cuenta de Cablegram. Los vídeos del canal de biblioteca de %2$s ya no están disponibles, y los televisores con la sesión de %2$s la cierran."</string>
 </resources>

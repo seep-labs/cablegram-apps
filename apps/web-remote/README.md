@@ -1,8 +1,10 @@
 # Cablegram web remote
 
-A remote control and library browser for people who can't install the Android phone app, such as iPhone
-users. It is a plain web app (no build step, no dependencies) that you add to the Home Screen from Safari:
-**Share → Add to Home Screen**. No App Store account or review is involved.
+A remote control and library browser for people who don't use the Cablegram phone app. It is a plain web app
+(no build step, no dependencies) that you can add to the Home Screen from Safari: **Share → Add to Home Screen**.
+On the official server, the sign-in page also links the iPhone app (App Store) and the Android app (Google Play),
+the store for the current phone first; `config.js` holds both links. Signing in here in the browser still works
+as before.
 
 ## What it does
 

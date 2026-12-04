@@ -188,6 +188,17 @@ class TelegramTvApprovalWatcher(private val context: Context, private val scope:
                 PairLog.i("Telegram TV login ${PairLog.pinTail(request.requestId)}: phone session not ready")
                 return false // stays pending; the TV keeps posting fresh links until the phone is ready
             }
+            // The TV may only get the household's Telegram. A phone still signed in to another account (it switched
+            // Cablegram accounts) would make the TV ask for that account's password and then refuse it: the newest
+            // connection wins, so that old session is signed out here and the owner is asked to connect the right one.
+            val me = (ready as TelegramState.Ready).user
+            val link = client.telegramLink(token)
+            val expected = link?.userId
+            if (link?.linked == true && expected != null && expected != me.id) {
+                PairLog.w("Telegram TV login ${PairLog.pinTail(request.requestId)}: phone is signed in to another Telegram account; signing it out")
+                PhoneTelegram.signOutStale(context, me.displayName, link.displayName)
+                return true
+            }
             // Verified approval: only a Cablegram session is accepted, and it is identified exactly, so the
             // phone can end that TV's session later even when the TV is off (US8), and never another one.
             val outcome = session.approveTvLogin(request.loginLink, session.clientApiId)

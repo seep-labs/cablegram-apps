@@ -304,4 +304,5 @@
     <string name="tv_sort">"مرتب‌سازی: %1$s"</string>
     <string name="tv_sort_title">"عنوان الف–ی"</string>
     <string name="tv_sort_year">"سال"</string>
+    <string name="telegram_signed_in_as_other_account">"این تلویزیون با حساب %1$s وارد تلگرام شد، اما این حساب Cablegram از %2$s استفاده می‌کند؛ پس دوباره خارج شد. با %2$s وارد شوید."</string>
 </resources>

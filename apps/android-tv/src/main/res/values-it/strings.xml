@@ -304,4 +304,5 @@
     <string name="tv_sort">"Ordina: %1$s"</string>
     <string name="tv_sort_title">"Titolo A–Z"</string>
     <string name="tv_sort_year">"Anno"</string>
+    <string name="telegram_signed_in_as_other_account">"Questa TV ha effettuato l\'accesso a Telegram come %1$s, ma questo account Cablegram usa %2$s, quindi si è disconnessa. Accedi con %2$s."</string>
 </resources>

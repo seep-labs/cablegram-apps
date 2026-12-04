@@ -1040,9 +1040,9 @@ fun PlayerScreen(
         // Spec 003: while the phone is asked to allow mobile data, show the Cablegram loop and what
         // to do on the phone instead of a frozen frame.
         if (error == null && transportNotice == WAITING_FOR_PHONE_NOTICE) {
-            TransitionOverlay(phoneApprovalTransition(ui), Modifier.align(Alignment.Center), videoUrl = errorVideoUrl)
+            TransitionOverlay(phoneApprovalTransition(ui), Modifier.align(Alignment.Center), videoUrl = errorVideoUrl, clipPlays = !loaded)
         } else if (error == null) {
-            transition?.let { TransitionOverlay(it, Modifier.align(Alignment.Center), videoUrl = if (it.warning) errorVideoUrl else null) }
+            transition?.let { TransitionOverlay(it, Modifier.align(Alignment.Center), videoUrl = if (it.warning) errorVideoUrl else null, clipPlays = !loaded) }
         }
         // The short banner is for after the handover; the full screen covers the handover itself.
         if (error == null && transition == null && transportNotice != WAITING_FOR_PHONE_NOTICE) transportNotice?.let { notice ->
@@ -1875,9 +1875,13 @@ internal fun transitionTo(url: String, atStart: Boolean = false, resources: andr
     )
 }
 
-/** Full-screen handover: the Cablegram loop and what is happening, instead of a frozen frame. */
+/**
+ * Full-screen handover: the Cablegram loop and what is happening, instead of a frozen frame. The loop stops
+ * ([clipPlays] false) once the film is loaded: on some TVs (a Xiaomi) a clip still playing, even muted, leaves the
+ * film starting under it without sound.
+ */
 @Composable
-internal fun TransitionOverlay(transition: SourceTransition, modifier: Modifier = Modifier, videoUrl: String? = null) {
+internal fun TransitionOverlay(transition: SourceTransition, modifier: Modifier = Modifier, videoUrl: String? = null, clipPlays: Boolean = true) {
     val loopUrl = remember(transition, videoUrl) { videoUrl ?: if (transition.warning) null else app.cablegram.data.getRandomLoadingVideoUrl() }
     Box(
         modifier.fillMaxSize().background(Color(0xFF0B0D10)),
@@ -1892,7 +1896,7 @@ internal fun TransitionOverlay(transition: SourceTransition, modifier: Modifier 
                 Modifier.weight(1f).aspectRatio(16f / 9f)
                     .clip(RoundedCornerShape(18.dp))
                     .background(Color(0xFF15181D)),
-            ) { if (loopUrl == null) ErrorAnimation(transition) else SignatureVideo(loopUrl, muted = true) }
+            ) { if (loopUrl == null) ErrorAnimation(transition) else SignatureVideo(loopUrl.takeIf { clipPlays }, muted = true) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(transition.eyebrow, color = Color(0xFFF3B86A), fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 Text(transition.title, color = Paper, fontSize = 30.sp, fontWeight = FontWeight.Bold)

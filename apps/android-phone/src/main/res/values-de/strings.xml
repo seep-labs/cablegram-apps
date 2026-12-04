@@ -1123,4 +1123,7 @@
     <string name="feedback_prompt_body" formatted="false">"Cablegram ist neu und wächst noch. Sagen Sie uns, was gut lief, was noch hakt oder was Sie sich als Nächstes wünschen."</string>
     <string name="feedback_prompt_send" formatted="false">"Feedback senden"</string>
     <string name="feedback_prompt_later" formatted="false">"Nicht jetzt"</string>
+    <string name="telegram_other_account_signed_out">"Dieses Handy war in Telegram als %1$s angemeldet, aber dieses Cablegram-Konto nutzt %2$s. Cablegram hat %1$s auf diesem Handy abgemeldet. Verbinde hier %2$s, um Videos hinzuzufügen und Fernseher zu bestätigen."</string>
+    <string name="telegram_unused_account_signed_out">"Dieses Handy war in Telegram als %1$s angemeldet, das dieses Cablegram-Konto nicht nutzt. Cablegram hat es auf diesem Handy abgemeldet."</string>
+    <string name="telegram_replaced_account">"Telegram %1$s ersetzt jetzt %2$s für dieses Cablegram-Konto. Videos aus dem Bibliothekskanal von %2$s sind nicht mehr verfügbar, und Fernseher, die mit %2$s angemeldet sind, melden sich ab."</string>
 </resources>

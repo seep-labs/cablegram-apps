@@ -61,7 +61,12 @@ data class AccountCredential(
         get() = userId ?: extractUserIdFromToken(token)
 }
 
-fun extractUserIdFromToken(token: String): String? = runCatching {
+fun extractUserIdFromToken(token: String): String? = tokenClaim(token, "sub")
+
+/** The household a TV or phone token belongs to (its `household_id` claim). Not verified: only to match accounts here. */
+fun extractHouseholdIdFromToken(token: String): String? = tokenClaim(token, "household_id")
+
+private fun tokenClaim(token: String, claim: String): String? = runCatching {
     val parts = token.split(".")
     if (parts.size >= 2) {
         val payload = parts[1]
@@ -71,7 +76,7 @@ fun extractUserIdFromToken(token: String): String? = runCatching {
             java.util.Base64.getUrlDecoder().decode(payload)
         }
         val jsonStr = String(bytes, Charsets.UTF_8)
-        Json.parseToJsonElement(jsonStr).jsonObject["sub"]?.jsonPrimitive?.content
+        Json.parseToJsonElement(jsonStr).jsonObject[claim]?.jsonPrimitive?.content
     } else null
 }.getOrNull()
 
@@ -327,7 +332,14 @@ const val SIGNATURE_CLIP_BASE = "https://media.cablegram.app"
 /** The same bucket's r2.dev address: a fallback only, it is rate-limited. */
 const val LEGACY_CLIP_BASE = "https://pub-e1061ea99e4c4c17bf26411787d5a160.r2.dev"
 
+/** The waiting clip: the Cablegram TV holding a "Your ad here" banner. It has no sound track, so it never holds the
+ * TV's audio while a film starts. The older brand clips are still in the bucket. */
 val DEFAULT_LOADING_VIDEOS = listOf(
+    "$SIGNATURE_CLIP_BASE/gemini_generated_video_70f03baf-nosound.mp4",
+)
+
+/** The clips the opening plays on a cold launch, with their sound: the brand clips, not the ad placeholder above. */
+val OPENING_VIDEOS = listOf(
     "$SIGNATURE_CLIP_BASE/71d5c9fa12bcb2c00065650ec0a9c036_1788595470(1).mp4",
     "$SIGNATURE_CLIP_BASE/8ce3920ad5938019cd4da4a35b10e4d3_1788596836%20copy.mp4",
     "$SIGNATURE_CLIP_BASE/Italy.mp4",
@@ -344,6 +356,8 @@ val DEFAULT_LOADING_VIDEOS = listOf(
     "$SIGNATURE_CLIP_BASE/mexico.mp4",
     "$SIGNATURE_CLIP_BASE/russia.mp4",
 )
+
+fun getRandomOpeningVideoUrl(): String = if (SignatureClips.enabled) SignatureClips.pick(OPENING_VIDEOS) else ""
 
 fun getRandomLoadingVideoUrl(): String = if (SignatureClips.enabled) SignatureClips.pick(DEFAULT_LOADING_VIDEOS) else ""
 

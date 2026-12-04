@@ -2,7 +2,7 @@ import "./abort-polyfill"; // first, before anything creates an AbortController
 import "./style.css";
 import { keepFitted } from "./fit-window";
 import { ApiError, createApi, preflight, relayMessage } from "./api";
-import { API_BASE, WEB_APP_BASE } from "./config";
+import { API_BASE, LOADING_CLIP_URL, WEB_APP_BASE } from "./config";
 import {
   ASPECTS, AUTO_HIDE_MS, formatSpeed, formatTime, hideControls, initialHud, menuOpen, menuOptions, reduceHud, SCRUB_COMMIT_MS,
   SEEK_FLASH_MS, SEEK_STEP_MS, SPEEDS, timelineActive,
@@ -23,7 +23,7 @@ import { engineFailureMessage, EMBEDDED, lazySource, openEngine, silentVideoNoti
 import { SourceError } from "tv-media";
 import type { ByteSource } from "tv-media";
 import type { TelegramRef } from "./telegram-identity";
-import { checkCode, clearSession, newTvKeys, openSealed, saveSession, savedSession } from "./telegram-link";
+import { checkCode, clearSession, moveSession, newTvKeys, openSealed, saveSession, savedSession, takeAllSessions, takeSession } from "./telegram-link";
 import { DiscoveryController, DiscoveryStore } from "./telegram-discovery";
 import { formatFloodWaitMinutes, mapTelegramError, runQrSignInLoop, verifyTelegramUserIdMatch } from "./telegram-standalone";
 import { renderTelegramSection } from "./telegram-section";
@@ -283,7 +283,7 @@ async function pair(canCancel = profileEntries.length > 0) {
       if (run !== pairingRun) return;
       if (status.status === "paired" && status.accessToken) {
         pairingRun++;
-        store.addAccount({ sessionId: session.sessionId, token: status.accessToken, lanCapability: status.lanCapability });
+        addPairedAccount({ sessionId: session.sessionId, token: status.accessToken, lanCapability: status.lanCapability });
         connectedWelcome = true;
         void loadProfiles();
       } else if (status.status === "expired") pair(canCancel);
@@ -361,7 +361,7 @@ async function telegramQrSignInScreen(
   };
 
   const qrHost = h("div", "qr-white");
-  const statusEl = h("div", "qr-caption", "Open Telegram on your phone -> Settings -> Devices -> Link Desktop Device and scan this.");
+  const statusEl = h("div", "qr-caption", "Open Telegram on your phone → Settings → Devices → Link Desktop Device and scan this.");
   show([h("div", "pairing", undefined, [
     h("div", "pairing-text", undefined, [
       brandMark(),
@@ -521,10 +521,30 @@ async function finishStandaloneTelegramSignIn(
   }
   void backend.disconnect();
 
-  const deadline = Date.now() + 30_000;
-  while (Date.now() < deadline) {
+  let deadline = Date.now() + 30_000;
+  let choosing = false;
+  let cancelled = false;
+  while (Date.now() < deadline && !cancelled) {
     try {
       const st = await api.telegramStartState(session, startInfo.id);
+      if (cancelled) return;
+      if (st.state === "choosing" && !choosing) {
+        // Several Cablegram accounts use this Telegram: the person picks one in the bot, so wait longer.
+        choosing = true;
+        deadline = Date.now() + 5 * 60_000;
+        const cancel = () => { cancelled = true; void pair(canCancel); };
+        const cancelButton = button("Cancel", cancel, "raised", true);
+        cancelButton.setAttribute("data-autofocus", "");
+        show([h("div", "unhappy", undefined, [
+          h("div", "unhappy-text", undefined, [
+            h("div", "eyebrow coral", "CABLEGRAM"),
+            h("div", "unhappy-title", "Choose the account in Telegram"),
+            h("div", "unhappy-message", "This Telegram account is used by more than one Cablegram account. The Cablegram bot sent you a message: choose the account for this TV there."),
+            h("div", "stack", undefined, [cancelButton]),
+          ]),
+        ])], cancel);
+      }
+      if (st.state === "expired") break;
       if (st.state === "ambiguous") {
         errorScreen(
           "Multiple Cablegram accounts",
@@ -535,6 +555,7 @@ async function finishStandaloneTelegramSignIn(
         return;
       }
       const p = await api.pairingStatus(session);
+      if (cancelled) return;
       if (p.status === "paired" && p.accessToken) {
         const me = await api.me(p.accessToken);
         if (!verifyTelegramUserIdMatch(me.user?.telegramUserId, auth.userId)) {
@@ -548,7 +569,7 @@ async function finishStandaloneTelegramSignIn(
           return;
         }
         saveSession(session.sessionId, auth.sessionString, localStorage);
-        store.addAccount({ sessionId: session.sessionId, token: p.accessToken, lanCapability: p.lanCapability });
+        addPairedAccount({ sessionId: session.sessionId, token: p.accessToken, lanCapability: p.lanCapability });
         connectedWelcome = true;
         void loadProfiles();
         return;
@@ -556,6 +577,7 @@ async function finishStandaloneTelegramSignIn(
     } catch { /* keep polling */ }
     await new Promise((r) => setTimeout(r, 1500));
   }
+  if (cancelled) return;
   errorScreen("Sign-in timed out", "Telegram bot did not confirm in time.", [
     button("Try again", () => pair(canCancel), "raised", true),
   ], () => pair(canCancel));
@@ -586,7 +608,7 @@ function reviewerCodeScreen(session: DeviceSession, email: string, canCancel: bo
       await api.reviewerSignIn(session, email, digits);
       const paired = await api.pairingStatus(session);
       if (paired.status !== "paired" || !paired.accessToken) throw new Error(paired.status);
-      store.addAccount({ sessionId: session.sessionId, token: paired.accessToken, lanCapability: paired.lanCapability });
+      addPairedAccount({ sessionId: session.sessionId, token: paired.accessToken, lanCapability: paired.lanCapability });
       connectedWelcome = true;
       void loadProfiles();
     } catch (e) {
@@ -637,7 +659,7 @@ async function fetchProfileEntries(): Promise<{ entries: ProfileEntry[]; failed:
     try {
       (await api.profiles(account.token)).forEach((profile) => entries.push({ profile, account }));
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) store.removeAccount(account.sessionId);
+      if (e instanceof ApiError && e.status === 401) forgetAccount(account.sessionId);
       else failed = true;
     }
   }
@@ -861,7 +883,10 @@ function confirmUnpair(onUnpair: () => void, title = "Unpair this TV?",
 
 async function unpairEverything() {
   loading("Unpairing…");
+  // Every account's Telegram on this TV signs out too; the application's Telegram identity is fetched while a sign-in still works.
+  const config = telegramConfigForSignOut();
   await Promise.all(store.accounts().map((a) => api.revokeSelf(a.token).catch(() => {})));
+  signOutTelegram(takeAllSessions(), config);
   store.clearAccounts();
   stopLive();
   current = null; videos = []; profileEntries = [];
@@ -872,11 +897,50 @@ async function removeCurrentAccount() {
   const account = current?.account;
   if (!account) return;
   loading("Removing this account…");
+  const config = telegramConfigForSignOut();
   await api.revokeSelf(account.token).catch(() => {});
-  store.removeAccount(account.sessionId);
+  forgetAccount(account.sessionId, config);
   stopLive();
   current = null; videos = [];
   void loadProfiles();
+}
+
+/**
+ * A pairing finished. The same account paired again replaces its old sign-ins here (the server already did), and their
+ * Telegram session moves to the new one, so the TV keeps streaming (issue #219).
+ */
+function addPairedAccount(account: store.Account) {
+  for (const old of store.sameAccount(account)) {
+    const dropped = moveSession(old.sessionId, account.sessionId);
+    if (dropped) signOutTelegram([dropped]);
+    store.removeAccount(old.sessionId);
+  }
+  store.addAccount(account);
+}
+
+/** An account left this TV: its sign-in and its own Telegram session go; the other accounts keep theirs. */
+function forgetAccount(sessionId: string, config?: Promise<TelegramConfig | null>) {
+  const session = takeSession(sessionId);
+  if (session) signOutTelegram([session], config);
+  store.removeAccount(sessionId);
+}
+
+type TelegramConfig = { apiId: number; apiHash: string };
+
+function telegramConfigForSignOut(): Promise<TelegramConfig | null> {
+  if (import.meta.env.VITE_TG_DIRECT !== "1") return Promise.resolve(null);
+  return api.telegramClientConfig().catch(() => null);
+}
+
+/** Ends Telegram sessions this TV no longer keeps, so they leave the person's Telegram devices. Best effort, in the background. */
+function signOutTelegram(sessions: string[], config: Promise<TelegramConfig | null> = telegramConfigForSignOut()) {
+  if (!sessions.length || import.meta.env.VITE_TG_DIRECT !== "1") return;
+  void (async () => {
+    const cfg = await config;
+    if (!cfg) return;
+    const mod = await telegramModule();
+    for (const session of sessions) await mod.signOut(cfg, session).catch(() => {});
+  })().catch(() => {});
 }
 
 /** Shown once over the library right after pairing. "Start watching" has focus, so OK or Back closes it. */
@@ -1062,7 +1126,7 @@ async function loadLibrary() {
   try {
     videos = await api.catalog(entry.profile.id);
   } catch (e) {
-    if (e instanceof ApiError && e.status === 401) { store.removeAccount(entry.account.sessionId); stopLive(); current = null; void loadProfiles(); return; }
+    if (e instanceof ApiError && e.status === 401) { forgetAccount(entry.account.sessionId); stopLive(); current = null; void loadProfiles(); return; }
     errorScreen("Can't load your library", "Check the TV's internet connection and try again.",
       [button("Try again", () => loadLibrary())], () => picker());
     return;
@@ -1654,8 +1718,7 @@ function settingsPanel(): HTMLElement {
           const st = await api.deleteAccountTelegramStatus(del.id, del.pollToken);
           if (st.status === "deleted") {
             new DiscoveryStore(current.account.sessionId, localStorage).clear();
-            clearSession(current.account.sessionId, localStorage);
-            store.removeAccount(current.account.sessionId);
+            forgetAccount(current.account.sessionId, Promise.resolve(cfg));
             current = null;
             void pair(false);
             return;
@@ -1776,6 +1839,33 @@ function diagnosticsScreen(back: () => void = () => libraryScreen()) {
 
 // ---- Playback ----------------------------------------------------------------------------------------------------
 
+/**
+ * The silent waiting clip, looping. Leaving the screen releases it fully (no src, reloaded empty), not just pauses it:
+ * many TVs have one hardware video decoder, and the film's player needs it.
+ */
+function loadingClip(): { el: HTMLVideoElement; release: () => void } | null {
+  if (!LOADING_CLIP_URL) return null;
+  const el = document.createElement("video");
+  el.className = "start-clip";
+  el.muted = true;
+  el.setAttribute("muted", "");
+  el.loop = true;
+  el.autoplay = true;
+  el.setAttribute("playsinline", "");
+  // Decoration only: a clip that can't load disappears and the card still shows.
+  el.onerror = () => { el.style.display = "none"; };
+  el.src = LOADING_CLIP_URL;
+  return {
+    el,
+    release: () => {
+      el.onerror = null;
+      el.pause();
+      el.removeAttribute("src");
+      el.load();
+    },
+  };
+}
+
 async function startPlayback(v: Title) {
   const entry = current;
   if (!entry) return;
@@ -1787,10 +1877,13 @@ async function startPlayback(v: Title) {
     controller.abort();
     back();
   };
+  const clip = loadingClip();
   show([h("div", "player-start", undefined, [h("div", "start-card", undefined, [
+    ...(clip ? [clip.el] : []),
     h("div", "start-title", "Starting playback…"),
     h("div", "start-sub", displayTitle(v)),
   ])])], cancel);
+  if (clip) screenCleanup.push(clip.release);
   let playback: Playback;
   try {
     playback = await api.resolvePlayback(v, entry.account.lanCapability, {
@@ -1856,6 +1949,7 @@ async function startPlayback(v: Title) {
   // A missing subtitle never stops playback.
   const smart = await api.subtitles(v.id).catch(() => [] as SmartSubtitle[]);
   if (cancelled) return;
+  clip?.release(); // before the film's <video> exists, so it gets the decoder
   playerScreen(v, entry.profile, playback.url ?? "", undefined, 0, smart, playback.engine ? "engine" : "plain", playback.telegram);
 }
 

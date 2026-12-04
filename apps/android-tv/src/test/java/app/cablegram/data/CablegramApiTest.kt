@@ -762,6 +762,14 @@ class CablegramApiTest {
     }
 
     @Test
+    fun `extracts household id from a TV token, which has no user`() {
+        val token = "eyJhbGciOiJIUzI1NiJ9.eyJzY29wZSI6ICJ0diIsICJkZXZpY2VfaWQiOiAiZGV2LTEiLCAiaG91c2Vob2xkX2lkIjogImhvdXNlLTQyIn0.dummy"
+        assertEquals("house-42", extractHouseholdIdFromToken(token))
+        assertEquals(null, extractUserIdFromToken(token))
+        assertEquals(null, extractHouseholdIdFromToken("not-a-jwt"))
+    }
+
+    @Test
     fun `extracts user id from JWT token`() {
         val token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLXV1aWQtMTIzNCIsInNjb3BlIjoidHYiLCJzZXNzaW9uSWQiOiJzZXNzaW9uLXV1aWQtNTY3OCJ9.dummy"
         val userId = extractUserIdFromToken(token)

@@ -196,6 +196,14 @@ final class TelegramTvWork {
         guard await session.first(timeout: 20, where: { if case .ready = $0 { true } else { false } }) != nil else {
             return false   // stays pending; the TV keeps posting fresh links until the phone is ready
         }
+        // The TV may only get the household's Telegram. A phone still signed in to another account (it switched Cablegram accounts) would
+        // make the TV ask for that account's password and then refuse it: the newest connection wins, so that old session is signed out
+        // here and the owner is asked to connect the right one.
+        if case let .ready(me) = session.state, let link = await client.telegramLink(token: token), link.linked,
+           let expected = link.userId, expected != me.id {
+            await PhoneTelegram.signOutStale(oldName: me.displayName, expectedName: link.displayName)
+            return true
+        }
         // Verified approval: only a Cablegram session is accepted, and it is identified exactly, so the phone can end that TV's session
         // later even when the TV is off, and never another one.
         let outcome = await session.approveTvLogin(link: request.loginLink, ownApiId: session.clientApiId)

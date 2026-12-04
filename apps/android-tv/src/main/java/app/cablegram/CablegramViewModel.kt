@@ -29,8 +29,10 @@ import app.cablegram.data.localIpv4
 import app.cablegram.data.localIpv4Addresses
 import app.cablegram.data.demoLibraryVideos
 import app.cablegram.data.demoPlaybackUrl
+import app.cablegram.data.extractHouseholdIdFromToken
 import app.cablegram.data.extractUserIdFromToken
 import app.cablegram.data.getRandomLoadingVideoUrl
+import app.cablegram.data.getRandomOpeningVideoUrl
 import app.cablegram.data.findRemoteTitle
 import app.cablegram.data.hasCompletedIngest
 import app.cablegram.data.isDemoVideoId
@@ -39,6 +41,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -117,6 +120,7 @@ internal fun ScreenState.acceptsCommandPolling(): Boolean =
 class CablegramViewModel @JvmOverloads constructor(
     application: Application,
     private val signatureUrl: () -> String = ::getRandomLoadingVideoUrl,
+    private val openingUrl: () -> String = ::getRandomOpeningVideoUrl,
 ) : AndroidViewModel(application) {
     private val supportedLanguages: Set<String> by lazy {
         getApplication<Application>().resources.getStringArray(R.array.ui_languages).toSet()
@@ -251,7 +255,7 @@ class CablegramViewModel @JvmOverloads constructor(
                 screen = player.copy(playback = player.playback.copy(resumePositionSeconds = position.second))
             }
         }
-        openingSignature = OpeningSignature(java.util.UUID.randomUUID().toString(), signatureUrl())
+        openingSignature = OpeningSignature(java.util.UUID.randomUUID().toString(), openingUrl())
     }
 
     fun finishOpeningSignature(id: String) {
@@ -417,40 +421,96 @@ class CablegramViewModel @JvmOverloads constructor(
     private var standaloneSession: DeviceSession? = null
     private var standaloneStart: app.cablegram.data.TelegramStartResult? = null
 
+    private var standaloneClientJob: kotlinx.coroutines.Job? = null
+
     fun startStandaloneTelegramSignIn(session: DeviceSession) {
         standaloneSession = session
         standaloneTgState = app.cablegram.ui.StandaloneSignInState(step = app.cablegram.ui.StandaloneStep.Consent)
+        standaloneJob?.cancel()
+        standaloneJob = viewModelScope.launch {
+            // Shown on the consent screen and sent with the start request, so both name the same versions.
+            val versions = runCatching { api.legalVersions() }.getOrNull()
+            if (versions != null) {
+                standaloneTgState = standaloneTgState?.copy(termsVersion = versions.first, privacyVersion = versions.second)
+            }
+        }
     }
 
     fun cancelStandaloneSignIn() {
         standaloneJob?.cancel()
         standaloneJob = null
+        standaloneClientJob?.cancel()
+        standaloneClientJob = null
         val apiToClose = standaloneApi
         standaloneApi = null
-        if (apiToClose != null) {
-            viewModelScope.launch { runCatching { apiToClose.close() } }
+        viewModelScope.launch {
+            // Log out too, so a session cancelled after Telegram accepted it doesn't stay in the person's devices.
+            if (apiToClose != null) {
+                runCatching { apiToClose.logOut() }
+                runCatching { apiToClose.close() }
+            }
+            withContext(Dispatchers.IO) { app.cablegram.telegram.TelegramDatabaseKey(getApplication()).wipeStandalone() }
         }
         standaloneTgState = null
     }
 
     fun confirmStandaloneConsent() {
         val session = standaloneSession ?: return
+        val consent = standaloneTgState ?: return
         standaloneJob?.cancel()
         standaloneJob = viewModelScope.launch {
             try {
-                val (termsVer, privacyVer) = api.legalVersions()
+                val (termsVer, privacyVer) = if (consent.termsVersion != null && consent.privacyVersion != null) {
+                    consent.termsVersion to consent.privacyVersion
+                } else {
+                    api.legalVersions()
+                }
                 val start = api.telegramStart(session, termsVer, privacyVer)
                 standaloneStart = start
-                val keys = app.cablegram.telegram.TelegramDatabaseKey(getApplication())
-                val tg = app.cablegram.telegram.TdlibTelegramApi()
-                standaloneApi = tg
+                // A leftover from an attempt that never finished must not sign this one in.
+                withContext(Dispatchers.IO) { app.cablegram.telegram.TelegramDatabaseKey(getApplication()).wipeStandalone() }
                 standaloneTgState = app.cablegram.ui.StandaloneSignInState(step = app.cablegram.ui.StandaloneStep.Qr)
+                launchStandaloneClient(session, start, qr = true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("CablegramTgSignIn", "Telegram sign-in start failed", e)
+                standaloneTgState = standaloneTgState?.copy(errorText = "Telegram sign-in failed. Please try again.")
+            }
+        }
+    }
 
+    /**
+     * Starts a fresh TDLib client for the sign-in. TDLib only accepts a phone number while it waits for one, not while
+     * it waits for the QR code to be scanned, so switching between QR and phone number closes the client and starts
+     * a new one in the other mode.
+     */
+    private suspend fun launchStandaloneClient(
+        session: DeviceSession,
+        start: app.cablegram.data.TelegramStartResult,
+        qr: Boolean,
+    ) {
+        standaloneClientJob?.cancel()
+        standaloneApi?.let { previous ->
+            standaloneApi = null
+            runCatching { previous.close() }
+        }
+        val keys = app.cablegram.telegram.TelegramDatabaseKey(getApplication())
+        // TDLib keeps a QR sign-in that is waiting to be scanned in its database, and only takes a phone number
+        // in a fresh one: every switch between QR and phone number starts from an empty database.
+        withContext(Dispatchers.IO) { keys.wipeStandalone() }
+        val tg = app.cablegram.telegram.TdlibTelegramApi()
+        standaloneApi = tg
+        standaloneClientJob = viewModelScope.launch {
+            try {
                 val collector = launch {
                     tg.authStates.collect { st ->
                         when (st) {
                             is app.cablegram.telegram.TgAuthState.WaitOtherDevice -> {
                                 standaloneTgState = standaloneTgState?.copy(qrLink = st.link, errorText = null)
+                            }
+                            is app.cablegram.telegram.TgAuthState.WaitPhoneNumber -> {
+                                standaloneTgState = standaloneTgState?.copy(phoneReady = true)
                             }
                             is app.cablegram.telegram.TgAuthState.WaitCode -> {
                                 standaloneTgState = standaloneTgState?.copy(step = app.cablegram.ui.StandaloneStep.Code, errorText = null)
@@ -467,8 +527,8 @@ class CablegramViewModel @JvmOverloads constructor(
                 }
                 tg.start(
                     app.cablegram.telegram.TgParameters(
-                        databaseDirectory = keys.databaseDirectory.path,
-                        filesDirectory = keys.filesDirectory.path,
+                        databaseDirectory = keys.standaloneDatabaseDirectory.path,
+                        filesDirectory = keys.standaloneFilesDirectory.path,
                         databaseKey = keys.databaseKey(),
                         apiId = start.apiId,
                         apiHash = start.apiHash,
@@ -477,21 +537,47 @@ class CablegramViewModel @JvmOverloads constructor(
                         applicationVersion = app.cablegram.BuildConfig.VERSION_NAME,
                     ),
                 )
-                tg.requestQrLogin()
+                if (qr) tg.requestQrLogin()
                 collector.join()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: app.cablegram.telegram.TgException) {
                 val (msg, _) = app.cablegram.ui.mapStandaloneTgError(e, 3)
                 standaloneTgState = standaloneTgState?.copy(errorText = msg)
-            } catch (_: Exception) {
-                standaloneTgState = standaloneTgState?.copy(errorText = "Telegram sign-in failed.")
+            } catch (e: Exception) {
+                android.util.Log.w("CablegramTgSignIn", "Telegram client failed", e)
+                standaloneTgState = standaloneTgState?.copy(errorText = "Telegram sign-in failed. Please try again.")
             }
         }
     }
 
     fun switchToStandalonePhone() {
-        standaloneTgState = standaloneTgState?.copy(step = app.cablegram.ui.StandaloneStep.Phone, errorText = null)
+        val session = standaloneSession ?: return
+        val start = standaloneStart ?: return
+        standaloneTgState = standaloneTgState?.copy(
+            step = app.cablegram.ui.StandaloneStep.Phone,
+            qrLink = null,
+            phoneReady = false,
+            errorText = null,
+        )
+        standaloneJob?.cancel()
+        standaloneJob = viewModelScope.launch { launchStandaloneClient(session, start, qr = false) }
+    }
+
+    /** Back from the phone number returns to the QR code; from the code or password it starts the phone number again. */
+    fun backFromStandalonePhone() {
+        val st = standaloneTgState ?: return
+        val session = standaloneSession ?: return
+        val start = standaloneStart ?: return
+        when (st.step) {
+            app.cablegram.ui.StandaloneStep.Phone -> {
+                standaloneTgState = st.copy(step = app.cablegram.ui.StandaloneStep.Qr, qrLink = null, phoneReady = false, errorText = null)
+                standaloneJob?.cancel()
+                standaloneJob = viewModelScope.launch { launchStandaloneClient(session, start, qr = true) }
+            }
+            app.cablegram.ui.StandaloneStep.Code, app.cablegram.ui.StandaloneStep.Password -> switchToStandalonePhone()
+            else -> cancelStandaloneSignIn()
+        }
     }
 
     fun appendStandaloneDigit(d: Char) {
@@ -515,6 +601,7 @@ class CablegramViewModel @JvmOverloads constructor(
     fun submitStandalonePhoneOrCode() {
         val st = standaloneTgState ?: return
         val tg = standaloneApi ?: return
+        if (st.step == app.cablegram.ui.StandaloneStep.Phone && (!st.phoneReady || st.phone.length < 5)) return
         viewModelScope.launch {
             try {
                 if (st.step == app.cablegram.ui.StandaloneStep.Phone) {
@@ -557,17 +644,30 @@ class CablegramViewModel @JvmOverloads constructor(
         standaloneTgState = standaloneTgState?.copy(step = app.cablegram.ui.StandaloneStep.BotCompleting, errorText = null)
         val selfUser = tg.me()
         tg.sendBotStartMessage(start.botUsername, start.startParam)
-        tg.close()
-        standaloneApi = null
+        // Until Cablegram confirms, this Telegram session belongs to nobody on this TV: on any failure it is
+        // logged out and deleted, so it never lingers in the person's Telegram devices.
+        suspend fun discardTelegram() {
+            standaloneApi = null
+            runCatching { tg.logOut() }
+            runCatching { tg.close() }
+            withContext(Dispatchers.IO) { app.cablegram.telegram.TelegramDatabaseKey(getApplication()).wipeStandalone() }
+        }
 
-        val deadline = System.currentTimeMillis() + 30_000L
+        var deadline = System.currentTimeMillis() + 30_000L
         while (System.currentTimeMillis() < deadline) {
             val state = runCatching { api.telegramStartState(start.id, session.pairingToken) }.getOrNull()
+            if (state == "choosing" && standaloneTgState?.choosingAccount != true) {
+                // Several accounts use this Telegram: give the person time to pick one in the bot.
+                standaloneTgState = standaloneTgState?.copy(choosingAccount = true)
+                deadline = System.currentTimeMillis() + 5 * 60_000L
+            }
+            if (state == "expired") break
             if (state == "ambiguous") {
                 standaloneTgState = standaloneTgState?.copy(
                     step = app.cablegram.ui.StandaloneStep.Error,
                     errorText = "This Telegram account is used by more than one Cablegram account. Pair the TV with your phone instead.",
                 )
+                discardTelegram()
                 return
             }
             val poll = runCatching { api.getPairingStatus(session.sessionId, session.pairingToken) }.getOrNull()
@@ -579,8 +679,14 @@ class CablegramViewModel @JvmOverloads constructor(
                         step = app.cablegram.ui.StandaloneStep.Error,
                         errorText = "Signed in to a different Telegram account",
                     )
+                    discardTelegram()
                     return
                 }
+                // The session becomes this account's Telegram on this TV; other accounts keep their own (#219).
+                standaloneApi = null
+                runCatching { tg.close() }
+                val adopted = withContext(Dispatchers.IO) { telegram.adoptStandaloneSession(session.sessionId) }
+                if (!adopted) withContext(Dispatchers.IO) { app.cablegram.telegram.TelegramDatabaseKey(getApplication()).wipeStandalone() }
                 standaloneTgState = null
                 pairingJob?.cancel()
                 val pairedAccount = AccountCredential(
@@ -589,6 +695,7 @@ class CablegramViewModel @JvmOverloads constructor(
                     userId = extractUserIdFromToken(poll.token),
                     lanCapability = poll.lanCapability?.takeIf { it.isNotBlank() },
                 )
+                replaceSameHousehold(pairedAccount)
                 authStore.saveAccount(pairedAccount)
                 accountCredentials = authStore.getAccounts()
                 connectedWelcome = true
@@ -603,6 +710,7 @@ class CablegramViewModel @JvmOverloads constructor(
             step = app.cablegram.ui.StandaloneStep.Error,
             errorText = "Telegram bot did not confirm in time.",
         )
+        discardTelegram()
     }
 
     fun hasTelegramSession(): Boolean = telegram.hasActiveSession()
@@ -1636,6 +1744,7 @@ class CablegramViewModel @JvmOverloads constructor(
                         userId = extractUserIdFromToken(pairedToken),
                         lanCapability = lanCapability,
                     )
+                    replaceSameHousehold(account)
                     authStore.saveAccount(account)
                     accountCredentials = authStore.getAccounts()
                     connectedWelcome = true
@@ -2163,15 +2272,33 @@ class CablegramViewModel @JvmOverloads constructor(
     }
 
     /**
+     * The account was already on this TV and paired again (for example with the phone after a Telegram sign-in): the
+     * server replaced its old sign-in, whose token now fails. Drop that one here first, handing its Telegram session to
+     * the new sign-in, so the 401 doesn't treat it as a removed account and wipe Telegram.
+     */
+    private suspend fun replaceSameHousehold(account: AccountCredential) {
+        val household = extractHouseholdIdFromToken(account.token) ?: return
+        for (old in authStore.getAccounts()) {
+            if (old.sessionId == account.sessionId || extractHouseholdIdFromToken(old.token) != household) continue
+            telegram.transferOwnership(old.sessionId, account.sessionId)
+            val profileIds = profileAccounts.filterValues { it.sessionId == old.sessionId }.keys
+            progressQueue.forgetAccount(old.sessionId, profileIds)
+            commandJournal.forgetAccount(old.sessionId)
+            authStore.removeAccount(old.sessionId)
+            PairLog.i("Same account paired again: replaced its old sign-in on this TV")
+        }
+    }
+
+    /**
      * CAB-37: an account revoked or removed from this TV leaves nothing of its own here: its credential, unsent
-     * progress, remote-command journal, the offline pairing PIN, and the Telegram session when it was that household's.
+     * progress, remote-command journal, the offline pairing PIN, and its own Telegram session (#219).
      */
     private suspend fun forgetAccount(account: AccountCredential) {
         val profileIds = profileAccounts.filterValues { it.sessionId == account.sessionId }.keys
         authStore.removeAccount(account.sessionId)
         progressQueue.forgetAccount(account.sessionId, profileIds)
         commandJournal.forgetAccount(account.sessionId)
-        telegram.signOutIfOwnedBy(account.sessionId)
+        telegram.forgetAccount(account.sessionId)
         if (authStore.getAccounts().isEmpty()) {
             telegram.signOutAndWipe()
             forgetAllAccountData()
