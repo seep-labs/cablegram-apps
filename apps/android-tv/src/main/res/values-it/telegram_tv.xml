@@ -41,7 +41,7 @@
     <string name="section_untitled_chat">"Chat senza nome"</string>
     <string name="section_connect_on_phone">"Collega Telegram nell’app Cablegram sul telefono per aggiungere video alla tua libreria."</string>
     <string name="section_added">"«%1$s» aggiunto alla libreria."</string>
-    <string name="section_back_to_chats">"Torna alle mie chat di Telegram"</string>
+    <string name="section_back_to_chats">"Torna a «Le mie chat di Telegram»"</string>
     <string name="section_my_chats">"Le mie chat di Telegram"</string>
     <string name="section_look_again">"Cerca di nuovo"</string>
     <string name="welcome_pick_on_phone">"Scegli un video sul telefono per riprodurlo qui."</string>

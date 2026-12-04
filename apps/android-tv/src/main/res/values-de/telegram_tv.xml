@@ -8,7 +8,7 @@
     <string name="tg_age_confirm">"Ich bestätige, dass ich alt genug bin, um Cablegram zu nutzen"</string>
     <string name="tg_age_missing">"Bestätige zuerst, dass du das Mindestalter für die Nutzung von Cablegram erreicht hast."</string>
     <string name="tg_pair_with_phone">"Mit dem Telefon koppeln"</string>
-    <string name="tg_qr_instructions">"Öffne Telegram auf deinem Telefon. Gehe zu Einstellungen → Geräte → Desktop-Gerät verbinden und scanne diesen Code."</string>
+    <string name="tg_qr_instructions">"Öffne Telegram auf deinem Telefon. Gehe zu Einstellungen → Geräte → Desktop-Gerät verknüpfen und scanne diesen Code."</string>
     <string name="tg_use_phone_number">"Stattdessen Telefonnummer verwenden"</string>
     <string name="tg_qr_description">"QR-Code für die Telegram-Anmeldung"</string>
     <string name="tg_qr_loading">"QR-Code wird geladen…"</string>

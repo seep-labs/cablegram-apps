@@ -22,33 +22,33 @@
     <string name="discovery_failed" formatted="false">"تعذّر الاطلاع على محادثاتك. حاول مرة أخرى."</string>
     <plurals name="discovery_videos">
         <item quantity="zero">"%1$d مقطع فيديو ضمن آخر 100"</item>
-        <item quantity="one">"مقطع فيديو واحد (%1$d) ضمن آخر 100"</item>
-        <item quantity="two">"مقطعا فيديو (%1$d) ضمن آخر 100"</item>
+        <item quantity="one">"مقطع فيديو واحد ضمن آخر 100"</item>
+        <item quantity="two">"مقطعا فيديو ضمن آخر 100"</item>
         <item quantity="few">"%1$d مقاطع فيديو ضمن آخر 100"</item>
         <item quantity="many">"%1$d مقطع فيديو ضمن آخر 100"</item>
         <item quantity="other">"%1$d مقطع فيديو ضمن آخر 100"</item>
     </plurals>
     <plurals name="discovery_videos_about">
         <item quantity="zero">"حوالي %1$d مقطع فيديو ضمن آخر 100"</item>
-        <item quantity="one">"حوالي مقطع فيديو واحد (%1$d) ضمن آخر 100"</item>
-        <item quantity="two">"حوالي مقطعي فيديو (%1$d) ضمن آخر 100"</item>
+        <item quantity="one">"نحو مقطع فيديو واحد ضمن آخر 100"</item>
+        <item quantity="two">"نحو مقطعي فيديو ضمن آخر 100"</item>
         <item quantity="few">"حوالي %1$d مقاطع فيديو ضمن آخر 100"</item>
         <item quantity="many">"حوالي %1$d مقطع فيديو ضمن آخر 100"</item>
         <item quantity="other">"حوالي %1$d مقطع فيديو ضمن آخر 100"</item>
     </plurals>
     <plurals name="discovery_files_maybe">
         <item quantity="zero">"حوالي %1$d ملف كبير قد يكون فيديو ضمن آخر 100"</item>
-        <item quantity="one">"حوالي ملف كبير واحد (%1$d) قد يكون فيديو ضمن آخر 100"</item>
-        <item quantity="two">"حوالي ملفين كبيرين (%1$d) قد يكونان فيديو ضمن آخر 100"</item>
+        <item quantity="one">"نحو ملف كبير واحد قد يكون فيديو ضمن آخر 100"</item>
+        <item quantity="two">"نحو ملفين كبيرين قد يكونان فيديوهين ضمن آخر 100"</item>
         <item quantity="few">"حوالي %1$d ملفات كبيرة قد تكون فيديو ضمن آخر 100"</item>
-        <item quantity="many">"حوالي %1$d ملفًا كبيرًا قد تكون فيديو ضمن آخر 100"</item>
+        <item quantity="many">"حوالي %1$d ملفًا كبيرًا قد تكون فيديوهات ضمن آخر 100"</item>
         <item quantity="other">"حوالي %1$d ملف كبير قد يكون فيديو ضمن آخر 100"</item>
     </plurals>
     <string name="discovery_manage" formatted="false">"إدارة المحادثات"</string>
     <plurals name="discovery_use_chats">
         <item quantity="zero">"استخدام %1$d محادثة"</item>
-        <item quantity="one">"استخدام محادثة واحدة (%1$d)"</item>
-        <item quantity="two">"استخدام محادثتين (%1$d)"</item>
+        <item quantity="one">"استخدام محادثة واحدة"</item>
+        <item quantity="two">"استخدام محادثتين"</item>
         <item quantity="few">"استخدام %1$d محادثات"</item>
         <item quantity="many">"استخدام %1$d محادثة"</item>
         <item quantity="other">"استخدام %1$d محادثة"</item>
@@ -78,8 +78,8 @@
     </plurals>
     <plurals name="picker_added">
         <item quantity="zero">"تمت إضافة %1$d مقطع فيديو. ستظهر قريبًا في مكتبتك."</item>
-        <item quantity="one">"تمت إضافة مقطع فيديو واحد (%1$d). سيظهر قريبًا في مكتبتك."</item>
-        <item quantity="two">"تمت إضافة مقطعي فيديو (%1$d). سيظهران قريبًا في مكتبتك."</item>
+        <item quantity="one">"تمت إضافة مقطع فيديو واحد. سيظهر قريبًا في مكتبتك."</item>
+        <item quantity="two">"تمت إضافة مقطعي فيديو. سيظهران قريبًا في مكتبتك."</item>
         <item quantity="few">"تمت إضافة %1$d مقاطع فيديو. ستظهر قريبًا في مكتبتك."</item>
         <item quantity="many">"تمت إضافة %1$d مقطع فيديو. ستظهر قريبًا في مكتبتك."</item>
         <item quantity="other">"تمت إضافة %1$d مقطع فيديو. ستظهر قريبًا في مكتبتك."</item>
@@ -103,8 +103,8 @@
     <string name="discovery_kind_saved" formatted="false">"الرسائل المحفوظة"</string>
     <plurals name="picker_dropped">
         <item quantity="zero">"لم تعد %1$d محادثة اخترتها متاحة وتمت إزالتها."</item>
-        <item quantity="one">"لم تعد محادثة واحدة (%1$d) اخترتها متاحة وتمت إزالتها."</item>
-        <item quantity="two">"لم تعد محادثتان (%1$d) اخترتهما متاحتين وتمت إزالتهما."</item>
+        <item quantity="one">"لم تعد محادثة واحدة اخترتها متاحة وتمت إزالتها."</item>
+        <item quantity="two">"لم تعد محادثتان اخترتهما متاحتين وتمت إزالتهما."</item>
         <item quantity="few">"لم تعد %1$d محادثات اخترتها متاحة وتمت إزالتها."</item>
         <item quantity="many">"لم تعد %1$d محادثة اخترتها متاحة وتمت إزالتها."</item>
         <item quantity="other">"لم تعد %1$d محادثة اخترتها متاحة وتمت إزالتها."</item>
@@ -117,8 +117,8 @@
     <string name="discovery_no_match" formatted="false">"لا توجد محادثات مطابقة."</string>
     <plurals name="discovery_unchanged">
         <item quantity="zero">"لم تكن في %1$d محادثة أي رسائل جديدة منذ آخر مرة، لذا لم تُفحص مجددًا."</item>
-        <item quantity="one">"لم تكن في محادثة واحدة (%1$d) أي رسائل جديدة منذ آخر مرة، لذا لم تُفحص مجددًا."</item>
-        <item quantity="two">"لم تكن في محادثتين (%1$d) أي رسائل جديدة منذ آخر مرة، لذا لم تُفحصا مجددًا."</item>
+        <item quantity="one">"لم تكن في محادثة واحدة أي رسائل جديدة منذ آخر مرة، لذا لم تُفحص مجددًا."</item>
+        <item quantity="two">"لم تكن في محادثتين أي رسائل جديدة منذ آخر مرة، لذا لم تُفحصا مجددًا."</item>
         <item quantity="few">"لم تكن في %1$d محادثات أي رسائل جديدة منذ آخر مرة، لذا لم تُفحص مجددًا."</item>
         <item quantity="many">"لم تكن في %1$d محادثة أي رسائل جديدة منذ آخر مرة، لذا لم تُفحص مجددًا."</item>
         <item quantity="other">"لم تكن في %1$d محادثة أي رسائل جديدة منذ آخر مرة، لذا لم تُفحص مجددًا."</item>

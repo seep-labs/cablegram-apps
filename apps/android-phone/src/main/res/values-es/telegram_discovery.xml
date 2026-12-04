@@ -29,8 +29,8 @@
         <item quantity="other">"aproximadamente %1$d vídeos entre los últimos 100"</item>
     </plurals>
     <plurals name="discovery_files_maybe">
-        <item quantity="one">"unos %1$d archivo grande que puede ser un vídeo entre los últimos 100"</item>
-        <item quantity="other">"unos %1$d archivos grandes que pueden ser vídeos entre los últimos 100"</item>
+        <item quantity="one">"aproximadamente %1$d archivo grande que puede ser un vídeo entre los últimos 100"</item>
+        <item quantity="other">"aproximadamente %1$d archivos grandes que pueden ser vídeos entre los últimos 100"</item>
     </plurals>
     <string name="discovery_manage" formatted="false">"Gestionar chats"</string>
     <plurals name="discovery_use_chats">
@@ -73,7 +73,7 @@
     <string name="advanced_saved_desc" formatted="false">"Tu propio chat de Mensajes guardados."</string>
     <string name="advanced_confirm_title" formatted="false">"¿Activar?"</string>
     <string name="advanced_confirm_personal" formatted="false">"Esto permite que «Buscar vídeos» también muestre tus chats individuales con personas. Quedan sin marcar hasta que los elijas, y no se mira nada hasta que pulses «Buscar vídeos»."</string>
-    <string name="advanced_confirm_saved" formatted="false">"Esto permite que «Buscar vídeos» también muestre tus Mensajes guardados. Queda sin marcar hasta que lo elijas, y no se mira nada hasta que pulses «Buscar vídeos»."</string>
+    <string name="advanced_confirm_saved" formatted="false">"Esto permite que «Buscar vídeos» también muestre tu chat de Mensajes guardados. Queda sin marcar hasta que lo elijas, y no se mira nada hasta que pulses «Buscar vídeos»."</string>
     <string name="advanced_turn_on" formatted="false">"Activar"</string>
     <string name="discovery_kind_personal" formatted="false">"Chat personal"</string>
     <string name="discovery_kind_saved" formatted="false">"Mensajes guardados"</string>
@@ -81,7 +81,7 @@
         <item quantity="one">"%1$d chat que elegiste ya no está disponible y se quitó."</item>
         <item quantity="other">"%1$d chats que elegiste ya no están disponibles y se quitaron."</item>
     </plurals>
-    <string name="advanced_min_title" formatted="false">"Vídeo más corto que se cuenta"</string>
+    <string name="advanced_min_title" formatted="false">"Duración mínima de los vídeos que se cuentan"</string>
     <string name="advanced_min_desc" formatted="false">"Los clips más cortos quedan fuera de la búsqueda y de la selección."</string>
     <string name="advanced_min_option" formatted="false">"%1$d min"</string>
     <string name="advanced_min_any" formatted="false">"Cualquier duración"</string>

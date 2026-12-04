@@ -25,7 +25,7 @@
     <string name="tg_signing_in">"Вход в Cablegram…"</string>
     <string name="tg_ambiguous">"Этот аккаунт Telegram связан с несколькими аккаунтами Cablegram. Подключите телевизор через телефон."</string>
     <string name="tg_other_account">"Выполнен вход в другой аккаунт Telegram."</string>
-    <string name="tg_bot_timeout">"Подтверждение от бота Cablegram не получено вовремя. Попробуйте ещё раз."</string>
+    <string name="tg_bot_timeout">"Подтверждение входа от бота Cablegram не получено вовремя. Попробуйте ещё раз."</string>
     <string name="tg_lock_allow_title">"Подтвердите доступ в Telegram"</string>
     <string name="tg_lock_ask_again">"Повторить запрос в Telegram"</string>
     <string name="tg_lock_bot_blocked">"Бот Cablegram заблокирован в Telegram. Выберите «Повторить запрос в Telegram», чтобы разблокировать его и повторить попытку."</string>

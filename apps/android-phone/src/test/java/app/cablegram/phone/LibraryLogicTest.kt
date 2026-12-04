@@ -21,7 +21,7 @@ class LibraryLogicTest {
 
     @Test fun `poster storage badges use the selected language`() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val labels = mapOf("en" to "On phone", "de" to "Auf dem Smartphone", "es" to "En el teléfono",
+        val labels = mapOf("en" to "On phone", "de" to "Auf dem Telefon", "es" to "En el teléfono",
             "it" to "Sul telefono", "ru" to "На телефоне", "fa" to "روی گوشی", "ar" to "على الهاتف")
         labels.forEach { (language, expected) ->
             val configuration = android.content.res.Configuration(res.configuration).apply {

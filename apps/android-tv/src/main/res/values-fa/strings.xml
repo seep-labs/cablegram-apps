@@ -3,7 +3,7 @@
 <resources>
     <string name="app_tagline" formatted="false">"ویدیوهای شما، از گوشی روی تلویزیون"</string>
     <string name="legal_disclaimer" formatted="false">"Cablegram ویدیوهایی را پخش می‌کند که متعلق به شماست یا اجازهٔ تماشای آن‌ها را دارید. این برنامه محتوایی از خودش ارائه نمی‌کند. ویدیوهای گوشی یا کانال Telegram شما هرگز روی سرورهای آن ذخیره نمی‌شوند؛ فقط ویدیوهای وبی که خودتان برای ذخیره در فضای Cablegram انتخاب می‌کنید، تا زمان حذف حسابتان آنجا نگه داشته می‌شوند."</string>
-    <string name="ui_a_phone_in_your_household_asked_this_tv_to_sign_it_in__568faf" formatted="false">"گوشی‌ای در حساب شما از این تلویزیون درخواست ورود به حساب Telegram شما را کرده است. فقط زمانی اجازه دهید که همین حالا "</string>
+    <string name="ui_a_phone_in_your_household_asked_this_tv_to_sign_it_in__568faf" formatted="false">"گوشی‌ای در حساب شما از این تلویزیون خواسته است که آن گوشی را وارد حساب Telegram شما کند. فقط زمانی اجازه دهید که همین حالا "</string>
     <string name="ui_about_cablegram_8eeae9" formatted="false">"دربارهٔ Cablegram"</string>
     <string name="ui_add_profile_f964be" formatted="false">"افزودن پروفایل"</string>
     <string name="ui_added_to_my_list_c528ea" formatted="false">"به «فهرست من» اضافه شد"</string>
@@ -31,7 +31,7 @@
     <string name="ui_cablegram_is_an_unofficial_app_not_made_or_endorsed_by_5de578" formatted="false">"Cablegram برنامه‌ای غیررسمی است و Telegram آن را نساخته یا تأیید نکرده است. این برنامه از حساب شخصی Telegram شما استفاده می‌کند."</string>
     <string name="ui_cablegram_is_getting_the_best_available_stream_ready_52cd87" formatted="false">"Cablegram بهترین نسخهٔ قابل پخش را آماده می‌کند."</string>
     <string name="ui_cablegram_on_your_phone_will_open_a_password_screen_8fe1ea" formatted="false">"Cablegram در گوشی شما صفحهٔ ورود رمز عبور را باز می‌کند."</string>
-    <string name="ui_cablegram_reads_only_your_cablegram_library_channel_ne_359f98" formatted="false">"Cablegram فقط کانال «Cablegram library» شما را می‌خواند و هرگز به گفت‌وگوهایتان دسترسی پیدا نمی‌کند."</string>
+    <string name="ui_cablegram_reads_only_your_cablegram_library_channel_ne_359f98" formatted="false">"Cablegram فقط کانال «Cablegram library» شما را می‌خواند و هرگز گفت‌وگوهایتان را نمی‌خواند."</string>
     <string name="ui_can_t_convert_this_video_260740" formatted="false">"تبدیل این ویدیو ممکن نیست"</string>
     <string name="ui_can_t_play_this_video_7cfde0" formatted="false">"پخش این ویدیو ممکن نیست"</string>
     <string name="ui_can_t_remove_this_video_51b490" formatted="false">"حذف این ویدیو ممکن نیست"</string>
@@ -45,18 +45,18 @@
     <string name="ui_choose_an_action_769239" formatted="false">"یک گزینه را انتخاب کنید"</string>
     <string name="ui_choose_the_digits_then_ok_30a667" formatted="false">"رقم‌ها را انتخاب کنید، سپس «تأیید» را بزنید."</string>
     <string name="ui_choose_your_profile_a946b9" formatted="false">"پروفایل خود را انتخاب کنید"</string>
-    <string name="ui_chose_use_the_qr_code_on_your_tv_on_your_own_phone_all_ce22eb" formatted="false">"گزینهٔ «استفاده از کد QR روی تلویزیون» را در گوشی خودتان انتخاب کرده‌اید. با تأیید، آن گوشی به حساب Telegram شما دسترسی کامل خواهد داشت."</string>
+    <string name="ui_chose_use_the_qr_code_on_your_tv_on_your_own_phone_all_ce22eb" formatted="false">"گزینهٔ «به‌جای آن از کد QR روی تلویزیون استفاده کنید» را در گوشی خودتان انتخاب کرده‌اید. با تأیید، آن گوشی به حساب Telegram شما دسترسی کامل خواهد داشت."</string>
     <string name="ui_cloud_b977b9" formatted="false">"فضای ابری"</string>
     <string name="ui_connect_telegram_on_this_tv_461bf0" formatted="false">"اتصال Telegram در این تلویزیون"</string>
-    <string name="ui_connect_the_phone_that_has_this_video_to_the_same_wi_f_5fe0b3" formatted="false">"گوشی حاوی این ویدیو را به همان شبکهٔ وای‌فای تلویزیون وصل کنید و Cablegram را باز نگه دارید."</string>
+    <string name="ui_connect_the_phone_that_has_this_video_to_the_same_wi_f_5fe0b3" formatted="false">"گوشی حاوی این ویدیو را به همان شبکهٔ وای‌فای تلویزیون متصل کنید و Cablegram را باز نگه دارید."</string>
     <string name="ui_connect_this_tv_8474b0" formatted="false">"این تلویزیون را متصل کنید"</string>
-    <string name="ui_connect_your_telegram_to_this_tv_once_and_your_library_f3e103" formatted="false">"یک‌بار حساب Telegram را به این تلویزیون وصل کنید تا ویدیوهای کتابخانه مستقیماً از Telegram پخش شوند."</string>
+    <string name="ui_connect_your_telegram_to_this_tv_once_and_your_library_f3e103" formatted="false">"یک بار حساب Telegram را به این تلویزیون متصل کنید تا ویدیوهای کتابخانه مستقیماً از Telegram پخش شوند."</string>
     <string name="ui_connecting_telegram_ed3dc8" formatted="false">"در حال اتصال Telegram"</string>
     <string name="ui_connecting_through_the_relay_a3dfc7" formatted="false">"در حال اتصال از طریق سرور واسط"</string>
     <string name="ui_connecting_to_telegram_06a2ff" formatted="false">"در حال اتصال به Telegram…"</string>
     <string name="ui_connection_639a40" formatted="false">"اتصال"</string>
     <string name="ui_continue_31fbef" formatted="false">"ادامه"</string>
-    <string name="ui_continue_watching_81ebbe" formatted="false">"ادامه تماشا"</string>
+    <string name="ui_continue_watching_81ebbe" formatted="false">"ادامهٔ تماشا"</string>
     <string name="ui_continue_watching_908149" formatted="false">"تماشا را ادامه می‌دهید؟"</string>
     <string name="ui_continuing_straight_from_telegram_fbf398" formatted="false">"ادامهٔ پخش مستقیم از Telegram"</string>
     <string name="ui_continuing_through_your_phone_bd43fe" formatted="false">"ادامهٔ پخش از طریق گوشی"</string>
@@ -69,13 +69,13 @@
     <string name="ui_cover_fa8d84" formatted="false">"پوستر"</string>
     <string name="ui_crop_98caf7" formatted="false">"برش"</string>
     <string name="ui_demo_8a2cc0" formatted="false">"نسخهٔ نمایشی"</string>
-    <string name="ui_demo_mode_royalty_free_sample_streams_9e36b2" formatted="false">"حالت نمایشی · ویدیوهای نمونهٔ بدون حق امتیاز"</string>
+    <string name="ui_demo_mode_royalty_free_sample_streams_9e36b2" formatted="false">"حالت نمایشی · ویدیوهای نمونهٔ بدون نیاز به پرداخت حق امتیاز"</string>
     <string name="ui_don_t_allow_9803bd" formatted="false">"اجازه ندادن"</string>
-    <string name="ui_done_11a676" formatted="false">"انجام شد"</string>
+    <string name="ui_done_11a676" formatted="false">"تمام"</string>
     <string name="ui_downloading_37b345" formatted="false">"در حال دانلود"</string>
     <string name="ui_downloading_your_video_4a7a5a" formatted="false">"در حال دانلود ویدیو"</string>
     <string name="ui_enjoy_a_little_cablegram_while_we_prepare_your_video_b47aa0" formatted="false">"تا ویدیوی شما آماده می‌شود، کمی با Cablegram سرگرم شوید."</string>
-    <string name="ui_enter_pin_f246c7" formatted="false">"رمز PIN را وارد کنید"</string>
+    <string name="ui_enter_pin_f246c7" formatted="false">"پین را وارد کنید"</string>
     <string name="ui_enter_telegram_password_7844e5" formatted="false">"رمز عبور Telegram را وارد کنید"</string>
     <string name="ui_fill_033955" formatted="false">"پر کردن صفحه"</string>
     <string name="ui_finding_the_movie_515229" formatted="false">"در حال یافتن فیلم"</string>
@@ -92,7 +92,7 @@
     <string name="ui_home_3a7869" formatted="false">"خانه"</string>
     <string name="ui_it_s_on_its_way_cablegram_on_your_phone_opens_a_passwo_f216b7" formatted="false">"درخواست ارسال شد. Cablegram در گوشی شما تا چند ثانیهٔ دیگر صفحهٔ ورود رمز را باز می‌کند یا اعلانی نشان می‌دهد که باید روی آن بزنید. رمز را آنجا وارد کنید؛ به‌محض تأیید Telegram، ورود روی تلویزیون انجام می‌شود."</string>
     <string name="ui_it_was_removed_from_your_library_on_the_phone_5bd088" formatted="false">"این ویدیو از کتابخانهٔ گوشی حذف شده است."</string>
-    <string name="ui_keep_the_phone_and_tv_on_the_same_wi_fi_your_videos_st_898a8b" formatted="false">"گوشی و تلویزیون را به یک شبکهٔ وای‌فای وصل نگه دارید. ویدیوها روی گوشی شما باقی می‌مانند."</string>
+    <string name="ui_keep_the_phone_and_tv_on_the_same_wi_fi_your_videos_st_898a8b" formatted="false">"گوشی و تلویزیون را به یک شبکهٔ وای‌فای متصل نگه دارید. ویدیوها روی گوشی شما باقی می‌مانند."</string>
     <string name="ui_keep_your_phone_nearby_2dc5e4" formatted="false">"گوشی را نزدیک نگه دارید"</string>
     <string name="ui_keeping_a_backup_7c73a2" formatted="false">"در حال نگهداری نسخهٔ پشتیبان"</string>
     <string name="ui_left_right_to_adjust_42fa43" formatted="false">"تنظیم با دکمه‌های چپ و راست"</string>
@@ -130,17 +130,17 @@
     <string name="ui_opening_profile_08573a" formatted="false">"در حال باز کردن پروفایل…"</string>
     <string name="ui_opening_the_video_file_f25019" formatted="false">"در حال باز کردن فایل ویدیو"</string>
     <string name="ui_opening_your_library_2d9a4d" formatted="false">"در حال باز کردن کتابخانه…"</string>
-    <string name="ui_or_open_app_cablegram_app_and_enter_the_pin_8e31cb" formatted="false">"یا app.cablegram.app را باز کنید و رمز PIN را وارد کنید"</string>
+    <string name="ui_or_open_app_cablegram_app_and_enter_the_pin_8e31cb" formatted="false">"یا app.cablegram.app را باز کنید و پین را وارد کنید"</string>
     <string name="ui_other_accounts_use_this_tv_too_so_this_account_s_phone_9a6f28" formatted="false">"حساب‌های دیگری هم از این تلویزیون استفاده می‌کنند؛ بنابراین باید در گوشی این حساب تأیید کنید. Cablegram را در آن گوشی باز کنید و «اجازه دادن» را بزنید."</string>
-    <string name="ui_pair_this_tv_a16f6b" formatted="false">"جفت‌سازی این تلویزیون"</string>
-    <string name="ui_pair_this_tv_from_the_cablegram_app_on_your_phone_894b76" formatted="false">"این تلویزیون را از برنامهٔ Cablegram در گوشی جفت کنید."</string>
-    <string name="ui_pair_your_phone_with_this_tv_to_use_its_keyboard_or_ch_4d91e1" formatted="false">"برای استفاده از صفحه‌کلید گوشی، آن را با تلویزیون جفت کنید؛ یا صفحه‌کلید تلویزیون را انتخاب کنید."</string>
+    <string name="ui_pair_this_tv_a16f6b" formatted="false">"اتصال این تلویزیون"</string>
+    <string name="ui_pair_this_tv_from_the_cablegram_app_on_your_phone_894b76" formatted="false">"این تلویزیون را از طریق برنامهٔ Cablegram روی گوشی متصل کنید."</string>
+    <string name="ui_pair_your_phone_with_this_tv_to_use_its_keyboard_or_ch_4d91e1" formatted="false">"برای استفاده از صفحه‌کلید گوشی، آن را به این تلویزیون متصل کنید؛ یا صفحه‌کلید تلویزیون را انتخاب کنید."</string>
     <string name="ui_paused_e159b0" formatted="false">"در حالت مکث"</string>
     <string name="ui_phone_keyboard_recommended_9db367" formatted="false">"صفحه‌کلید گوشی (پیشنهادی)"</string>
     <string name="ui_phone_not_on_this_wi_fi_f08589" formatted="false">"گوشی در این شبکهٔ وای‌فای نیست"</string>
-    <string name="ui_phone_paired_choose_who_s_watching_9e5cf5" formatted="false">"گوشی جفت شد. انتخاب کنید چه کسی تماشا می‌کند."</string>
-    <string name="ui_phone_paired_opening_the_library_3954f7" formatted="false">"گوشی جفت شد. در حال باز کردن کتابخانه."</string>
-    <string name="ui_phone_pairing_qr_code_6fc5a0" formatted="false">"کد QR جفت‌سازی گوشی"</string>
+    <string name="ui_phone_paired_choose_who_s_watching_9e5cf5" formatted="false">"گوشی متصل شد. انتخاب کنید چه کسی تماشا می‌کند."</string>
+    <string name="ui_phone_paired_opening_the_library_3954f7" formatted="false">"گوشی متصل شد. در حال باز کردن کتابخانه."</string>
+    <string name="ui_phone_pairing_qr_code_6fc5a0" formatted="false">"کد QR اتصال گوشی"</string>
     <string name="ui_play_through_my_phone_this_time_389f1f" formatted="false">"این بار از طریق گوشی پخش شود"</string>
     <string name="ui_playback_continues_from_where_you_were_using_this_tv_s_344891" formatted="false">"پخش از همان جایی که بودید، با اتصال مستقیم Telegram این تلویزیون ادامه پیدا می‌کند."</string>
     <string name="ui_playback_didn_t_start_check_that_your_phone_is_online__af7362" formatted="false">"پخش شروع نشد. مطمئن شوید گوشی به اینترنت وصل است و Cablegram در آن باز است، سپس دوباره تلاش کنید."</string>
@@ -171,7 +171,7 @@
     <string name="ui_removed_from_my_list_570caa" formatted="false">"از «فهرست من» حذف شد"</string>
     <string name="ui_resume_d640c7" formatted="false">"ادامه"</string>
     <string name="ui_retry_942087" formatted="false">"تلاش دوباره"</string>
-    <string name="ui_same_wi_fi_gives_the_fastest_start_and_best_quality_el_50f729" formatted="false">"اتصال به یک شبکهٔ Wi-Fi، سریع‌ترین شروع پخش و بهترین کیفیت را فراهم می‌کند. در شبکه‌های دیگر، Cablegram ویدیو را از طریق سرور واسط پخش می‌کند."</string>
+    <string name="ui_same_wi_fi_gives_the_fastest_start_and_best_quality_el_50f729" formatted="false">"اتصال گوشی و تلویزیون به یک شبکهٔ وای‌فای، سریع‌ترین شروع پخش و بهترین کیفیت را فراهم می‌کند. در شبکه‌های دیگر، Cablegram ویدیو را از طریق سرور واسط پخش می‌کند."</string>
     <string name="ui_saving_096b73" formatted="false">"در حال ذخیره‌سازی"</string>
     <string name="ui_saving_the_video_829213" formatted="false">"در حال ذخیرهٔ ویدیو"</string>
     <string name="ui_scan_the_code_with_your_phone_s_camera_or_type_this_pi_f54954" formatted="false">"کد را با دوربین گوشی اسکن کنید، یا این پین را در برنامهٔ Cablegram یا در app.cablegram.app وارد کنید."</string>
@@ -186,7 +186,7 @@
     <string name="ui_several_accounts_use_this_tv_to_remove_one_open_one_of_f713b3" formatted="false">"چند حساب به این تلویزیون متصل‌اند. برای حذف یک حساب، یکی از پروفایل‌های آن را باز کنید، تصویر پروفایل را در بالا سمت چپ انتخاب کنید و سپس «حذف این حساب از این تلویزیون» را بزنید."</string>
     <string name="ui_sign_in_bfd402" formatted="false">"ورود"</string>
     <string name="ui_sign_in_to_your_telegram_a2b2cf">"به %1$s اجازه می‌دهید وارد حساب Telegram شما شود؟"</string>
-    <string name="ui_sign_out_48f0d3" formatted="false">"خروج"</string>
+    <string name="ui_sign_out_48f0d3" formatted="false">"خروج از حساب"</string>
     <string name="ui_signed_in_as_abc50e" formatted="false">"واردشده با حساب"</string>
     <string name="ui_signing_in_8b9d3d" formatted="false">"در حال ورود…"</string>
     <string name="ui_skip_28d035" formatted="false">"رد کردن"</string>
@@ -222,7 +222,7 @@
     <string name="ui_telegram_was_too_slow_on_this_tv_so_your_phone_fetches_ad106b" formatted="false">"Telegram روی این تلویزیون خیلی کند بود؛ اکنون گوشی ویدیو را دریافت و به تلویزیون ارسال می‌کند. پخش از همان جایی که بودید ادامه پیدا می‌کند."</string>
     <string name="ui_the_password_screen_didn_t_reach_your_phone_f88f9e" formatted="false">"صفحهٔ ورود رمز عبور روی گوشی باز نشد."</string>
     <string name="ui_the_phone_keyboard_isn_t_available_for_this_tv_choose__e2ade7" formatted="false">"صفحه‌کلید گوشی برای این تلویزیون در دسترس نیست. از صفحه‌کلید تلویزیون استفاده کنید."</string>
-    <string name="ui_this_account_and_its_profiles_leave_this_tv_the_other__3f0d5a" formatted="false">"این حساب و پروفایل‌هایش از تلویزیون حذف می‌شوند. حساب‌های دیگر باقی می‌مانند. برای استفادهٔ دوباره از این حساب، تلویزیون را با گوشی متصل به آن جفت کنید."</string>
+    <string name="ui_this_account_and_its_profiles_leave_this_tv_the_other__3f0d5a" formatted="false">"این حساب و پروفایل‌هایش از تلویزیون حذف می‌شوند. حساب‌های دیگر باقی می‌مانند. برای استفادهٔ دوباره از این حساب، تلویزیون را به گوشی همان حساب متصل کنید."</string>
     <string name="ui_this_account_is_locked_open_cablegram_on_a_phone_signe_af553c" formatted="false">"این حساب قفل است. Cablegram را روی گوشی‌ای که با این حساب وارد شده باز کنید و «اجازه دادن» را بزنید."</string>
     <string name="ui_this_title_b588b8" formatted="false">"این عنوان"</string>
     <string name="ui_this_title_is_private_open_cablegram_or_its_notificati_d68ff8" formatted="false">"این عنوان خصوصی است. Cablegram یا اعلان آن را روی گوشی باز کنید و «اجازه برای یک بار» را بزنید."</string>
@@ -232,10 +232,10 @@
     <string name="ui_this_tv_is_connected_c944e9" formatted="false">"این تلویزیون متصل است"</string>
     <string name="ui_this_tv_was_signed_in_to_a_different_telegram_account__f97fa9" formatted="false">"این تلویزیون وارد حساب Telegram متفاوتی با حساب متصل به حساب شما شده بود و اکنون از آن خارج شده است."</string>
     <string name="ui_this_tv_wasn_t_used_for_a_while_choose_who_s_watching__9bb395" formatted="false">"مدتی از این تلویزیون استفاده نشده است. انتخاب کنید چه کسی تماشا می‌کند؛ دسترسی باید دوباره از گوشی متصل به حساب تأیید شود."</string>
-    <string name="ui_this_tv_will_be_signed_out_of_cablegram_to_use_it_agai_40c00b" formatted="false">"این تلویزیون از Cablegram خارج می‌شود. برای استفادهٔ دوباره، باید آن را مجدداً با گوشی جفت کنید."</string>
+    <string name="ui_this_tv_will_be_signed_out_of_cablegram_to_use_it_agai_40c00b" formatted="false">"این تلویزیون از Cablegram خارج می‌شود. برای استفادهٔ دوباره، باید آن را دوباره به گوشی متصل کنید."</string>
     <string name="ui_this_usually_takes_a_minute_playback_starts_when_it_s__fb7bed" formatted="false">"این کار معمولاً یک دقیقه طول می‌کشد. پخش به‌محض آماده شدن ویدیو شروع می‌شود."</string>
     <string name="ui_this_video_s_source_changed_on_your_phone_open_cablegr_d12a5c" formatted="false">"منبع این ویدیو روی گوشی تغییر کرده است. برای به‌روزرسانی آن، Cablegram را روی گوشی باز کنید."</string>
-    <string name="ui_this_video_was_deleted_1ddf86" formatted="false">"این ویدئو حذف شد"</string>
+    <string name="ui_this_video_was_deleted_1ddf86" formatted="false">"این ویدیو حذف شد"</string>
     <string name="ui_tip_connect_telegram_in_the_phone_app_import_connected_a039b5" formatted="false">"نکته: در برنامهٔ گوشی، از بخش «وارد کردن» ← «فضای ذخیره‌سازی متصل»، Telegram را متصل کنید تا تلویزیون حتی وقتی گوشی خاموش است هم بتواند ویدیو پخش کند."</string>
     <string name="ui_titles_you_start_watching_show_up_here_5990dd" formatted="false">"عنوان‌هایی که تماشایشان را شروع می‌کنید، اینجا نمایش داده می‌شوند."</string>
     <string name="ui_too_many_tries_this_profile_is_locked_for_15_minutes_21bd30" formatted="false">"تعداد تلاش‌ها بیش از حد مجاز است. این پروفایل به مدت ۱۵ دقیقه قفل شده است."</string>
@@ -246,10 +246,10 @@
     <string name="ui_tv_shows_6adcc6" formatted="false">"سریال‌ها"</string>
     <string name="ui_type_on_your_phone_a4ef92" formatted="false">"با گوشی تایپ کنید"</string>
     <string name="ui_type_with_the_tv_keyboard_b12dad" formatted="false">"با صفحه‌کلید تلویزیون تایپ کنید"</string>
-    <string name="ui_unpair_10be2f" formatted="false">"لغو جفت‌سازی"</string>
-    <string name="ui_unpair_this_tv_c7796b" formatted="false">"لغو جفت‌سازی این تلویزیون"</string>
-    <string name="ui_unpair_this_tv_d99d68" formatted="false">"جفت‌سازی این تلویزیون لغو شود؟"</string>
-    <string name="ui_unpair_tv_fbd044" formatted="false">"لغو جفت‌سازی تلویزیون"</string>
+    <string name="ui_unpair_10be2f" formatted="false">"قطع اتصال"</string>
+    <string name="ui_unpair_this_tv_c7796b" formatted="false">"قطع اتصال این تلویزیون"</string>
+    <string name="ui_unpair_this_tv_d99d68" formatted="false">"اتصال این تلویزیون قطع شود؟"</string>
+    <string name="ui_unpair_tv_fbd044" formatted="false">"قطع اتصال تلویزیون"</string>
     <string name="ui_use_the_tv_keyboard_instead_c6c66e" formatted="false">"به‌جای آن از صفحه‌کلید تلویزیون استفاده کنید"</string>
     <string name="ui_use_this_tv_for_telegram_playback_051438" formatted="false">"پخش ویدیوهای Telegram با این تلویزیون"</string>
     <string name="ui_volume_b10fb9" formatted="false">"بلندی صدا"</string>
@@ -269,9 +269,9 @@
     <string name="ui_x_db967f">"%1$s  %2$sx"</string>
     <string name="ui_you_can_leave_this_screen_with_back_and_return_to_the__848751" formatted="false">"می‌توانید با دکمهٔ بازگشت از این صفحه خارج شوید و بعداً به این عنوان برگردید."</string>
     <string name="ui_your_household_s_telegram_is_connected_but_this_tv_isn_90d748" formatted="false">"Telegram به حساب شما متصل است، اما این تلویزیون هنوز وارد حساب نشده است. روی تلویزیون وارد شوید تا ویدیوها مستقیماً از Telegram و بدون نیاز به گوشی پخش شوند."</string>
-    <string name="ui_your_library_1ad842" formatted="false">"کتابخانه شما"</string>
+    <string name="ui_your_library_1ad842" formatted="false">"کتابخانهٔ شما"</string>
     <string name="ui_your_list_is_empty_6a2cf9" formatted="false">"فهرست شما خالی است"</string>
-    <string name="ui_your_paired_phone_7e4f9a" formatted="false">"گوشی جفت‌شدهٔ شما"</string>
+    <string name="ui_your_paired_phone_7e4f9a" formatted="false">"گوشی متصل شما"</string>
     <string name="ui_your_password_goes_only_to_telegram_encrypted_for_this_c23ea4" formatted="false">"رمز عبور شما برای این تلویزیون رمزگذاری می‌شود و فقط به Telegram ارسال می‌شود. Cablegram هرگز به آن دسترسی ندارد."</string>
     <string name="ui_your_phone_807163" formatted="false">"گوشی شما"</string>
     <string name="ui_your_phone_and_this_tv_aren_t_on_the_same_wi_fi_so_cab_29145c" formatted="false">"گوشی و تلویزیون به یک شبکهٔ Wi-Fi متصل نیستند؛ بنابراین Cablegram ویدیو را از طریق سرور واسط پخش می‌کند. این کار چند ثانیه طول می‌کشد."</string>
