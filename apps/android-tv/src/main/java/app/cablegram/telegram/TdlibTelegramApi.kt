@@ -215,11 +215,26 @@ class TdlibTelegramApi(private val client: TdlClient = TdlClient.create()) : Tel
                 else throw TgException(result.code, result.message)
         }
         // Never demote or overwrite a bot the owner already configured.
-        if (status is ChatMemberStatusAdministrator) return
-        client.setChatMemberStatus(
+        val alreadyAdministrator = status is ChatMemberStatusAdministrator
+        if (!alreadyAdministrator) client.setChatMemberStatus(
             libraryChatId, MessageSenderUser(botUserId),
             ChatMemberStatusAdministrator(canBeEdited = true, rights = libraryBotPostingRights()),
         ).ok()
+        startBot(botUserId, libraryChatId, alreadyAdministrator)
+    }
+
+    /**
+     * Sends /start, as tapping Start in Telegram would, with [libraryBotStartParameter] naming the library channel.
+     * A newly promoted bot is started only if the user never started it: Telegram tells it about the promotion.
+     * A bot that was already an administrator gets no such notice, so it is always sent the parameter, which lets
+     * it set itself up for the channel. A bot the user blocked gets nothing. A retried add only retries this step.
+     */
+    private suspend fun startBot(botUserId: Long, libraryChatId: Long, alreadyAdministrator: Boolean) {
+        val chat = client.createPrivateChat(botUserId, false).ok()
+        if (chat.blockList != null) return
+        val started = chat.lastMessage != null || chat.positions.any { it.order != 0L }
+        if (started && !alreadyAdministrator) return
+        client.sendBotStartMessage(botUserId, chat.id, libraryBotStartParameter(libraryChatId)).ok()
     }
 
     override suspend fun organizeCablegramFolder(libraryChatId: Long, reviewedBotUserIds: LongArray): TgFolderResult {

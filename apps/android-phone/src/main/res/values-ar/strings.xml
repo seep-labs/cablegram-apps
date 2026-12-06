@@ -114,7 +114,7 @@
     <string name="ui_because_each_download_counts_against_your_own_account__fb8976" formatted="false">"لأن كل تنزيل يُحتسب من حصة حسابك الشخصي (نحو 5 إلى 20 تنزيلًا يوميًا للحساب المجاني). "</string>
     <string name="ui_before_you_connect_telegram_435c06" formatted="false">"قبل ربط Telegram"</string>
     <string name="ui_bot_hub_6dcb6e" formatted="false">"Bot Hub"</string>
-    <string name="ui_bot_hub_review_complete_check_again_any_time_for_curre_700291" formatted="false">"اكتملت مراجعة Bot Hub. يمكنك العودة في أي وقت للاطلاع على أحدث التوصيات."</string>
+    <string name="ui_bot_hub_review_complete_you_can_add_more_bots_any_time_fda8b3" formatted="false">"اكتملت مراجعة Bot Hub. يمكنك إضافة بوتات أخرى في أي وقت من الإعدادات ← Bot Hub."</string>
     <string name="ui_bot_of_c8ea8f">"البوت %1$s من %2$s"</string>
     <string name="ui_bucket_name_800f2e" formatted="false">"اسم حاوية التخزين"</string>
     <string name="ui_cablegram_can_only_reach_the_files_it_creates_never_th_69bc5f" formatted="false">"لا يستطيع Cablegram الوصول إلا إلى الملفات التي ينشئها، وليس بقية ملفات Google Drive."</string>
@@ -621,7 +621,7 @@
     <string name="ui_reading_subtitle_f0bc52" formatted="false">"جارٍ قراءة الترجمة…"</string>
     <string name="ui_ready_on_this_phone_use_play_on_tv_when_a_tv_is_nearby_bbcf10" formatted="false">"جاهز على الهاتف. استخدم «تشغيل على التلفزيون» عندما يتوفر تلفزيون قريب."</string>
     <string name="ui_recently_added_96ec5d" formatted="false">"المضافة مؤخرًا"</string>
-    <string name="ui_recommendations_come_from_posts_in_cablegrambothubs_yo_812f39" formatted="false">"تأتي التوصيات من منشورات @CablegramBotHubs. الانضمام إلى القناة أو إضافة روبوت أمر اختياري."</string>
+    <string name="ui_recommendations_come_from_posts_in_cablegrambothubs_yo_4c00cc" formatted="false">"تأتي التوصيات من منشورات @CablegramBotHubs. الانضمام إلى القناة أو إضافة روبوت أمر اختياري. يمكنك إضافة بوتات لاحقًا من الإعدادات ← Bot Hub."</string>
     <string name="ui_recommended_d70604" formatted="false">"موصى به"</string>
     <string name="ui_reconnect_the_original_storage_or_restore_the_file_on__42719e" formatted="false">"أعد ربط التخزين الأصلي أو استعد الملف على هاتفك ثم تحقّق مجددًا. يُحفظ العنوان وتقدّم المشاهدة."</string>
     <string name="ui_relay_c226b0" formatted="false">"الخادم الوسيط"</string>
@@ -843,7 +843,7 @@
     <string name="ui_that_took_too_long_start_again_8a44f3" formatted="false">"استغرق ذلك وقتا طويلا. ابدأ من جديد"</string>
     <string name="ui_the_account_owner_s_profile_can_t_be_deleted_2f8068" formatted="false">"ملف مالك الحساب لا يمكن حذفه"</string>
     <string name="ui_the_biggest_catalogue_often_better_for_older_titles_it_9d2b9e" formatted="false">"أكبر فهرس للترجمات، وغالبًا ما يكون أفضل للأعمال القديمة. يبحث عن ترجمات مطابقة لملفك تحديدًا."</string>
-    <string name="ui_the_bot_will_be_added_to_your_cablegram_library_channe_1d4a14" formatted="false">"سيُضاف البوت إلى قناة مكتبتك في Cablegram بصفة مشرف لديه صلاحية نشر الرسائل. يمنح Telegram المشرفين أيضًا إمكانية الاطلاع على نشاط القناة والإحصاءات ومعلومات الأعضاء. يمكن للبوت تلقي منشورات المكتبة الجديدة، بما فيها الفيديوهات والنصوص المرفقة بها. الصلاحيات الاختيارية الأخرى معطّلة. إذا كان البوت مشرفًا بالفعل، فستُحتفظ بصلاحياته الحالية. تحتاج بعض البوتات إلى إعداد إضافي في Telegram."</string>
+    <string name="ui_the_bot_will_be_added_to_your_cablegram_library_channe_033ad1" formatted="false">"سيُضاف البوت إلى قناة مكتبتك في Cablegram بصفة مشرف لديه صلاحية نشر الرسائل. يمنح Telegram المشرفين أيضًا إمكانية الاطلاع على نشاط القناة والإحصاءات ومعلومات الأعضاء. يمكن للبوت تلقي منشورات المكتبة الجديدة، بما فيها الفيديوهات والنصوص المرفقة بها. الصلاحيات الاختيارية الأخرى معطّلة. إذا كان البوت مشرفًا بالفعل، فستُحتفظ بصلاحياته الحالية. بعد ذلك يرسل Cablegram إلى البوت /start من حسابك في Telegram مع معرّف قناة مكتبتك، عندما يحتاج البوت إلى ذلك لإعداد نفسه. البوتات التي حظرتها لا تتلقى شيئًا. تحتاج بعض البوتات إلى إعداد إضافي في Telegram."</string>
     <string name="ui_the_cablegram_apps_are_open_source_anyone_can_check_wh_3a0623" formatted="false">"تطبيقات Cablegram مفتوحة المصدر. يمكن لأي شخص مراجعة ما تفعله بحسابك في Telegram. خوادم Cablegram ليست ضمن ذلك."</string>
     <string name="ui_the_cover_will_be_removed_from_your_household_on_the_n_135e1a" formatted="false">"سيُحذف الملصق من حسابك عند المزامنة التالية"</string>
     <string name="ui_the_cover_will_be_saved_to_your_household_on_the_next__87cda3" formatted="false">"سيُحفظ الملصق في حسابك عند المزامنة التالية"</string>
@@ -862,7 +862,7 @@
     <string name="ui_the_video_couldn_t_be_loaded_check_your_connection_the_e810b2" formatted="false">"تعذّر تحميل الفيديو. تحقّق من اتصالك ثم أغلق هذه الشاشة وحاول مجددًا."</string>
     <string name="ui_their_watch_progress_and_my_list_are_removed_from_ever_c54b92" formatted="false">"سيُحذف تقدّم المشاهدة ومحتوى «قائمتي» لهذا الملف الشخصي من جميع أجهزة التلفاز. لا يمكن التراجع عن ذلك."</string>
     <string name="ui_then_tap_create_bucket_name_it_with_lowercase_letters__10114b" formatted="false">"ثم اضغط على Create bucket. اختر اسمًا بحروف لاتينية صغيرة وأرقام وشرطات، مثل my-cablegram-videos. اترك الإعدادات الأخرى كما هي."</string>
-    <string name="ui_these_are_independent_third_party_bots_and_are_not_dev_296876" formatted="false">"هذه بوتات مستقلة تابعة لأطراف ثالثة؛ لا يطوّرها Cablegram ولا يملكها أو يديرها."</string>
+    <string name="ui_some_of_these_bots_are_run_by_cablegram_and_others_by_7a2279" formatted="false">"يدير Cablegram بعض هذه البوتات، ويدير مطوّرون مستقلون البعض الآخر."</string>
     <string name="ui_these_channels_are_optional_uncheck_any_you_don_t_want_b5e843" formatted="false">"هذه القنوات اختيارية. ألغِ تحديد ما لا تريده. اضغط على «حفظ» للانضمام إلى القنوات المحددة بحسابك في Telegram، أو ألغِ تحديد الكل للمتابعة دون الانضمام."</string>
     <string name="ui_these_results_expired_search_again_d13b31" formatted="false">"انتهت صلاحية هذه النتائج. ابحث مجددًا."</string>
     <string name="ui_these_videos_are_already_safely_stored_in_the_cloud_8fce14" formatted="false">"هذه الفيديوهات محفوظة بالفعل بأمان في السحابة."</string>
@@ -880,7 +880,7 @@
     <string name="ui_this_phone_isn_t_registered_with_your_household_yet_co_bd64f3" formatted="false">"لم يُسجّل هذا الهاتف في حسابك بعد. اربط حسابك باستخدام رقم هاتفك بدلًا من ذلك."</string>
     <string name="ui_this_phone_isn_t_signed_in_to_telegram_yet_so_it_can_t_a21b4f" formatted="false">"لم يُسجَّل الدخول إلى Telegram على هذا الهاتف بعد، لذا لا يمكنه السماح لأجهزة التلفاز بالاتصال أو حفظ الفيديوهات في Telegram."</string>
     <string name="ui_this_phone_stops_sharing_and_controlling_your_tvs_your_960038" formatted="false">"سيتوقف هذا الهاتف عن المشاركة مع أجهزة التلفزيون والتحكم فيها. تبقى فيديوهاتك على هذا الهاتف، وتعود مكتبتك عند تسجيل الدخول مجددًا."</string>
-    <string name="ui_this_recommendation_is_shared_for_informational_purpos_02f61b" formatted="false">"هذه التوصية لأغراض إعلامية فقط. استخدام البوت اختياري تمامًا ويكون وفق تقدير المستخدم وعلى مسؤوليته.\n\nلا يتحمّل Cablegram مسؤولية عمل البوت أو محتواه أو ممارسات الخصوصية لديه أو أي نتائج مترتبة على استخدامه. راجع صلاحياته قبل إضافته إلى قناتك."</string>
+    <string name="ui_this_recommendation_is_shared_for_informational_purpos_b636d3" formatted="false">"هذه التوصية لأغراض إعلامية فقط. استخدام البوت اختياري تمامًا ويكون وفق تقدير المستخدم وعلى مسؤوليته.\n\nبالنسبة إلى البوتات التي يديرها مطوّرون مستقلون، لا يتحمّل Cablegram مسؤولية عمل البوت أو محتواه أو ممارسات الخصوصية لديه أو أي نتائج مترتبة على استخدامه. راجع صلاحياته قبل إضافته إلى قناتك."</string>
     <string name="ui_this_subtitle_is_too_large_choose_a_file_smaller_than__3cd02a" formatted="false">"ملف الترجمة كبير جدًا. اختر ملفًا أصغر من 2 ميغابايت."</string>
     <string name="ui_this_title_is_in_your_household_library_but_its_file_i_7fef21" formatted="false">"هذا العنوان موجود في مكتبتك، لكن ملفه ليس على الهاتف. استورد الملف نفسه هنا لتشغيله من هذا الهاتف."</string>
     <string name="ui_this_title_s_file_isn_t_available_right_now_b15ec6" formatted="false">"ملف هذا العنوان غير متاح الآن"</string>

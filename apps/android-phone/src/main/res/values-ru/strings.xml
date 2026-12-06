@@ -114,7 +114,7 @@
     <string name="ui_because_each_download_counts_against_your_own_account__fb8976" formatted="false">"поскольку каждая загрузка расходует лимит вашего аккаунта (около 5–20 загрузок в день для бесплатного аккаунта). "</string>
     <string name="ui_before_you_connect_telegram_435c06" formatted="false">"Перед подключением Telegram"</string>
     <string name="ui_bot_hub_6dcb6e" formatted="false">"Бот-Хаб"</string>
-    <string name="ui_bot_hub_review_complete_check_again_any_time_for_curre_700291" formatted="false">"Просмотр Bot Hub завершён. Актуальные рекомендации можно проверить в любое время."</string>
+    <string name="ui_bot_hub_review_complete_you_can_add_more_bots_any_time_fda8b3" formatted="false">"Просмотр Бот-Хаба завершён. Добавить других ботов можно в любое время: Настройки → Бот-Хаб."</string>
     <string name="ui_bot_of_c8ea8f">"Бот %1$s из %2$s"</string>
     <string name="ui_bucket_name_800f2e" formatted="false">"Имя бакета"</string>
     <string name="ui_cablegram_can_only_reach_the_files_it_creates_never_th_69bc5f" formatted="false">"Cablegram имеет доступ только к созданным им файлам, а не к остальным файлам Google Drive."</string>
@@ -621,7 +621,7 @@
     <string name="ui_reading_subtitle_f0bc52" formatted="false">"Чтение субтитров…"</string>
     <string name="ui_ready_on_this_phone_use_play_on_tv_when_a_tv_is_nearby_bbcf10" formatted="false">"Готово на телефоне. Используйте «Воспроизвести на ТВ», когда телевизор рядом."</string>
     <string name="ui_recently_added_96ec5d" formatted="false">"Недавно добавлено"</string>
-    <string name="ui_recommendations_come_from_posts_in_cablegrambothubs_yo_812f39" formatted="false">"Рекомендации взяты из @CablegramBotHubs. Вступать в канал или добавлять ботов необязательно."</string>
+    <string name="ui_recommendations_come_from_posts_in_cablegrambothubs_yo_4c00cc" formatted="false">"Рекомендации взяты из @CablegramBotHubs. Вступать в канал или добавлять ботов необязательно. Добавить ботов можно и позже: Настройки → Бот-Хаб."</string>
     <string name="ui_recommended_d70604" formatted="false">"Рекомендуется"</string>
     <string name="ui_reconnect_the_original_storage_or_restore_the_file_on__42719e" formatted="false">"Подключите исходное хранилище или восстановите файл на телефоне и проверьте снова. Название и прогресс просмотра сохраняются."</string>
     <string name="ui_relay_c226b0" formatted="false">"Ретрансляция"</string>
@@ -843,7 +843,7 @@
     <string name="ui_that_took_too_long_start_again_8a44f3" formatted="false">"Это заняло слишком много времени. Начните заново."</string>
     <string name="ui_the_account_owner_s_profile_can_t_be_deleted_2f8068" formatted="false">"Профиль владельца аккаунта удалять нельзя."</string>
     <string name="ui_the_biggest_catalogue_often_better_for_older_titles_it_9d2b9e" formatted="false">"Самый большой каталог, часто лучше подходит для старых фильмов и сериалов. Находит субтитры именно для вашего файла."</string>
-    <string name="ui_the_bot_will_be_added_to_your_cablegram_library_channe_1d4a14" formatted="false">"Бот будет добавлен в канал вашей медиатеки Cablegram как администратор с правом публикации сообщений. Telegram также даёт администраторам доступ к активности канала, статистике и сведениям об участниках. Бот сможет получать новые публикации медиатеки, включая видео и подписи к ним. Остальные необязательные разрешения отключены. Если бот уже является администратором, его текущие разрешения сохранятся. Некоторым ботам нужна дополнительная настройка в Telegram."</string>
+    <string name="ui_the_bot_will_be_added_to_your_cablegram_library_channe_033ad1" formatted="false">"Бот будет добавлен в канал вашей медиатеки Cablegram как администратор с правом публикации сообщений. Telegram также даёт администраторам доступ к активности канала, статистике и сведениям об участниках. Бот сможет получать новые публикации медиатеки, включая видео и подписи к ним. Остальные необязательные разрешения отключены. Если бот уже является администратором, его текущие разрешения сохранятся. Затем Cablegram отправит боту /start с вашего аккаунта Telegram вместе с ID канала медиатеки, если боту это нужно для настройки. Заблокированные вами боты ничего не получат. Некоторым ботам нужна дополнительная настройка в Telegram."</string>
     <string name="ui_the_cablegram_apps_are_open_source_anyone_can_check_wh_3a0623" formatted="false">"Приложения Cablegram имеют открытый исходный код. Любой может проверить, как они используют ваш аккаунт Telegram. Серверы Cablegram в это не входят."</string>
     <string name="ui_the_cover_will_be_removed_from_your_household_on_the_n_135e1a" formatted="false">"Постер будет удалён из вашего аккаунта при следующей синхронизации"</string>
     <string name="ui_the_cover_will_be_saved_to_your_household_on_the_next__87cda3" formatted="false">"Постер будет сохранён в вашем аккаунте при следующей синхронизации"</string>
@@ -862,7 +862,7 @@
     <string name="ui_the_video_couldn_t_be_loaded_check_your_connection_the_e810b2" formatted="false">"Видео не может быть загружено. Проверьте свое соединение, затем закройте этот экран и попробуйте снова."</string>
     <string name="ui_their_watch_progress_and_my_list_are_removed_from_ever_c54b92" formatted="false">"Прогресс просмотра и «Мой список» этого профиля будут удалены со всех телевизоров. Это действие нельзя отменить."</string>
     <string name="ui_then_tap_create_bucket_name_it_with_lowercase_letters__10114b" formatted="false">"Затем нажмите «Create bucket». Используйте строчные латинские буквы, цифры и дефисы, например my-cablegram-videos. Остальные настройки оставьте без изменений."</string>
-    <string name="ui_these_are_independent_third_party_bots_and_are_not_dev_296876" formatted="false">"Это независимые сторонние боты. Cablegram не разрабатывает их, не владеет ими и не управляет их работой."</string>
+    <string name="ui_some_of_these_bots_are_run_by_cablegram_and_others_by_7a2279" formatted="false">"Некоторыми из этих ботов управляет Cablegram, остальными — независимые разработчики."</string>
     <string name="ui_these_channels_are_optional_uncheck_any_you_don_t_want_b5e843" formatted="false">"Эти каналы необязательны. Снимите отметки с ненужных каналов. Нажмите «Сохранить», чтобы вступить в выбранные каналы с аккаунта Telegram, или снимите все отметки, чтобы продолжить без вступления."</string>
     <string name="ui_these_results_expired_search_again_d13b31" formatted="false">"Эти результаты устарели. Повторите поиск."</string>
     <string name="ui_these_videos_are_already_safely_stored_in_the_cloud_8fce14" formatted="false">"Эти видео уже надежно хранятся в облаке."</string>
@@ -880,7 +880,7 @@
     <string name="ui_this_phone_isn_t_registered_with_your_household_yet_co_bd64f3" formatted="false">"Этот телефон ещё не зарегистрирован в вашем аккаунте. Вместо этого войдите по номеру телефона."</string>
     <string name="ui_this_phone_isn_t_signed_in_to_telegram_yet_so_it_can_t_a21b4f" formatted="false">"На этом телефоне ещё не выполнен вход в Telegram, поэтому он не может разрешать подключение телевизоров или сохранять видео в Telegram."</string>
     <string name="ui_this_phone_stops_sharing_and_controlling_your_tvs_your_960038" formatted="false">"Телефон перестанет передавать видео на телевизоры и управлять ими. Видео останутся на этом телефоне, а медиатека вернётся после повторного входа."</string>
-    <string name="ui_this_recommendation_is_shared_for_informational_purpos_02f61b" formatted="false">"Эта рекомендация предоставлена только для ознакомления. Использовать бота необязательно: решение принимаете вы и несёте за него ответственность.\n\nCablegram не несёт ответственности за работу бота, его содержимое, обращение с личными данными или любые последствия его использования. Ознакомьтесь с разрешениями бота, прежде чем добавлять его в канал."</string>
+    <string name="ui_this_recommendation_is_shared_for_informational_purpos_b636d3" formatted="false">"Эта рекомендация предоставлена только для ознакомления. Использовать бота необязательно: решение принимаете вы и несёте за него ответственность.\n\nЕсли бот принадлежит независимому разработчику, Cablegram не несёт ответственности за его работу, содержимое, обращение с личными данными или любые последствия его использования. Ознакомьтесь с разрешениями бота, прежде чем добавлять его в канал."</string>
     <string name="ui_this_subtitle_is_too_large_choose_a_file_smaller_than__3cd02a" formatted="false">"Файл субтитров слишком большой. Выберите файл размером менее 2 МБ."</string>
     <string name="ui_this_title_is_in_your_household_library_but_its_file_i_7fef21" formatted="false">"Это видео есть в медиатеке, но его файла нет на этом телефоне. Импортируйте сюда тот же файл, чтобы воспроизводить его с этого телефона."</string>
     <string name="ui_this_title_s_file_isn_t_available_right_now_b15ec6" formatted="false">"Файл этого видео сейчас недоступен."</string>
