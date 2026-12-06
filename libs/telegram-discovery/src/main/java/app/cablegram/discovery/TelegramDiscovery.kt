@@ -24,7 +24,10 @@ class TelegramDiscovery(
     private val throttle: RequestThrottle,
     private val libraryChatId: () -> Long?,
     private val store: DiscoveryStore,
+    now: () -> Long = System::currentTimeMillis,
 ) {
+    private val autoAdd = AutoAddRunner(transport, gate, throttle, libraryChatId, store, now)
+
     /** Messages [VideoPager] returned in this process; only these may be forwarded (FR-010). */
     private val served = java.util.concurrent.ConcurrentHashMap.newKeySet<Pair<Long, Long>>()
 
@@ -108,7 +111,7 @@ class TelegramDiscovery(
             val page = throttle.run { transport.search(source.chatId, source.files, source.from, limit) }
             if (page.videos.isEmpty() || page.nextFromMessageId == source.from) source.done = true
             source.from = page.nextFromMessageId
-            page.videos.filter { if (source.files) it.looksLikeVideo() && it.sizeBytes >= documentMinBytes(minSeconds) else it.durationSeconds >= minSeconds }.forEach {
+            page.videos.filter { it.isLongEnough(source.files, minSeconds) }.forEach {
                 source.buffer += DiscoveryVideo(
                     DiscoveryChatId(it.chatId), it.messageId, it.uniqueId, it.caption.ifBlank { it.name },
                     it.durationSeconds, it.sizeBytes, it.date, it.thumbnailFileId, protectedChat || !it.canBeSaved,
@@ -148,6 +151,14 @@ class TelegramDiscovery(
         return outcomes
     }
 
+    /**
+     * Auto-add (FR-013): for each chosen chat with Auto-add on, reads back only to the last message seen and forwards
+     * the matching new videos into the library channel. [knownUniqueIds] are the remote unique ids of titles in the
+     * library plus hidden and deleted ones (FR-012); null when they can't be fetched, and then nothing is forwarded.
+     * Called by the app while it is open and by the background job; one run at a time.
+     */
+    suspend fun autoAddCatchUp(knownUniqueIds: suspend () -> Set<String>?): AutoAddSummary = autoAdd.catchUp(knownUniqueIds)
+
     /** Downloads a thumbnail and records it so [purgeChat] can delete exactly what was fetched (FR-008). */
     suspend fun thumbnail(video: DiscoveryVideo): String? {
         val file = video.thumbnailFileId ?: return null
@@ -162,9 +173,6 @@ class TelegramDiscovery(
         runCatching { transport.optimizeStorage(longArrayOf(chatId)) }
         store.dropChat(chatId)
     }
-
-    private fun TransportVideo.looksLikeVideo() =
-        mimeType.startsWith("video/") || VIDEO_EXTENSIONS.any { name.lowercase().endsWith(".$it") }
 
     private suspend fun classify(chat: TransportChat, me: Long, switches: DiscoverySwitches): ChatKind? = when (chat.type) {
         TransportChatType.Channel -> ChatKind.Channel
@@ -186,10 +194,6 @@ class TelegramDiscovery(
         const val FORWARD_BATCH = 100
         /** The scan looks at this many of a chat's newest videos and files. */
         const val RECENT_WINDOW = 100
-        /** A video-type document at least this big counts as a long video; with "any length" every one counts. */
-        const val DOCUMENT_MIN_BYTES = 100L * 1024 * 1024
-        fun documentMinBytes(minSeconds: Int): Long = if (minSeconds <= 0) 0L else DOCUMENT_MIN_BYTES
-        val VIDEO_EXTENSIONS = listOf("mp4", "mkv", "mov", "avi", "webm", "m4v", "ts", "m2ts", "wmv", "flv", "3gp")
     }
 }
 

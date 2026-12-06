@@ -16,10 +16,11 @@ class DiscoverySurfaceTest {
         .map { it.name.substringBefore('-') }.toSet()
 
     @Test
-    fun `discovery exposes only the four calls and their helpers`() {
+    fun `discovery exposes only the five calls and their helpers`() {
         assertEquals(
             // isReadable asks only whether the owner is still a member of a chat they chose.
-            setOf("discoveryChats", "chatVideoCount", "videoPager", "forwardToLibrary", "thumbnail", "purgeChat", "isReadable"),
+            // autoAddCatchUp: chosen chats with Auto-add on, back to the last message seen, into the library only (FR-013, 2026-12-06).
+            setOf("discoveryChats", "chatVideoCount", "videoPager", "forwardToLibrary", "thumbnail", "purgeChat", "isReadable", "autoAddCatchUp"),
             methods(TelegramDiscovery::class.java),
         )
     }

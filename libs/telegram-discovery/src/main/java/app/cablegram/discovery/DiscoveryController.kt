@@ -36,6 +36,18 @@ class DiscoveryController(
         if (old.includeBotChats && !switches.includeBotChats) purgeKind(ChatKind.Bot)
     }
 
+    /**
+     * **Auto-add new videos** on for a chosen chat (FR-013), or new settings for it. [minSeconds] 0 means any length,
+     * [maxBytes] 0 means no limit. The next run adds the newest few matching videos, then new posts.
+     */
+    fun enableAutoAdd(chatId: Long, minSeconds: Int = store.minVideoSeconds(), maxBytes: Long = 0) {
+        if (chatId !in store.choice()) throw DiscoveryRefused("Chat is not in the owner's choice")
+        require(minSeconds >= 0 && maxBytes >= 0)
+        store.setAutoAdd(chatId, minSeconds, maxBytes)
+    }
+
+    fun disableAutoAdd(chatId: Long) = store.removeAutoAdd(chatId)
+
     /** When the picker opens: chats the owner left, or can no longer read, leave the choice. Returns how many were dropped. */
     suspend fun dropUnreadable(readable: suspend (Long) -> Boolean): Int {
         val gone = store.choice().filter { !readable(it) }
