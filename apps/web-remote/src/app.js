@@ -554,7 +554,7 @@ function getTheApp() {
     h("div", { class: "stores" }, stores.map((store) => h("div", { class: "store" },
       h("a", { class: `button${store.first ? " primary" : ""}`, href: store.href, target: "_blank", rel: "noopener" }, icon(store.icon), h("span", {}, store.label)),
       // On a laptop: scan with the phone instead. Hidden on touch screens (styles.css).
-      h("img", { class: "qr", src: store.qr, alt: `QR code for Cablegram on ${store.label}`, width: "132", height: "132" })))));
+      h("img", { class: "qr", src: store.qr, alt: `QR code for Cablegram on ${store.label}`, width: "168", height: "168" })))));
 }
 
 function installHint() {
