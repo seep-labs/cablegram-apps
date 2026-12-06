@@ -131,4 +131,39 @@
     <string name="picker_banner_bots" formatted="false">"🔒 التصفح على هذا الهاتف فقط، بما في ذلك المحادثات مع البوتات. لا يُرسل أي شيء من هنا إلى Cablegram."</string>
     <string name="picker_banner_personal_bots" formatted="false">"🔒 التصفح على هذا الهاتف فقط، بما في ذلك المحادثات الشخصية والمحادثات مع البوتات. لا يُرسل أي شيء من هنا إلى Cablegram."</string>
     <string name="discovery_ask_body_more" formatted="false">"يطّلع Cablegram على هذا الهاتف على آخر 100 مقطع فيديو وملف في كل قناة ومجموعة لديك وفي الأنواع الأخرى من المحادثات التي فعّلتها، ويحصي مقاطع الفيديو الطويلة من بينها. ويتجاهل المقاطع القصيرة ما لم تغيّر ذلك من «الإعدادات المتقدمة»."</string>
+    <!-- Spec 008 FR-013: Auto-add new videos (2026-12-06); draft translation, needs native review -->
+    <string name="autoadd_button" formatted="false">"إضافة مقاطع الفيديو الجديدة تلقائيًا"</string>
+    <string name="autoadd_title" formatted="false">"إضافة مقاطع الفيديو الجديدة تلقائيًا"</string>
+    <string name="autoadd_intro" formatted="false">"تنتقل مقاطع الفيديو الجديدة المنشورة في المحادثات التي تفعّلها هنا إلى مكتبتك تلقائيًا. يتحقق Cablegram منها على هذا الهاتف كل 15 دقيقة تقريبًا، وبوتيرة أقل عندما يكون الهاتف خاملًا، وفي كل مرة تفتح فيها التطبيق. لا يُرسَل أي شيء من هذه المحادثات إلى Cablegram."</string>
+    <string name="autoadd_confirm_title" formatted="false">"إضافة مقاطع الفيديو الجديدة من %1$s تلقائيًا؟"</string>
+    <string name="autoadd_confirm_body" formatted="false">"ستُضاف الآن أحدث 10 مقاطع فيديو تطابق إعداداتك. بعد ذلك، ينتقل كل مقطع فيديو جديد يُنشر هناك إلى مكتبتك تلقائيًا، حتى عندما لا تستخدم التطبيق. يمكنك إيقاف ذلك في أي وقت."</string>
+    <string name="autoadd_min_title" formatted="false">"أقصر مقطع فيديو"</string>
+    <string name="autoadd_max_title" formatted="false">"أكبر ملف"</string>
+    <string name="autoadd_max_none" formatted="false">"بلا حد"</string>
+    <string name="autoadd_max_option" formatted="false">"حتى %1$d غيغابايت"</string>
+    <string name="autoadd_protected" formatted="false">"لا تسمح هذه المحادثة بالحفظ، لذا لا يمكن إضافة مقاطع الفيديو منها."</string>
+    <string name="autoadd_status_never" formatted="false">"لم يتم التحقق بعد"</string>
+    <string name="autoadd_status_none" formatted="false">"لا جديد · %1$s"</string>
+    <string name="autoadd_problem_left" formatted="false">"لم تعد في هذه المحادثة."</string>
+    <string name="autoadd_problem_error" formatted="false">"لم يستجب Telegram. سيحاول Cablegram مرة أخرى."</string>
+    <string name="autoadd_check_now" formatted="false">"تحقق الآن"</string>
+    <string name="autoadd_checking" formatted="false">"جارٍ التحقق…"</string>
+    <string name="autoadd_check_unavailable" formatted="false">"تعذّر التحقق الآن. تأكد من أنك متصل بالإنترنت ومسجّل الدخول إلى Telegram على هذا الهاتف."</string>
+    <string name="autoadd_check_waiting" formatted="false">"تعذّر التأكد من مقاطع الفيديو الموجودة بالفعل في مكتبتك. سيحاول Cablegram مرة أخرى لاحقًا."</string>
+    <plurals name="autoadd_added">
+        <item quantity="zero">"مقاطع فيديو جديدة مضافة: %1$d"</item>
+        <item quantity="one">"مقاطع فيديو جديدة مضافة: %1$d"</item>
+        <item quantity="two">"مقاطع فيديو جديدة مضافة: %1$d"</item>
+        <item quantity="few">"مقاطع فيديو جديدة مضافة: %1$d"</item>
+        <item quantity="many">"مقاطع فيديو جديدة مضافة: %1$d"</item>
+        <item quantity="other">"مقاطع فيديو جديدة مضافة: %1$d"</item>
+    </plurals>
+    <plurals name="autoadd_failed">
+        <item quantity="zero">"تعذّرت إضافة: %1$d"</item>
+        <item quantity="one">"تعذّرت إضافة: %1$d"</item>
+        <item quantity="two">"تعذّرت إضافة: %1$d"</item>
+        <item quantity="few">"تعذّرت إضافة: %1$d"</item>
+        <item quantity="many">"تعذّرت إضافة: %1$d"</item>
+        <item quantity="other">"تعذّرت إضافة: %1$d"</item>
+    </plurals>
 </resources>

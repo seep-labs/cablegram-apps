@@ -99,4 +99,31 @@
     <string name="picker_banner_bots" formatted="false">"🔒 مرور فقط روی همین گوشی انجام می‌شود، از جمله گفت‌وگوهای با ربات‌ها. هیچ‌چیز از اینجا به Cablegram فرستاده نمی‌شود."</string>
     <string name="picker_banner_personal_bots" formatted="false">"🔒 مرور فقط روی همین گوشی انجام می‌شود، از جمله گفت‌وگوهای شخصی و گفت‌وگوهای با ربات‌ها. هیچ‌چیز از اینجا به Cablegram فرستاده نمی‌شود."</string>
     <string name="discovery_ask_body_more" formatted="false">"Cablegram روی همین گوشی، ۱۰۰ ویدیو و فایل اخیر در هر یک از کانال‌ها و گروه‌های شما و سایر انواع گفت‌وگو را که جست‌وجو در آن‌ها را فعال کرده‌اید بررسی می‌کند و ویدیوهای طولانی را در میان آن‌ها می‌شمارد. کلیپ‌های کوتاه را نادیده می‌گیرد، مگر اینکه این مورد را در «تنظیمات پیشرفته» تغییر دهید."</string>
+    <!-- Spec 008 FR-013: Auto-add new videos (2026-12-06); draft translation, needs native review -->
+    <string name="autoadd_button" formatted="false">"افزودن خودکار ویدیوهای تازه"</string>
+    <string name="autoadd_title" formatted="false">"افزودن خودکار ویدیوهای تازه"</string>
+    <string name="autoadd_intro" formatted="false">"ویدیوهای تازه‌ای که در گفت‌وگوهایی که اینجا روشن می‌کنید منتشر شوند، خودبه‌خود به کتابخانه‌ی شما می‌روند. Cablegram تقریباً هر 15 دقیقه روی همین گوشی آن‌ها را بررسی می‌کند، وقتی گوشی بی‌کار است کمتر، و هر بار که برنامه را باز می‌کنید. هیچ چیزی از این گفت‌وگوها به Cablegram فرستاده نمی‌شود."</string>
+    <string name="autoadd_confirm_title" formatted="false">"ویدیوهای تازه‌ی %1$s خودکار افزوده شوند؟"</string>
+    <string name="autoadd_confirm_body" formatted="false">"10 ویدیوی جدیدتری که با تنظیمات شما جور است همین حالا افزوده می‌شوند. پس از آن، هر ویدیوی تازه‌ای که آنجا منتشر شود خودکار به کتابخانه‌ی شما می‌رود، حتی وقتی از برنامه استفاده نمی‌کنید. هر وقت بخواهید می‌توانید این را خاموش کنید."</string>
+    <string name="autoadd_min_title" formatted="false">"کوتاه‌ترین ویدیو"</string>
+    <string name="autoadd_max_title" formatted="false">"بزرگ‌ترین فایل"</string>
+    <string name="autoadd_max_none" formatted="false">"بدون محدودیت"</string>
+    <string name="autoadd_max_option" formatted="false">"تا %1$d گیگابایت"</string>
+    <string name="autoadd_protected" formatted="false">"این گفت‌وگو اجازه‌ی ذخیره نمی‌دهد، پس ویدیوهایش افزوده نمی‌شوند."</string>
+    <string name="autoadd_status_never" formatted="false">"هنوز بررسی نشده"</string>
+    <string name="autoadd_status_none" formatted="false">"چیز تازه‌ای نیست · %1$s"</string>
+    <string name="autoadd_problem_left" formatted="false">"دیگر در این گفت‌وگو نیستید."</string>
+    <string name="autoadd_problem_error" formatted="false">"Telegram پاسخ نداد. Cablegram دوباره تلاش می‌کند."</string>
+    <string name="autoadd_check_now" formatted="false">"اکنون بررسی کن"</string>
+    <string name="autoadd_checking" formatted="false">"در حال بررسی…"</string>
+    <string name="autoadd_check_unavailable" formatted="false">"الان نمی‌شود بررسی کرد. مطمئن شوید آنلاین هستید و روی این گوشی وارد Telegram شده‌اید."</string>
+    <string name="autoadd_check_waiting" formatted="false">"مشخص نشد کدام ویدیوها از قبل در کتابخانه‌ی شما هستند. Cablegram بعداً دوباره تلاش می‌کند."</string>
+    <plurals name="autoadd_added">
+        <item quantity="one">"%1$d ویدیوی تازه افزوده شد"</item>
+        <item quantity="other">"%1$d ویدیوی تازه افزوده شد"</item>
+    </plurals>
+    <plurals name="autoadd_failed">
+        <item quantity="one">"%1$d مورد افزوده نشد"</item>
+        <item quantity="other">"%1$d مورد افزوده نشد"</item>
+    </plurals>
 </resources>

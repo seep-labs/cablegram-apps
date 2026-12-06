@@ -41,5 +41,7 @@ class PhoneApplication : Application() {
             override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
             override fun onActivityDestroyed(activity: Activity) = Unit
         })
+        // Spec 008 FR-013: catch up when the app opens and after new posts in auto-add chats.
+        PhoneAutoAdd.startLive(this)
     }
 }

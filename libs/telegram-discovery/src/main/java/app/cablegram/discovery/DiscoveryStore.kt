@@ -28,6 +28,25 @@ interface DiscoveryStorage {
     val lastMessageId: Long = 0,
 )
 
+/** Why the last auto-add run of a chat added nothing (shown on the chat). */
+@Serializable enum class AutoAddProblem { NotMember, ProtectedChat, TelegramError }
+
+/** The last auto-add run of one chat: counts and a reason, never message data. */
+@Serializable data class AutoAddRun(val at: Long, val added: Int, val failed: Int, val problem: AutoAddProblem? = null)
+
+/** Auto-add for one chosen chat (FR-013). */
+@Serializable data class AutoAddRule(
+    val chatId: Long,
+    val minSeconds: Int,
+    /** 0 means no limit. */
+    val maxBytes: Long = 0,
+    /** Newest message a run has finished with; later runs read only newer messages. */
+    val lastSeenMessageId: Long = 0,
+    /** False until the first run finishes: that run adds only the newest few matching videos. */
+    val started: Boolean = false,
+    val lastRun: AutoAddRun? = null,
+)
+
 @Serializable data class DiscoveryState(
     /** Starts empty: nothing is chosen until the owner ticks it (FR-008). */
     val choice: List<StoredChoice> = emptyList(),
@@ -42,6 +61,8 @@ interface DiscoveryStorage {
     val minVideoSeconds: Int = DEFAULT_MIN_VIDEO_SECONDS,
     /** TDLib file ids of thumbnails and photos downloaded for a chat, so unticking can delete exactly those. */
     val thumbnails: Map<Long, List<Int>> = emptyMap(),
+    /** Chosen chats with Auto-add on (FR-013). Dropped with the chat. */
+    val autoAdd: List<AutoAddRule> = emptyList(),
 )
 
 class DiscoveryStore(private val storage: DiscoveryStorage) {
@@ -85,13 +106,33 @@ class DiscoveryStore(private val storage: DiscoveryStorage) {
     }
     fun thumbnailsOf(chatId: Long): List<Int> = snapshot().thumbnails[chatId].orEmpty()
 
-    /** Forgets a chat everywhere: choice, scan row and thumbnail ledger. The files are deleted by [DiscoveryCleaner]. */
+    fun autoAddRules(): List<AutoAddRule> = snapshot().autoAdd
+    fun autoAddRule(chatId: Long): AutoAddRule? = snapshot().autoAdd.firstOrNull { it.chatId == chatId }
+
+    /** Turns auto-add on or changes its settings; what the last run saw is kept. */
+    fun setAutoAdd(chatId: Long, minSeconds: Int, maxBytes: Long) = update { state ->
+        val old = state.autoAdd.firstOrNull { it.chatId == chatId }
+        val rule = old?.copy(minSeconds = minSeconds, maxBytes = maxBytes) ?: AutoAddRule(chatId, minSeconds, maxBytes)
+        state.copy(autoAdd = state.autoAdd.filter { it.chatId != chatId } + rule)
+    }
+
+    fun removeAutoAdd(chatId: Long) = update { it.copy(autoAdd = it.autoAdd.filter { r -> r.chatId != chatId }) }
+
+    /** Saves a finished run. Does nothing if auto-add was turned off meanwhile; [lastSeen] never moves backwards. */
+    internal fun recordAutoAddRun(chatId: Long, lastSeen: Long, started: Boolean, run: AutoAddRun) = update { state ->
+        state.copy(autoAdd = state.autoAdd.map {
+            if (it.chatId == chatId) it.copy(lastSeenMessageId = maxOf(it.lastSeenMessageId, lastSeen), started = it.started || started, lastRun = run) else it
+        })
+    }
+
+    /** Forgets a chat everywhere: choice, scan row, thumbnail ledger and auto-add. The files are deleted by [DiscoveryCleaner]. */
     fun dropChat(chatId: Long) = update {
         it.copy(
             choice = it.choice.filter { c -> c.chatId != chatId },
             scan = it.scan.filter { r -> r.chatId != chatId },
             scanned = it.scanned - chatId,
             thumbnails = it.thumbnails - chatId,
+            autoAdd = it.autoAdd.filter { r -> r.chatId != chatId },
         )
     }
 

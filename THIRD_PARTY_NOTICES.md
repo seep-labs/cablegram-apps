@@ -25,6 +25,7 @@ dependency.
 | AndroidX Browser | 1.9.0 | Apache-2.0 | <https://developer.android.com/jetpack/androidx> |
 | AndroidX Credentials, credentials-play-services-auth | 1.5.0 | Apache-2.0 | <https://developer.android.com/jetpack/androidx> |
 | AndroidX MediaRouter | 1.7.0 | Apache-2.0 | <https://developer.android.com/jetpack/androidx> |
+| AndroidX WorkManager (work-runtime-ktx) | 2.10.1 | Apache-2.0 | <https://developer.android.com/jetpack/androidx> |
 | Google Identity `googleid` | 1.1.1 | Android Software Development Kit License | <https://developer.android.com/studio/terms.html> |
 | Google Cast framework (`play-services-cast-framework`) | 22.3.1 | Android Software Development Kit License | <https://developers.google.com/cast> |
 | ZXing Android Embedded | 4.3.0 | Apache-2.0 | <https://github.com/journeyapps/zxing-android-embedded> |
