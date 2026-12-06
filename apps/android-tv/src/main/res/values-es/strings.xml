@@ -305,4 +305,5 @@
     <string name="tv_sort_title">"Título A–Z"</string>
     <string name="tv_sort_year">"Año"</string>
     <string name="telegram_signed_in_as_other_account">"Este televisor inició sesión en Telegram como %1$s, pero esta cuenta de Cablegram usa %2$s, así que cerró la sesión de nuevo. Inicia sesión con %2$s."</string>
+    <string name="ui_badge_unavailable">"No disponible"</string>
 </resources>

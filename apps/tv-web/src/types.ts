@@ -12,6 +12,8 @@ export interface Title {
   genres: string[]; addedAt: string; tmdbId?: number; isPrivate: boolean;
   /** Where the title can play from (usable source kinds), for the poster's source badge. */
   sourceKinds: string[];
+  /** Every source is gone (e.g. the phone no longer has the file): dimmed with an Unavailable badge, as on the phone. */
+  unavailable?: boolean;
   /** The account's own collections this title is in (Kids, Favourites…), from the catalog. */
   collections?: { id: string; name: string }[];
 }

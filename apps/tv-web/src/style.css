@@ -231,6 +231,8 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; color: 
 .card-badge { display: table; margin: 16px; padding: 4px 12px; border-radius: 10px; background: rgba(10,11,14,.78); color: var(--paper);
   font-size: 22px; font-weight: 700; }
 .card-badge.tucked { margin-top: 0; }
+.card-badge.unavailable { background: #d93b3b; color: var(--paper); }
+.card-dim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,.55); }
 .card-badge.check { position: absolute; top: 0; right: 0; background: var(--acid); color: var(--ink); }
 .card-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: rgba(0,0,0,.55); }
 .card-progress i { display: block; height: 100%; background: var(--acid); }

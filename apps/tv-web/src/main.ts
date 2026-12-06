@@ -10,7 +10,7 @@ import {
 import type { Aspect, DpadKey, HudContext, HudEffect, HudState, HudTrack, SettingsRow } from "./hud";
 import {
   allGenres, allTitles, buildShelves, displayTitle, entryBackdrop, entryHint, entryIds, entryInMyList, entryMetadata, entryOverview,
-  entryProgress, entryRemaining, entrySourceBadge, episodeBadge, episodeCaption, metadataParts, monogram, nextEpisode,
+  entryProgress, entryRemaining, entrySourceBadge, entryUnavailable, episodeBadge, episodeCaption, metadataParts, monogram, nextEpisode,
   placeholderColors, privateThumbnail, progressFraction, remainingLabel, seasonSummary, showTitle, sourceBadge, TITLES_SORT_LABEL, TITLES_SORTS, toEntries,
 } from "./library";
 import type { Entry, LibraryType, Show, TitlesSort } from "./library";
@@ -1363,7 +1363,7 @@ function libraryScreen() {
       const c = posterCard({
         id: ep.id, shelf: "episodes", title: showTitle(ep), caption: episodeCaption(ep),
         poster: ep.isPrivate ? privateThumbnail(ep.id) : ep.backdropUrl ?? ep.posterUrl ?? showEntry.poster,
-        progress: progressFraction(ep), landscape: true, badge: episodeBadge(ep), sourceBadge: sourceBadge(ep.sourceKinds),
+        progress: progressFraction(ep), landscape: true, badge: episodeBadge(ep), sourceBadge: sourceBadge(ep.sourceKinds), unavailable: ep.unavailable,
         first: i === 0, onFocus: () => { describeEpisode(ep); libraryState = { ...st, focusId: ep.id }; }, onSelect: () => play(ep),
       });
       strip.appendChild(c);
@@ -1416,7 +1416,7 @@ function libraryScreen() {
         poster: e.kind === "movie" ? (e.video.isPrivate ? privateThumbnail(e.video.id) : e.video.posterUrl) : e.show.poster,
         progress: entryProgress(e), inMyList: entryInMyList(e),
         badge: isShow ? (e.show.episodes.length === 1 ? episodeBadge(e.show.episodes[0]) : undefined) ?? `${e.show.episodes.length} EP` : undefined,
-        sourceBadge: entrySourceBadge(e), first: false,
+        sourceBadge: entrySourceBadge(e), unavailable: entryUnavailable(e), first: false,
         onFocus: () => { libraryState = { ...st, focusId: e.id }; },
         onSelect: () => {
           if (e.kind === "movie") play(e.video);
@@ -1478,7 +1478,7 @@ function libraryScreen() {
           poster: e.kind === "movie" ? (e.video.isPrivate ? privateThumbnail(e.video.id) : e.video.posterUrl) : e.show.poster,
           progress: entryProgress(e), inMyList: entryInMyList(e),
           badge: isShow ? (e.show.episodes.length === 1 ? episodeBadge(e.show.episodes[0]) : undefined) ?? `${e.show.episodes.length} EP` : undefined,
-          sourceBadge: entrySourceBadge(e), first: i === 0,
+          sourceBadge: entrySourceBadge(e), unavailable: entryUnavailable(e), first: i === 0,
           onFocus: () => { describeEntry(e); libraryState = { ...st, focusId: e.id }; },
           onSelect: () => {
             if (e.kind === "movie") play(e.video);
@@ -1543,7 +1543,7 @@ function installLibraryKeys(rail: HTMLElement, last: () => HTMLElement | null, r
 
 interface CardSpec {
   id: string; shelf: string; title: string; caption?: string; poster?: string; progress: number; landscape?: boolean;
-  badge?: string; sourceBadge?: string; inMyList?: boolean; first: boolean;
+  badge?: string; sourceBadge?: string; unavailable?: boolean; inMyList?: boolean; first: boolean;
   onFocus: () => void; onSelect: () => void; onLong?: () => void;
 }
 
@@ -1561,11 +1561,14 @@ function posterCard(spec: CardSpec): HTMLElement {
     img.onerror = () => { art.removeChild(img); placeholder(); };
     art.appendChild(img);
   } else placeholder();
+  // No source can play it now: the art is dimmed and a red Unavailable badge replaces the source badge.
+  if (spec.unavailable) art.appendChild(h("div", "card-dim"));
+  const placeBadge = spec.unavailable ? "Unavailable" : spec.sourceBadge;
   // Top left, where poster art rarely puts its title: the episode badge, then where the title plays from.
-  if (spec.badge || spec.sourceBadge) {
+  if (spec.badge || placeBadge) {
     const col = h("div", "badges");
     if (spec.badge) col.appendChild(h("div", "card-badge", spec.badge));
-    if (spec.sourceBadge) col.appendChild(h("div", `card-badge${spec.badge ? " tucked" : ""}`, spec.sourceBadge));
+    if (placeBadge) col.appendChild(h("div", `card-badge${spec.badge ? " tucked" : ""}${spec.unavailable ? " unavailable" : ""}`, placeBadge));
     art.appendChild(col);
   }
   if (spec.inMyList) art.appendChild(h("div", "card-badge check", "✓"));

@@ -319,4 +319,5 @@
     <string name="ui_cloud_limited_message" formatted="false">"Your cloud storage is limiting downloads of this video. Try again in a little while."</string>
     <string name="ui_unknown_playback_failure_message" formatted="false">"This video can\'t play right now. Try again in a moment."</string>
     <string name="telegram_signed_in_as_other_account">"This TV was signed in to Telegram as %1$s, but this Cablegram account uses %2$s, so it signed out again. Sign in with %2$s."</string>
+    <string name="ui_badge_unavailable">"Unavailable"</string>
 </resources>

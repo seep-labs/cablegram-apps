@@ -46,6 +46,7 @@ export function parseTitle(raw: Json): Title {
     tmdbId: num(raw.tmdb_id),
     isPrivate,
     sourceKinds: kinds,
+    unavailable: sources.length > 0 && !sources.some(usable),
     sources,
     collections: ((raw.collections as Json[] | undefined) ?? [])
       .filter((c) => typeof c?.id === "string" && typeof c?.name === "string")
