@@ -205,6 +205,8 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
     override val subtitleTracks get() = availableSubtitleTracks
     override val activeSubtitleTrackId: String?
         get() = mediaPlayer.spuTrack.takeIf { it >= 0 }?.toString()
+    override val activeAudioTrackId: String?
+        get() = mediaPlayer.audioTrack.takeIf { it >= 0 }?.toString()
     override fun load(source: PlayerSource) {
         currentUrl = source.url
         currentHeaders = source.headers
@@ -461,8 +463,10 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
     }
 
     private fun refreshTracks() {
-        availableAudioTracks = mediaPlayer.audioTracks?.map { PlayerTrack(it.id, it.name ?: "Audio ${it.id}") } ?: emptyList()
-        val tracks = mediaPlayer.spuTracks.orEmpty()
+        // VLC lists a "Disable" pseudo-track (id -1) in both lists. The subtitle menu has its own "Off", and audio
+        // has mute, so the pseudo-tracks are left out.
+        availableAudioTracks = mediaPlayer.audioTracks?.filter { it.id >= 0 }?.map { PlayerTrack(it.id, it.name ?: "Audio ${it.id}") } ?: emptyList()
+        val tracks = mediaPlayer.spuTracks.orEmpty().filter { it.id >= 0 }
         val before = spuIdsBeforeSmart
         if (before != null && smartTracks.isEmpty()) {
             // The tracks that appeared after attaching are the Cablegram subtitles, in the order they were added.

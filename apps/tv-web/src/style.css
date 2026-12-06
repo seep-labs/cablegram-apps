@@ -59,8 +59,8 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; color: 
 .pairing-note { margin-top: 52px; font-size: 28px; line-height: 40px; color: var(--slate); }
 .qr-card { flex: none; padding: 52px; border-radius: 48px; background: var(--soft); border: 2px solid var(--outline);
   display: flex; flex-direction: column; align-items: center; }
-.qr-white { width: 600px; height: 600px; padding: 28px; border-radius: 24px; background: #fff; display: flex; align-items: center; justify-content: center; }
-.qr-white canvas { width: 544px; height: 544px; }
+.qr-white { width: 600px; height: 600px; padding: 12px; border-radius: 24px; background: #fff; display: flex; align-items: center; justify-content: center; }
+.qr-white canvas { width: 576px; height: 576px; image-rendering: pixelated; }
 .qr-caption { margin-top: 28px; font-size: 30px; color: var(--slate); }
 .qr-caption-small { margin-top: 8px; font-size: 26px; color: var(--slate); }
 

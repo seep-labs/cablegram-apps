@@ -36,6 +36,8 @@ interface CableGramPlayer {
     val audioTracks: List<PlayerTrack>
     val subtitleTracks: List<PlayerTrack>
     val activeSubtitleTrackId: String?
+    /** The audio track the engine is playing, so the menu can mark it before anyone chooses one. */
+    val activeAudioTrackId: String? get() = null
     fun load(source: PlayerSource)
     fun play()
     fun pause()
