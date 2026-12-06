@@ -210,11 +210,21 @@ public final class TdlibTelegramApi: TelegramApi, @unchecked Sendable {
             if !(error.code == 400 && error.name == "USER_NOT_PARTICIPANT") { throw error }
         }
         // Never demote or overwrite a bot the owner already configured.
-        if status?.type == "chatMemberStatusAdministrator" { return }
-        try await call("setChatMemberStatus", [
-            "chat_id": libraryChatId, "member_id": member.fields,
-            "status": ["@type": "chatMemberStatusAdministrator", "custom_title": "", "can_be_edited": true, "rights": Self.libraryBotPostingRights],
-        ])
+        if status?.type != "chatMemberStatusAdministrator" {
+            try await call("setChatMemberStatus", [
+                "chat_id": libraryChatId, "member_id": member.fields,
+                "status": ["@type": "chatMemberStatusAdministrator", "custom_title": "", "can_be_edited": true, "rights": Self.libraryBotPostingRights],
+            ])
+        }
+        try await startBotIfNeeded(botUserId)
+    }
+
+    /// Sends /start once, as tapping Start in Telegram would, so the user doesn't have to open the bot first.
+    /// A bot the user already talked to or blocked is left alone. A retried add only retries this step.
+    private func startBotIfNeeded(_ botUserId: Int64) async throws {
+        let chat = try await call("createPrivateChat", ["user_id": botUserId, "force": false])
+        if chat.object("block_list") != nil || chat.object("last_message") != nil || Self.isListed(chat) { return }
+        try await call("sendBotStartMessage", ["bot_user_id": botUserId, "chat_id": chat.int64("id"), "parameter": ""])
     }
 
     /// Posting plus Telegram's implied administrator access; no extra optional privileges.

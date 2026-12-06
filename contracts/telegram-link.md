@@ -65,7 +65,7 @@ default selections again and still requires Save. Failures are shown per channel
 retries skip successful joins. Disconnecting Cablegram does not leave these channels;
 the user can leave them in Telegram.
 
-## Optional third-party library bots (phone only)
+## Optional library bots (phone only)
 
 After channel selection is saved (including an empty selection), a separate screen reads
 Bot Hubs posts, paging through the channel history. Text and media captions, embedded text
@@ -79,11 +79,12 @@ are processed on the device, never sent to the Cablegram service, and not import
 Discovery has a 60-second timeout with Retry or Skip on failure.
 
 Each bot is offered individually, with its name, username, a link to review it in Telegram,
-its channel access, the third-party independence statement, and this disclaimer:
+its channel access, a statement that some listed bots are run by Cablegram and others by independent developers,
+and this disclaimer:
 
 > This recommendation is shared for informational purposes only. Using the bot is entirely optional and at the user's own discretion and responsibility.
 >
-> Cablegram is not responsible for the bot's operation, content, privacy practices, or any consequences arising from its use. Please review its permissions before adding it to your channel.
+> For bots run by independent developers, Cablegram is not responsible for the bot's operation, content, privacy practices, or any consequences arising from its use. Please review its permissions before adding it to your channel.
 
 Add remains disabled until the user checks the acceptance box. Acceptance resets for the next
 bot. Skipping one or all bots requires no acceptance and makes no membership changes. Adding
@@ -96,12 +97,20 @@ configured as administrators are kept as-is; no rights are removed or escalated.
 need further setup in Telegram. Start parameters and permissions in recommendation links do
 not execute or grant anything automatically.
 
+After the bot is an administrator (newly added or already), the add starts the bot as tapping
+Start in Telegram would: `sendBotStartMessage` with an empty parameter in the user's private chat
+with the bot. The chat is opened with `createPrivateChat` and the start is skipped when the user
+has blocked the bot or already started it (the chat has a last message or a chat-list position).
+The screen says this before Add. A failed start fails the add; a retry keeps the administrator
+rights and only retries the start.
+
 A failed add stays on the same bot and can be retried or skipped. Added/skipped IDs and
 completion are stored locally per Telegram user and library channel. After a process restart,
 unfinished reviews reload recommendations and omit those handled IDs; disclaimer acceptance is
 never persisted. The whole step can be dismissed or skipped, including when discovery fails.
-An explicit **Check Bot Hub** button in Import → Connected storage → Telegram opens a fresh review whenever the
-phone is signed in and the library is available. It bypasses onboarding completion and the saved
+An explicit **Check Bot Hub** button in Import → Connected storage → Telegram, and **Settings → Bot Hub**,
+open a fresh review whenever the phone is signed in and the library is available. When Telegram isn't
+connected or working on this phone, **Settings → Bot Hub** opens the Telegram sheet instead. It bypasses onboarding completion and the saved
 handled-ID filter, refreshes recommendations, and starts at the first bot with acceptance unchecked.
 Users can reconsider skipped bots; existing bot administrator rights remain unchanged. This entry
 point opens only the bot picker, preserving unfinished channel selections. An in-flight bot task is
@@ -131,7 +140,8 @@ Only explicit requested chats are removed from the folder's exclusion list; pinn
 are not duplicated in included chats. New folders use explicit IDs with broad categories off.
 Telegram rejects never-started bot dialogs that are not in a chat list. These are omitted
 without blocking the folder update, and the result names the bots the user must open and
-start in Telegram before retrying. Folder organization never sends /start automatically;
+start in Telegram before retrying. Folder organization never sends /start automatically (only an
+explicit bot add does, as described above);
 existing archived chats stay archived. Repeated organization is idempotent and concurrent
 merges are serialized. Other folders and
 folder order are left alone. Folder metadata and chat IDs are not sent to Cablegram servers.

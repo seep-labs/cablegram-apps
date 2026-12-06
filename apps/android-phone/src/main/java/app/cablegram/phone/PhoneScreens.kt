@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.font.FontWeight
 import app.cablegram.phone.remote.RemoteScreen
@@ -1128,6 +1129,7 @@ private fun SettingsScreen(viewModel: PhoneViewModel) {
                 }
             }
             if (viewModel.features.subtitles) SettingsNavigationRow(ui.getString(R.string.ui_subtitle_accounts_9602a0), Icons.AutoMirrored.Filled.LibraryBooks, "settings_subtitle_accounts") { viewModel.subtitleAccountsOpen = true }
+            if (PhoneTelegram.configured) SettingsNavigationRow(ui.getString(R.string.ui_bot_hub_6dcb6e), Icons.Default.SmartToy, MaestroIds.SETTINGS_BOT_HUB, viewModel::openBotHub)
         }
         if (page == "account") SectionCard(ui.getString(R.string.ui_account_7e1b0d)) {
             OutlinedTextField(

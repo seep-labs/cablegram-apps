@@ -215,11 +215,21 @@ class TdlibTelegramApi(private val client: TdlClient = TdlClient.create()) : Tel
                 else throw TgException(result.code, result.message)
         }
         // Never demote or overwrite a bot the owner already configured.
-        if (status is ChatMemberStatusAdministrator) return
-        client.setChatMemberStatus(
+        if (status !is ChatMemberStatusAdministrator) client.setChatMemberStatus(
             libraryChatId, MessageSenderUser(botUserId),
             ChatMemberStatusAdministrator(canBeEdited = true, rights = libraryBotPostingRights()),
         ).ok()
+        startBotIfNeeded(botUserId)
+    }
+
+    /**
+     * Sends /start once, as tapping Start in Telegram would, so the user doesn't have to open the bot first.
+     * A bot the user already talked to or blocked is left alone. A retried add only retries this step.
+     */
+    private suspend fun startBotIfNeeded(botUserId: Long) {
+        val chat = client.createPrivateChat(botUserId, false).ok()
+        if (chat.blockList != null || chat.lastMessage != null || chat.positions.any { it.order != 0L }) return
+        client.sendBotStartMessage(botUserId, chat.id, "").ok()
     }
 
     override suspend fun organizeCablegramFolder(libraryChatId: Long, reviewedBotUserIds: LongArray): TgFolderResult {

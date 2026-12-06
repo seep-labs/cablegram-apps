@@ -236,7 +236,7 @@ private struct SignInSteps: View {
                 LibraryBotOptions(bots: bots, onRetry: { telegram.loadBots() }, onAdd: { telegram.addBot() })
                     .task { telegram.loadBots() }
             } else if telegram.botHubOnly {
-                Text(key: "ui_bot_hub_review_complete_check_again_any_time_for_curre_700291").foregroundStyle(Color.phoneMuted)
+                Text(key: "ui_bot_hub_review_complete_you_can_add_more_bots_any_time_fda8b3").foregroundStyle(Color.phoneMuted)
                 Button { telegram.closeSheet() } label: { Text(key: "ui_close_bot_hub_855e5a") }.buttonStyle(PrimaryButtonStyle(minHeight: 52))
             } else {
                 Done(viewModel: viewModel)
@@ -296,7 +296,7 @@ private struct CommunityChannelsOptions: View {
                             Text(verbatim: channel.url).font(.system(.caption)).foregroundStyle(Color.phoneMuted)
                             if channel == .botHubs {
                                 Text(key: "ui_discover_useful_telegram_bots_that_make_managing_organ_090372").font(.system(.caption)).foregroundStyle(Color.phoneMuted)
-                                Text(key: "ui_these_are_independent_third_party_bots_and_are_not_dev_296876").font(.system(.caption)).foregroundStyle(Color.phoneMuted)
+                                Text(key: "ui_some_of_these_bots_are_run_by_cablegram_and_others_by_7a2279").font(.system(.caption)).foregroundStyle(Color.phoneMuted)
                             }
                             if joined { Text(key: "ui_joined_69318b").foregroundStyle(Color.phoneAccent) }
                             if state.failed.contains(channel) { Text(key: "ui_couldn_t_join_try_save_again_or_uncheck_to_continue_02e0d9").foregroundStyle(Color.phoneAccent) }
@@ -328,8 +328,8 @@ private struct LibraryBotOptions: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(key: "ui_optional_bots_for_your_library_0e5b67").font(PhoneFont.headlineSmall).foregroundStyle(.white)
             Text(key: "ui_discover_useful_telegram_bots_that_make_managing_organ_090372").foregroundStyle(Color.phoneMuted)
-            Text(key: "ui_these_are_independent_third_party_bots_and_are_not_dev_296876").foregroundStyle(Color.phoneMuted)
-            Text(key: "ui_recommendations_come_from_posts_in_cablegrambothubs_yo_812f39").font(.system(.caption)).foregroundStyle(Color.phoneMuted)
+            Text(key: "ui_some_of_these_bots_are_run_by_cablegram_and_others_by_7a2279").foregroundStyle(Color.phoneMuted)
+            Text(key: "ui_recommendations_come_from_posts_in_cablegrambothubs_yo_4c00cc").font(.system(.caption)).foregroundStyle(Color.phoneMuted)
             if state.added > 0 { Text(verbatim: L("ui_added_to_your_library_392ec3", "\(state.added)")).foregroundStyle(Color.phoneAccent) }
             if !state.loaded {
                 if state.busy { Working(L("ui_finding_bots_in_cablegram_bot_hubs_6632c3")) }
@@ -344,8 +344,8 @@ private struct LibraryBotOptions: View {
                 Text(verbatim: "@\(bot.username)").foregroundStyle(Color.phoneAccent)
                 if let url = URL(string: bot.url) { Link(destination: url) { Text(key: "ui_review_bot_in_telegram_eec873").foregroundStyle(Color.phoneAccent) } }
                 Text(key: "ui_access_to_your_library_channel_4ecfde").font(PhoneFont.titleMedium).foregroundStyle(.white)
-                Text(key: "ui_the_bot_will_be_added_to_your_cablegram_library_channe_1d4a14").foregroundStyle(Color.phoneMuted)
-                Text(key: "ui_this_recommendation_is_shared_for_informational_purpos_02f61b").foregroundStyle(.white).accessibilityIdentifier("telegram_bot_disclaimer")
+                Text(key: "ui_the_bot_will_be_added_to_your_cablegram_library_channe_03dc5f").foregroundStyle(Color.phoneMuted)
+                Text(key: "ui_this_recommendation_is_shared_for_informational_purpos_b636d3").foregroundStyle(.white).accessibilityIdentifier("telegram_bot_disclaimer")
                 Button { bots.acceptDisclaimer(!state.disclaimerAccepted) } label: {
                     HStack(alignment: .top, spacing: 12) {
                         Image(systemName: state.disclaimerAccepted ? "checkmark.square.fill" : "square").font(.system(.title2)).foregroundStyle(state.disclaimerAccepted ? Color.phoneAccent : Color.phoneMuted)

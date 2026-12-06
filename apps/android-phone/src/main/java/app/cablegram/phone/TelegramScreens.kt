@@ -375,7 +375,7 @@ private fun SignInSteps(viewModel: PhoneViewModel) {
                     androidx.compose.runtime.LaunchedEffect(bots) { viewModel.loadTelegramLibraryBots() }
                     LibraryBotOptions(bots, viewModel::loadTelegramLibraryBots, viewModel::addRecommendedTelegramBot)
                 } else if (viewModel.telegramBotHubOnly) {
-                    Text(ui.getString(R.string.ui_bot_hub_review_complete_check_again_any_time_for_curre_700291), color = VlcMuted)
+                    Text(ui.getString(R.string.ui_bot_hub_review_complete_you_can_add_more_bots_any_time_fda8b3), color = VlcMuted)
                     Button(onClick = viewModel::closeTelegramSheet, modifier = Modifier.fillMaxWidth()) { Text(ui.getString(R.string.ui_close_bot_hub_855e5a)) }
                 } else Done(viewModel)
             }
@@ -479,7 +479,7 @@ internal fun CommunityChannelsOptions(channels: CommunityChannels, onSave: () ->
                     Text(channel.url, color = VlcMuted, style = MaterialTheme.typography.bodySmall)
                     if (channel == CablegramChannel.BotHubs) {
                         Text(ui.getString(R.string.ui_discover_useful_telegram_bots_that_make_managing_organ_090372), color = VlcMuted, style = MaterialTheme.typography.bodySmall)
-                        Text(ui.getString(R.string.ui_these_are_independent_third_party_bots_and_are_not_dev_296876), color = VlcMuted, style = MaterialTheme.typography.bodySmall)
+                        Text(ui.getString(R.string.ui_some_of_these_bots_are_run_by_cablegram_and_others_by_7a2279), color = VlcMuted, style = MaterialTheme.typography.bodySmall)
                     }
                     if (joined) Text(ui.getString(R.string.ui_joined_69318b), color = VlcOrange)
                     if (channel in state.failed) Text(ui.getString(R.string.ui_couldn_t_join_try_save_again_or_uncheck_to_continue_02e0d9), color = VlcOrange)
@@ -505,8 +505,8 @@ internal fun LibraryBotOptions(bots: LibraryBotRecommendations, onRetry: () -> U
     Column(Modifier.maestro("telegram_library_bots"), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(ui.getString(R.string.ui_optional_bots_for_your_library_0e5b67), color = Color.White, style = MaterialTheme.typography.headlineSmall)
         Text(ui.getString(R.string.ui_discover_useful_telegram_bots_that_make_managing_organ_090372), color = VlcMuted)
-        Text(ui.getString(R.string.ui_these_are_independent_third_party_bots_and_are_not_dev_296876), color = VlcMuted)
-        Text(ui.getString(R.string.ui_recommendations_come_from_posts_in_cablegrambothubs_yo_812f39), color = VlcMuted, style = MaterialTheme.typography.bodySmall)
+        Text(ui.getString(R.string.ui_some_of_these_bots_are_run_by_cablegram_and_others_by_7a2279), color = VlcMuted)
+        Text(ui.getString(R.string.ui_recommendations_come_from_posts_in_cablegrambothubs_yo_4c00cc), color = VlcMuted, style = MaterialTheme.typography.bodySmall)
         if (state.added > 0) Text(ui.getString(R.string.ui_added_to_your_library_392ec3, (state.added).toString()), color = VlcOrange)
         if (!state.loaded) {
             if (state.busy) Working(ui.getString(R.string.ui_finding_bots_in_cablegram_bot_hubs_6632c3))
@@ -526,8 +526,8 @@ internal fun LibraryBotOptions(bots: LibraryBotRecommendations, onRetry: () -> U
                 runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(bot.url))) }
             }) { Text(ui.getString(R.string.ui_review_bot_in_telegram_eec873)) }
             Text(ui.getString(R.string.ui_access_to_your_library_channel_4ecfde), color = Color.White, style = MaterialTheme.typography.titleMedium)
-            Text(ui.getString(R.string.ui_the_bot_will_be_added_to_your_cablegram_library_channe_1d4a14), color = VlcMuted)
-            Text(ui.getString(R.string.ui_this_recommendation_is_shared_for_informational_purpos_02f61b), color = Color.White, modifier = Modifier.maestro("telegram_bot_disclaimer"))
+            Text(ui.getString(R.string.ui_the_bot_will_be_added_to_your_cablegram_library_channe_03dc5f), color = VlcMuted)
+            Text(ui.getString(R.string.ui_this_recommendation_is_shared_for_informational_purpos_b636d3), color = Color.White, modifier = Modifier.maestro("telegram_bot_disclaimer"))
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(
                     value = state.disclaimerAccepted,
