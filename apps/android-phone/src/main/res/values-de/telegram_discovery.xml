@@ -99,4 +99,31 @@
     <string name="picker_banner_bots" formatted="false">"🔒 Durchsuchen nur auf diesem Telefon, einschließlich Chats mit Bots. Nichts hiervon wird an Cablegram gesendet."</string>
     <string name="picker_banner_personal_bots" formatted="false">"🔒 Durchsuchen nur auf diesem Telefon, einschließlich persönlicher Chats und Chats mit Bots. Nichts hiervon wird an Cablegram gesendet."</string>
     <string name="discovery_ask_body_more" formatted="false">"Cablegram durchsucht auf diesem Telefon die letzten 100 Videos und Dateien in jedem deiner Kanäle und in jeder deiner Gruppen sowie in den weiteren Chat-Arten, die du eingeschaltet hast, und zählt darunter die langen Videos. Kurze Clips werden übersprungen, solange du das nicht in den „Erweiterten Einstellungen“ änderst."</string>
+    <!-- Spec 008 FR-013: Auto-add new videos (2026-12-06); draft translation, needs native review -->
+    <string name="autoadd_button" formatted="false">"Neue Videos automatisch hinzufügen"</string>
+    <string name="autoadd_title" formatted="false">"Neue Videos automatisch hinzufügen"</string>
+    <string name="autoadd_intro" formatted="false">"Neue Videos aus den Chats, die du hier einschaltest, kommen von selbst in deine Mediathek. Cablegram sieht auf diesem Telefon etwa alle 15 Minuten nach, seltener, wenn das Telefon ruht, und jedes Mal, wenn du die App öffnest. Nichts aus diesen Chats wird an Cablegram gesendet."</string>
+    <string name="autoadd_confirm_title" formatted="false">"Neue Videos aus %1$s automatisch hinzufügen?"</string>
+    <string name="autoadd_confirm_body" formatted="false">"Die neuesten 10 Videos, die zu deinen Einstellungen passen, werden jetzt hinzugefügt. Danach kommt jedes neue Video, das dort gepostet wird, automatisch in deine Mediathek, auch wenn du die App gerade nicht benutzt. Du kannst das jederzeit ausschalten."</string>
+    <string name="autoadd_min_title" formatted="false">"Kürzestes Video"</string>
+    <string name="autoadd_max_title" formatted="false">"Größte Datei"</string>
+    <string name="autoadd_max_none" formatted="false">"Keine Grenze"</string>
+    <string name="autoadd_max_option" formatted="false">"Bis %1$d GB"</string>
+    <string name="autoadd_protected" formatted="false">"Dieser Chat erlaubt kein Speichern, deshalb können seine Videos nicht hinzugefügt werden."</string>
+    <string name="autoadd_status_never" formatted="false">"Noch nicht geprüft"</string>
+    <string name="autoadd_status_none" formatted="false">"Nichts Neues · %1$s"</string>
+    <string name="autoadd_problem_left" formatted="false">"Du bist nicht mehr in diesem Chat."</string>
+    <string name="autoadd_problem_error" formatted="false">"Telegram hat nicht geantwortet. Cablegram versucht es erneut."</string>
+    <string name="autoadd_check_now" formatted="false">"Jetzt prüfen"</string>
+    <string name="autoadd_checking" formatted="false">"Wird geprüft …"</string>
+    <string name="autoadd_check_unavailable" formatted="false">"Prüfen ist gerade nicht möglich. Achte darauf, dass du online und auf diesem Telefon bei Telegram angemeldet bist."</string>
+    <string name="autoadd_check_waiting" formatted="false">"Es ließ sich nicht klären, welche Videos schon in deiner Mediathek sind. Cablegram versucht es später erneut."</string>
+    <plurals name="autoadd_added">
+        <item quantity="one">"%1$d neues Video hinzugefügt"</item>
+        <item quantity="other">"%1$d neue Videos hinzugefügt"</item>
+    </plurals>
+    <plurals name="autoadd_failed">
+        <item quantity="one">"%1$d konnte nicht hinzugefügt werden"</item>
+        <item quantity="other">"%1$d konnten nicht hinzugefügt werden"</item>
+    </plurals>
 </resources>

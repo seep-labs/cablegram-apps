@@ -132,6 +132,8 @@ object PhoneTelegram {
         app.cablegram.discovery.DiscoveryStore(app.cablegram.discovery.KeystoreDiscoveryStorage(context.applicationContext)).clear()
         setLinked(context, false)
         TelegramDatabaseKey(context.applicationContext).wipe()
+        // Auto-add rules went with the store above: stop the background job too (spec 008 FR-013).
+        PhoneAutoAdd.rulesChanged(context)
     }
 
     /** Phone-only video discovery (spec 008) on the same TDLib client as [session]; null until the session exists. */
@@ -150,6 +152,9 @@ object PhoneTelegram {
             transport, app.cablegram.discovery.KeystoreDiscoveryStorage(context.applicationContext), libraryChatId,
         ).also { graph = Triple(libraryChatId, transport, it) }
     }
+
+    /** The discovery graph if one was built in this process; never starts TDLib. */
+    fun existingDiscovery(): app.cablegram.discovery.DiscoveryGraph? = graph?.third
 
     private fun create(context: Context): TelegramSession {
         val keys = TelegramDatabaseKey(context)
