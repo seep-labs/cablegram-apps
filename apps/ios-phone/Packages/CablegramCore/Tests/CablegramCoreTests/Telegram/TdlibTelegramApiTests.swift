@@ -308,7 +308,7 @@ private func videoMessage(id: Int64 = 5, chat: Int64 = -1001, caption: String = 
         #expect(td.sent("setChatMemberStatus").count == 1, "an administrator the owner configured is left alone")
     }
 
-    @Test func anAddedBotIsStartedOnlyIfTheUserNeverStartedOrBlockedIt() async throws {
+    @Test func anAddedBotIsStartedWithItsLibraryChannelWhenItNeedsToBe() async throws {
         let api = self.api
         td.handlers["searchPublicChat"] = { request in
             request["username"] as? String == "CablegramBotHubs"
@@ -327,25 +327,41 @@ private func videoMessage(id: Int64 = 5, chat: Int64 = -1001, caption: String = 
         td.handlers["createPrivateChat"] = { _ in ["@type": "chat", "id": "11", "positions": [Any]()] }
         _ = try await api.recommendedLibraryBots()
 
+        // Newly promoted, never started: started with the library channel as the parameter.
         try await api.addRecommendedBotToLibrary(libraryChatId: -1001, botUserId: 11)
         let start = try #require(td.sent("sendBotStartMessage").first)
         #expect(String(describing: start["bot_user_id"] ?? "") == "11" && String(describing: start["chat_id"] ?? "") == "11")
+        #expect(start["parameter"] as? String == "connect_-1001")
 
-        // Started, or blocked by the user: no second /start, even on a retry.
-        td.handlers["getChatMember"] = { _ in ["@type": "chatMember", "status": ["@type": "chatMemberStatusAdministrator"]] }
+        // Newly promoted but already started: Telegram tells the bot about the promotion, so nothing is sent.
         td.handlers["createPrivateChat"] = { _ in ["@type": "chat", "id": "11", "positions": [["order": "5"]]] }
-        try await api.addRecommendedBotToLibrary(libraryChatId: -1001, botUserId: 11)
-        td.handlers["createPrivateChat"] = { _ in ["@type": "chat", "id": "11", "positions": [Any](), "block_list": ["@type": "blockListMain"]] }
         try await api.addRecommendedBotToLibrary(libraryChatId: -1001, botUserId: 11)
         #expect(td.sent("sendBotStartMessage").count == 1)
 
-        // A failed start after the bot became an administrator is retried by a second add.
+        // Already an administrator: no promotion notice, so the parameter is sent even to a started bot...
+        td.handlers["getChatMember"] = { _ in ["@type": "chatMember", "status": ["@type": "chatMemberStatusAdministrator"]] }
+        try await api.addRecommendedBotToLibrary(libraryChatId: -1001, botUserId: 11)
+        #expect(td.sent("sendBotStartMessage").count == 2)
+        #expect(td.sent("sendBotStartMessage").last?["parameter"] as? String == "connect_-1001")
+        // ...but never to a bot the user blocked.
+        td.handlers["createPrivateChat"] = { _ in ["@type": "chat", "id": "11", "positions": [Any](), "block_list": ["@type": "blockListMain"]] }
+        try await api.addRecommendedBotToLibrary(libraryChatId: -1001, botUserId: 11)
+        #expect(td.sent("sendBotStartMessage").count == 2)
+        #expect(td.sent("setChatMemberStatus").count == 2, "an existing administrator is never re-promoted")
+
+        // A failed start surfaces; a retry (the bot is now an administrator) sends it again.
         td.handlers["createPrivateChat"] = { _ in ["@type": "chat", "id": "11", "positions": [Any]()] }
         td.fail("sendBotStartMessage", code: 500, "Network")
         do { try await api.addRecommendedBotToLibrary(libraryChatId: -1001, botUserId: 11); Issue.record("a failed start must surface") } catch {}
         td.handlers["sendBotStartMessage"] = nil
         try await api.addRecommendedBotToLibrary(libraryChatId: -1001, botUserId: 11)
-        #expect(td.sent("sendBotStartMessage").count == 3)
+        #expect(td.sent("sendBotStartMessage").count == 4)
+    }
+
+    @Test func theStartParameterNamesTheLibraryChannelWithinTelegramsLimits() {
+        let parameter = libraryBotStartParameter(-1001234567890123)
+        #expect(parameter == "connect_-1001234567890123")
+        #expect(parameter.range(of: "^[A-Za-z0-9_-]{1,64}$", options: .regularExpression) != nil)
     }
 
     @Test func theFolderIsMergedKeepingTheOwnersEntriesAndUnknownFields() async throws {

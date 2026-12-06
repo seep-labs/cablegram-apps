@@ -97,12 +97,18 @@ configured as administrators are kept as-is; no rights are removed or escalated.
 need further setup in Telegram. Start parameters and permissions in recommendation links do
 not execute or grant anything automatically.
 
-After the bot is an administrator (newly added or already), the add starts the bot as tapping
-Start in Telegram would: `sendBotStartMessage` with an empty parameter in the user's private chat
-with the bot. The chat is opened with `createPrivateChat` and the start is skipped when the user
-has blocked the bot or already started it (the chat has a last message or a chat-list position).
-The screen says this before Add. A failed start fails the add; a retry keeps the administrator
-rights and only retries the start.
+After the bot is an administrator, the add sends `sendBotStartMessage` in the user's private chat
+with the bot (opened with `createPrivateChat`), as tapping Start in Telegram would, with the parameter
+`connect_<library chat ID>` (for example `connect_-1001234567890`; within Telegram's 64-character
+`[A-Za-z0-9_-]` limit). Bots may use it to set themselves up for the channel; others treat it as a plain
+/start. It is sent:
+- when the add promoted the bot and the user never started it (no last message, no chat-list position);
+- whenever the bot was already an administrator, even if started before, because Telegram sends the bot
+  no membership update then and the parameter is its only signal;
+- never when the user has blocked the bot.
+A newly promoted bot the user already started gets nothing: its `my_chat_member` update already
+announces the channel. The screen says this before Add. A failed start fails the add; a retry keeps
+the administrator rights and only retries the start.
 
 A failed add stays on the same bot and can be retried or skipped. Added/skipped IDs and
 completion are stored locally per Telegram user and library channel. After a process restart,

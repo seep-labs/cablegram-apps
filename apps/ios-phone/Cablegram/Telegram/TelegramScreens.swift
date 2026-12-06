@@ -344,7 +344,7 @@ private struct LibraryBotOptions: View {
                 Text(verbatim: "@\(bot.username)").foregroundStyle(Color.phoneAccent)
                 if let url = URL(string: bot.url) { Link(destination: url) { Text(key: "ui_review_bot_in_telegram_eec873").foregroundStyle(Color.phoneAccent) } }
                 Text(key: "ui_access_to_your_library_channel_4ecfde").font(PhoneFont.titleMedium).foregroundStyle(.white)
-                Text(key: "ui_the_bot_will_be_added_to_your_cablegram_library_channe_03dc5f").foregroundStyle(Color.phoneMuted)
+                Text(key: "ui_the_bot_will_be_added_to_your_cablegram_library_channe_033ad1").foregroundStyle(Color.phoneMuted)
                 Text(key: "ui_this_recommendation_is_shared_for_informational_purpos_b636d3").foregroundStyle(.white).accessibilityIdentifier("telegram_bot_disclaimer")
                 Button { bots.acceptDisclaimer(!state.disclaimerAccepted) } label: {
                     HStack(alignment: .top, spacing: 12) {

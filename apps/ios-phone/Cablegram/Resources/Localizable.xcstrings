@@ -51527,49 +51527,49 @@
         }
       }
     },
-    "ui_the_bot_will_be_added_to_your_cablegram_library_channe_03dc5f": {
+    "ui_the_bot_will_be_added_to_your_cablegram_library_channe_033ad1": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "سيُضاف البوت إلى قناة مكتبتك في Cablegram بصفة مشرف لديه صلاحية نشر الرسائل. يمنح Telegram المشرفين أيضًا إمكانية الاطلاع على نشاط القناة والإحصاءات ومعلومات الأعضاء. يمكن للبوت تلقي منشورات المكتبة الجديدة، بما فيها الفيديوهات والنصوص المرفقة بها. الصلاحيات الاختيارية الأخرى معطّلة. إذا كان البوت مشرفًا بالفعل، فستُحتفظ بصلاحياته الحالية. بعد ذلك يشغّل Cablegram البوت نيابةً عنك بإرسال /start إليه من حسابك في Telegram، ما لم تكن قد شغّلته أو حظرته من قبل. تحتاج بعض البوتات إلى إعداد إضافي في Telegram."
+            "value": "سيُضاف البوت إلى قناة مكتبتك في Cablegram بصفة مشرف لديه صلاحية نشر الرسائل. يمنح Telegram المشرفين أيضًا إمكانية الاطلاع على نشاط القناة والإحصاءات ومعلومات الأعضاء. يمكن للبوت تلقي منشورات المكتبة الجديدة، بما فيها الفيديوهات والنصوص المرفقة بها. الصلاحيات الاختيارية الأخرى معطّلة. إذا كان البوت مشرفًا بالفعل، فستُحتفظ بصلاحياته الحالية. بعد ذلك يرسل Cablegram إلى البوت /start من حسابك في Telegram مع معرّف قناة مكتبتك، عندما يحتاج البوت إلى ذلك لإعداد نفسه. البوتات التي حظرتها لا تتلقى شيئًا. تحتاج بعض البوتات إلى إعداد إضافي في Telegram."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Bot wird deinem Cablegram-Mediathek-Kanal als Administrator mit der Berechtigung zum Veröffentlichen von Nachrichten hinzugefügt. Telegram gewährt Administratoren außerdem Zugriff auf Kanalaktivitäten, Statistiken und Mitgliederinformationen. Der Bot kann neue Beiträge in der Mediathek einschließlich Videos und Bildunterschriften empfangen. Andere optionale Berechtigungen sind deaktiviert. Ist er bereits Administrator, bleiben seine bisherigen Berechtigungen erhalten. Danach startet Cablegram den Bot für dich und sendet ihm dazu /start von deinem Telegram-Konto, außer du hast ihn schon gestartet oder blockiert. Manche Bots benötigen weitere Einrichtung in Telegram."
+            "value": "Der Bot wird deinem Cablegram-Mediathek-Kanal als Administrator mit der Berechtigung zum Veröffentlichen von Nachrichten hinzugefügt. Telegram gewährt Administratoren außerdem Zugriff auf Kanalaktivitäten, Statistiken und Mitgliederinformationen. Der Bot kann neue Beiträge in der Mediathek einschließlich Videos und Bildunterschriften empfangen. Andere optionale Berechtigungen sind deaktiviert. Ist er bereits Administrator, bleiben seine bisherigen Berechtigungen erhalten. Danach sendet Cablegram dem Bot von deinem Telegram-Konto /start mit der ID deines Mediathek-Kanals, wenn der Bot das zur Einrichtung braucht. Blockierte Bots erhalten nichts. Manche Bots benötigen weitere Einrichtung in Telegram."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The bot will be added to your Cablegram library channel as an administrator with permission to post messages. Telegram also gives administrators access to channel activity, statistics, and member information. The bot can receive new library posts, including videos and captions. Other optional permissions are off. If it is already an administrator, its existing permissions are kept. Cablegram then starts the bot for you by sending it /start from your Telegram account, unless you already started or blocked it. Some bots need additional setup in Telegram."
+            "value": "The bot will be added to your Cablegram library channel as an administrator with permission to post messages. Telegram also gives administrators access to channel activity, statistics, and member information. The bot can receive new library posts, including videos and captions. Other optional permissions are off. If it is already an administrator, its existing permissions are kept. Cablegram then sends the bot /start from your Telegram account, with your library channel's ID, when the bot needs it to set itself up. Bots you blocked get nothing. Some bots need additional setup in Telegram."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El bot se añadirá al canal de tu biblioteca de Cablegram como administrador con permiso para publicar mensajes. Telegram también permite a los administradores acceder a la actividad del canal, las estadísticas y la información de los miembros. El bot podrá recibir nuevas publicaciones de la biblioteca, incluidos vídeos y sus textos adjuntos. Los demás permisos opcionales están desactivados. Si ya es administrador, conservará sus permisos actuales. Después, Cablegram inicia el bot por ti enviándole /start desde tu cuenta de Telegram, salvo que ya lo hayas iniciado o bloqueado. Algunos bots requieren configuración adicional en Telegram."
+            "value": "El bot se añadirá al canal de tu biblioteca de Cablegram como administrador con permiso para publicar mensajes. Telegram también permite a los administradores acceder a la actividad del canal, las estadísticas y la información de los miembros. El bot podrá recibir nuevas publicaciones de la biblioteca, incluidos vídeos y sus textos adjuntos. Los demás permisos opcionales están desactivados. Si ya es administrador, conservará sus permisos actuales. Después, Cablegram envía /start al bot desde tu cuenta de Telegram, con el ID del canal de tu biblioteca, cuando el bot lo necesita para configurarse. Los bots que hayas bloqueado no reciben nada. Algunos bots requieren configuración adicional en Telegram."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "این ربات به‌عنوان مدیر و با اجازهٔ ارسال پیام به کانال کتابخانهٔ Cablegram شما اضافه می‌شود. تلگرام به مدیران دسترسی به فعالیت‌ها، آمار و اطلاعات اعضای کانال را هم می‌دهد. ربات می‌تواند پست‌های جدید کتابخانه، از جمله ویدیوها و توضیحات آن‌ها را دریافت کند. سایر دسترسی‌های اختیاری غیرفعال‌اند. اگر ربات از قبل مدیر باشد، دسترسی‌های فعلی آن حفظ می‌شوند. سپس Cablegram ربات را برای شما راه‌اندازی می‌کند و از حساب تلگرام شما /start را برایش می‌فرستد، مگر اینکه قبلاً آن را راه‌اندازی یا مسدود کرده باشید. بعضی ربات‌ها به تنظیمات بیشتری در تلگرام نیاز دارند."
+            "value": "این ربات به‌عنوان مدیر و با اجازهٔ ارسال پیام به کانال کتابخانهٔ Cablegram شما اضافه می‌شود. تلگرام به مدیران دسترسی به فعالیت‌ها، آمار و اطلاعات اعضای کانال را هم می‌دهد. ربات می‌تواند پست‌های جدید کتابخانه، از جمله ویدیوها و توضیحات آن‌ها را دریافت کند. سایر دسترسی‌های اختیاری غیرفعال‌اند. اگر ربات از قبل مدیر باشد، دسترسی‌های فعلی آن حفظ می‌شوند. سپس اگر ربات برای راه‌اندازی به آن نیاز داشته باشد، Cablegram از حساب تلگرام شما /start را همراه با شناسهٔ کانال کتابخانه برایش می‌فرستد. ربات‌هایی که مسدود کرده‌اید چیزی دریافت نمی‌کنند. بعضی ربات‌ها به تنظیمات بیشتری در تلگرام نیاز دارند."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il bot verrà aggiunto al canale della tua libreria Cablegram come amministratore con il permesso di pubblicare messaggi. Telegram consente inoltre agli amministratori di accedere all’attività del canale, alle statistiche e alle informazioni sui membri. Il bot può ricevere i nuovi post della libreria, inclusi video e didascalie. Gli altri permessi facoltativi sono disattivati. Se è già amministratore, manterrà i permessi esistenti. Poi Cablegram avvia il bot per te inviandogli /start dal tuo account Telegram, a meno che tu non l’abbia già avviato o bloccato. Alcuni bot richiedono ulteriori configurazioni in Telegram."
+            "value": "Il bot verrà aggiunto al canale della tua libreria Cablegram come amministratore con il permesso di pubblicare messaggi. Telegram consente inoltre agli amministratori di accedere all’attività del canale, alle statistiche e alle informazioni sui membri. Il bot può ricevere i nuovi post della libreria, inclusi video e didascalie. Gli altri permessi facoltativi sono disattivati. Se è già amministratore, manterrà i permessi esistenti. Poi Cablegram invia /start al bot dal tuo account Telegram, con l’ID del canale della tua libreria, quando il bot ne ha bisogno per configurarsi. I bot che hai bloccato non ricevono nulla. Alcuni bot richiedono ulteriori configurazioni in Telegram."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Бот будет добавлен в канал вашей медиатеки Cablegram как администратор с правом публикации сообщений. Telegram также даёт администраторам доступ к активности канала, статистике и сведениям об участниках. Бот сможет получать новые публикации медиатеки, включая видео и подписи к ним. Остальные необязательные разрешения отключены. Если бот уже является администратором, его текущие разрешения сохранятся. Затем Cablegram запустит бота за вас, отправив ему /start с вашего аккаунта Telegram, если вы ещё не запускали и не блокировали его. Некоторым ботам нужна дополнительная настройка в Telegram."
+            "value": "Бот будет добавлен в канал вашей медиатеки Cablegram как администратор с правом публикации сообщений. Telegram также даёт администраторам доступ к активности канала, статистике и сведениям об участниках. Бот сможет получать новые публикации медиатеки, включая видео и подписи к ним. Остальные необязательные разрешения отключены. Если бот уже является администратором, его текущие разрешения сохранятся. Затем Cablegram отправит боту /start с вашего аккаунта Telegram вместе с ID канала медиатеки, если боту это нужно для настройки. Заблокированные вами боты ничего не получат. Некоторым ботам нужна дополнительная настройка в Telegram."
           }
         }
       }

@@ -526,7 +526,7 @@ internal fun LibraryBotOptions(bots: LibraryBotRecommendations, onRetry: () -> U
                 runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(bot.url))) }
             }) { Text(ui.getString(R.string.ui_review_bot_in_telegram_eec873)) }
             Text(ui.getString(R.string.ui_access_to_your_library_channel_4ecfde), color = Color.White, style = MaterialTheme.typography.titleMedium)
-            Text(ui.getString(R.string.ui_the_bot_will_be_added_to_your_cablegram_library_channe_03dc5f), color = VlcMuted)
+            Text(ui.getString(R.string.ui_the_bot_will_be_added_to_your_cablegram_library_channe_033ad1), color = VlcMuted)
             Text(ui.getString(R.string.ui_this_recommendation_is_shared_for_informational_purpos_b636d3), color = Color.White, modifier = Modifier.maestro("telegram_bot_disclaimer"))
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(

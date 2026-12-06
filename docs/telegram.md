@@ -16,9 +16,11 @@ developers. Each addition requires reviewing the channel administrator access
 and explicitly accepting the disclaimer below; its checkbox starts unchecked for every bot. You can
 skip any or all bots. New bots receive posting permission and Telegram’s implied administrator access;
 other optional permissions are off. Existing administrator permissions are preserved. After adding a bot,
-Cablegram starts it for you by sending it /start from your Telegram account, as tapping **Start** in Telegram would.
-A bot you already started or blocked is left alone. If starting fails, **Add** shows an error and a retry only
-starts the bot.
+Cablegram starts it for you by sending it /start from your Telegram account, as tapping **Start** in Telegram would,
+with your library channel's ID (`connect_<channel ID>`) so the bot can set itself up for it. A bot that was just made
+an administrator and that you already started gets nothing, because Telegram already told it. A bot that was already an
+administrator always gets it, because Telegram sends it no notice. A bot you blocked never gets it. If sending fails,
+**Add** shows an error and a retry only sends /start again.
 
 You can reopen the picker any time from **Settings → Bot Hub**, or from **Import → Connected storage → Telegram →
 Check Bot Hub**, while signed in on this phone. If Telegram isn't connected on this phone, **Settings → Bot Hub**
