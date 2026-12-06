@@ -5,6 +5,7 @@ import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import java.util.concurrent.TimeUnit
 import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.Response
@@ -19,14 +20,30 @@ import okhttp3.Response
  * Only a failure to *connect* switches over, so a request that may have reached the server is never sent twice, and
  * server errors (4xx/5xx) never switch. After a switch, requests go direct for [stickyMs], then the main host is tried
  * again. Requests to any other host (a self-hosted server, Telegram, storage providers) are untouched.
+ *
+ * The main host gets [primaryConnectSeconds] per address instead of the client's usual timeout, so a block costs a few
+ * seconds, not 20 (Cloudflare answers on two addresses). The switch is kept across app restarts through [persist] /
+ * [restore], so a cold start during a block goes direct at once.
  */
 class DirectFallback(
     private val primaryHost: String = PRIMARY_HOST,
     private val directHost: String = DIRECT_HOST,
     private val stickyMs: Long = 30 * 60_000L,
+    private val primaryConnectSeconds: Int = 5,
     private val now: () -> Long = System::currentTimeMillis,
 ) : Interceptor {
     @Volatile private var directUntil = 0L
+
+    /** Called with the new "go direct until" time (0 = main host again), for the app to save. */
+    @Volatile var persist: (Long) -> Unit = {}
+
+    /** The saved time from an earlier run; an expired one is ignored. */
+    fun restore(until: Long) { if (until > now()) directUntil = until }
+
+    private fun setDirectUntil(until: Long) {
+        directUntil = until
+        runCatching { persist(until) }
+    }
 
     /** True while requests go to the direct host (for diagnostics). */
     val usingDirect: Boolean get() = now() < directUntil
@@ -40,16 +57,16 @@ class DirectFallback(
             } catch (e: IOException) {
                 // The direct host is unreachable too: the main one may be back.
                 if (!e.failedToConnect() || chain.call().isCanceled()) throw e
-                directUntil = 0L
+                setDirectUntil(0L)
                 return chain.proceed(request)
             }
         }
         try {
-            return chain.proceed(request)
+            return chain.withConnectTimeout(primaryConnectSeconds, TimeUnit.SECONDS).proceed(request)
         } catch (e: IOException) {
             if (!e.failedToConnect()) throw e
             // Even when this call can't be retried (cancelled or timed out as a whole), the next ones go direct.
-            directUntil = now() + stickyMs
+            setDirectUntil(now() + stickyMs)
             if (chain.call().isCanceled()) throw e
             return try {
                 chain.proceed(request.on(directHost))

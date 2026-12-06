@@ -33,7 +33,8 @@ class DirectFallbackTest {
     private var primaryBlocked = false
     private var directBlocked = false
     private val lookups = mutableListOf<String>()
-    private val fallback = DirectFallback("primary.test", "direct.test", stickyMs = 60_000) { time }
+    private val saved = mutableListOf<Long>()
+    private val fallback = DirectFallback("primary.test", "direct.test", stickyMs = 60_000) { time }.also { f -> f.persist = { saved += it } }
 
     private val client = OkHttpClient.Builder()
         .addInterceptor(fallback)
@@ -133,6 +134,32 @@ class DirectFallbackTest {
         assertEquals(200, get())
         assertEquals("primary.test", hostOfLastRequest())
         assertFalse(fallback.usingDirect)
+    }
+
+    @Test
+    fun `the switch is saved and survives a restart, an expired one does not`() {
+        primaryBlocked = true
+        server.enqueue(MockResponse())
+        get(); hostOfLastRequest()
+        assertEquals(listOf(time + 60_000), saved)
+        // A new process restores it: the first request goes direct without trying the blocked host.
+        val restarted = DirectFallback("primary.test", "direct.test", stickyMs = 60_000) { time }.apply { restore(saved.last()) }
+        assertTrue(restarted.usingDirect)
+        val expired = DirectFallback("primary.test", "direct.test", stickyMs = 60_000) { time + 60_001 }.apply { restore(saved.last()) }
+        assertFalse(expired.usingDirect)
+    }
+
+    @Test
+    fun `switching back to the main host is saved too`() {
+        primaryBlocked = true
+        server.enqueue(MockResponse())
+        get(); hostOfLastRequest()
+        primaryBlocked = false
+        directBlocked = true
+        client.connectionPool.evictAll()
+        server.enqueue(MockResponse())
+        get(); hostOfLastRequest()
+        assertEquals(0L, saved.last())
     }
 
     @Test

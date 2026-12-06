@@ -30,6 +30,14 @@ class CablegramApplication : Application(), DefaultLifecycleObserver, SingletonI
     override fun onCreate() {
         super<Application>.onCreate()
         TvDiagnostics.init(this)
+        // Remember a switch to api-direct across restarts, so a cold start during a Cloudflare block doesn't wait.
+        getSharedPreferences("cablegram_network", MODE_PRIVATE).let { prefs ->
+            app.cablegram.data.DirectFallback.shared.restore(prefs.getLong("direct_until", 0L))
+            app.cablegram.data.DirectFallback.shared.persist = {
+                prefs.edit().putLong("direct_until", it).apply()
+                android.util.Log.i("CablegramNet", if (it > 0) "Server unreachable through Cloudflare, using api-direct" else "Server: back to the main host")
+            }
+        }
         if (BuildConfig.CABLEGRAM_CAST_APP_ID.isBlank()) return
         // Non-Cast TVs keep the existing relay path even when a receiver ID is configured.
         runCatching {

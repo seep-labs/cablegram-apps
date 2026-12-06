@@ -13,6 +13,14 @@ class PhoneApplication : Application() {
         super.onCreate()
         PhoneLanguageOverride.init(this)
         PhoneDiagnostics.init(this)
+        // Remember a switch to api-direct across restarts, so a cold start during a Cloudflare block doesn't wait.
+        getSharedPreferences("cablegram_network", MODE_PRIVATE).let { prefs ->
+            DirectFallback.shared.restore(prefs.getLong("direct_until", 0L))
+            DirectFallback.shared.persist = {
+                prefs.edit().putLong("direct_until", it).apply()
+                PairLog.i(if (it > 0) "Server: ${DirectFallback.PRIMARY_HOST} unreachable, using ${DirectFallback.DIRECT_HOST}" else "Server: back to ${DirectFallback.PRIMARY_HOST}")
+            }
+        }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             private var started = 0
 
