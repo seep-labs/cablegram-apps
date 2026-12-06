@@ -4,7 +4,7 @@ import { initialHud, reduceHud } from "../src/hud";
 import type { HudContext } from "../src/hud";
 import {
   allTitles, buildShelves, displayTitle, formatRuntime, metadataParts, monogram, placeholderColors, privateThumbnail, remainingLabel, showTitle,
-  sourceBadge, toEntries,
+  entryUnavailable, sourceBadge, toEntries,
 } from "../src/library";
 
 const t = (raw: Record<string, unknown>) => parseTitle({ media_type: "movie", ...raw });
@@ -166,5 +166,21 @@ describe("collections and all titles", () => {
     expect(allTitles(videos, "movie", "recent").map((e) => e.id)).toEqual(["cars", "up", "zodiac", "heat"]);
     expect(allTitles(videos, "tv", "recent").map((e) => e.id)).toEqual(["tmdb:5"]);
     expect(allTitles([], "all", "recent")).toEqual([]);
+  });
+});
+
+describe("titles no source can play", () => {
+  const gone = { kind: "phone_local", origin_identity: "x", availability: "unavailable", archive_state: "archived" };
+  it("marks a title whose only source is gone, and only then", () => {
+    expect(t({ id: "1", sources: [gone] }).unavailable).toBe(true);
+    expect(t({ id: "2", sources: [gone, { kind: "telegram", origin_identity: "tg:1:2" }] }).unavailable).toBe(false);
+    expect(t({ id: "3", sources: [] }).unavailable).toBe(false);
+  });
+  it("marks a show only when none of its episodes can play", () => {
+    const ep = (id: string, sources: unknown[]) => t({ id, media_type: "tv", title: "Show", season_number: 1, episode_number: Number(id), sources });
+    const [allGone] = toEntries([ep("1", [gone]), ep("2", [gone])]);
+    expect(entryUnavailable(allGone)).toBe(true);
+    const [oneLeft] = toEntries([ep("1", [gone]), ep("2", [{ kind: "telegram", origin_identity: "tg:1:2" }])]);
+    expect(entryUnavailable(oneLeft)).toBe(false);
   });
 });

@@ -177,6 +177,11 @@ export function entryHint(e: Entry): string {
   return `${first}  ·  ${list}`;
 }
 
+/** A movie no source can play, or a show none of whose episodes can be played. */
+export function entryUnavailable(e: Entry): boolean {
+  return e.kind === "movie" ? e.video.unavailable === true : e.show.episodes.every((x) => x.unavailable === true);
+}
+
 export function entrySourceBadge(e: Entry): string | undefined {
   return sourceBadge(e.kind === "movie" ? e.video.sourceKinds : ([] as string[]).concat(...e.show.episodes.map((x) => x.sourceKinds)));
 }

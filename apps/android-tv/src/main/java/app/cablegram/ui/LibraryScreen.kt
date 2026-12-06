@@ -1028,14 +1028,14 @@ private fun TitlesGrid(
                         is MovieEntry -> PosterCard(
                             title = entry.title, caption = entry.title, poster = entry.video.posterModel(), progress = entry.progress,
                             preparing = entry.video.tier == "ingesting", prepareProgress = entry.video.ingestProgress, inMyList = entry.inMyList,
-                            sourceBadge = sourceBadge(entry.video.sourceKinds), requestFocus = entry.id == focusId, menuFocus = menuFocus, rowIndex = rowIndex,
+                            sourceBadge = sourceBadge(entry.video.sourceKinds), unavailable = entry.video.unavailable, requestFocus = entry.id == focusId, menuFocus = menuFocus, rowIndex = rowIndex,
                             onFocused = { onFocused(entry) }, onClick = { onPlay(entry.video) }, onLongClick = { onToggleMyList(entry) },
                         )
                         is ShowEntry -> PosterCard(
                             title = entry.title, caption = entry.title, poster = entry.show.poster, progress = entry.progress,
                             preparing = false, prepareProgress = null, inMyList = entry.inMyList,
                             badge = entry.show.episodes.singleOrNull()?.episodeBadge() ?: "${entry.show.episodes.size} EP",
-                            sourceBadge = sourceBadge(entry.show.episodes.flatMap { it.sourceKinds }.toSet()),
+                            sourceBadge = sourceBadge(entry.show.episodes.flatMap { it.sourceKinds }.toSet()), unavailable = entry.show.episodes.all { it.unavailable },
                             requestFocus = entry.id == focusId, menuFocus = menuFocus, rowIndex = rowIndex,
                             onFocused = { onFocused(entry) }, onClick = { onSelectShow(entry.show) }, onLongClick = { onToggleMyList(entry) },
                         )
@@ -1104,7 +1104,7 @@ private fun LabeledPosterRow(
                         preparing = entry.video.tier == "ingesting",
                         prepareProgress = entry.video.ingestProgress,
                         inMyList = entry.inMyList,
-                        sourceBadge = sourceBadge(entry.video.sourceKinds),
+                        sourceBadge = sourceBadge(entry.video.sourceKinds), unavailable = entry.video.unavailable,
                         requestFocus = entry.id == focusId,
                         menuFocus = menuFocus,
                         rowIndex = index,
@@ -1121,7 +1121,7 @@ private fun LabeledPosterRow(
                         prepareProgress = null,
                         inMyList = entry.inMyList,
                         badge = entry.show.episodes.singleOrNull()?.episodeBadge() ?: "${entry.show.episodes.size} EP",
-                        sourceBadge = sourceBadge(entry.show.episodes.flatMap { it.sourceKinds }.toSet()),
+                        sourceBadge = sourceBadge(entry.show.episodes.flatMap { it.sourceKinds }.toSet()), unavailable = entry.show.episodes.all { it.unavailable },
                         requestFocus = entry.id == focusId,
                         menuFocus = menuFocus,
                         rowIndex = index,
@@ -1191,6 +1191,7 @@ private fun EpisodeRow(
                 landscape = true,
                 badge = item.episodeBadge(),
                 sourceBadge = sourceBadge(item.sourceKinds),
+                unavailable = item.unavailable,
                 requestFocus = item.id == targetId,
                 menuFocus = menuFocus,
                 rowIndex = index,
@@ -1202,6 +1203,9 @@ private fun EpisodeRow(
 }
 
 @OptIn(ExperimentalFoundationApi::class)
+/** The phone app's Unavailable red, for titles no source can play. */
+private val UnavailableRed = Color(0xFFD93B3B)
+
 @Composable
 private fun PosterCard(
     title: String,
@@ -1215,6 +1219,8 @@ private fun PosterCard(
     badge: String? = null,
     /** Where the title plays from, top left under any episode badge. */
     sourceBadge: String? = null,
+    /** No source can play it now: the art is dimmed and a red Unavailable badge replaces the source badge. */
+    unavailable: Boolean = false,
     inMyList: Boolean = false,
     requestFocus: Boolean = false,
     menuFocus: FocusRequester? = null,
@@ -1290,11 +1296,20 @@ private fun PosterCard(
                 )
                 else -> PlaceholderArt(title, landscape)
             }
+            if (unavailable) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
             // Top left, where poster art rarely puts its title: the episode badge, then where the title plays from.
-            if (badge != null || sourceBadge != null) {
+            val placeBadge = if (unavailable) ui.getString(R.string.ui_badge_unavailable) else sourceBadge
+            if (badge != null || placeBadge != null) {
                 Column(Modifier.align(Alignment.TopStart)) {
                     badge?.let { CardBadge(it, Ink.copy(alpha = 0.78f), Paper) }
-                    sourceBadge?.let { CardBadge(it, Ink.copy(alpha = 0.78f), Paper, if (badge != null) Modifier.offset(y = (-8).dp) else Modifier) }
+                    placeBadge?.let {
+                        CardBadge(
+                            it,
+                            if (unavailable) UnavailableRed else Ink.copy(alpha = 0.78f),
+                            Paper,
+                            if (badge != null) Modifier.offset(y = (-8).dp) else Modifier,
+                        )
+                    }
                 }
             }
             if (inMyList) {

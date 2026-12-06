@@ -305,4 +305,5 @@
     <string name="tv_sort_title">"العنوان أ–ي"</string>
     <string name="tv_sort_year">"السنة"</string>
     <string name="telegram_signed_in_as_other_account">"سجّل هذا التلفاز الدخول إلى Telegram باسم %1$s، لكن حساب Cablegram هذا يستخدم %2$s، لذا سجّل الخروج مجددًا. سجّل الدخول باستخدام %2$s."</string>
+    <string name="ui_badge_unavailable">"غير متاح"</string>
 </resources>

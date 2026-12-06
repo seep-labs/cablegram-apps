@@ -322,6 +322,8 @@ class CablegramApi(
                     sourceKinds = item.sources
                         .filter { it.archiveState != "archived" && it.availability != "unavailable" }
                         .mapNotNull { it.kind }.distinct(),
+                    unavailable = item.sources.isNotEmpty() &&
+                        item.sources.none { it.archiveState != "archived" && it.availability != "unavailable" },
                 )
             },
         )

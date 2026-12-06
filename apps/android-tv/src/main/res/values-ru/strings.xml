@@ -305,4 +305,5 @@
     <string name="tv_sort_title">"Название А–Я"</string>
     <string name="tv_sort_year">"Год"</string>
     <string name="telegram_signed_in_as_other_account">"Этот телевизор вошёл в Telegram как %1$s, но этот аккаунт Cablegram использует %2$s, поэтому он снова вышел. Войдите как %2$s."</string>
+    <string name="ui_badge_unavailable">"Недоступно"</string>
 </resources>

@@ -247,6 +247,8 @@ data class Video(
     val isPrivate: Boolean = false,
     /** Where the title can play from (catalog source kinds), for the poster's source badge. */
     val sourceKinds: List<String> = emptyList(),
+    /** Every source is gone (e.g. the phone no longer has the file): shown dimmed with an Unavailable badge, as on the phone. */
+    val unavailable: Boolean = false,
 )
 
 /** The poster badge naming where titles play from, e.g. "Phone · Telegram"; null when no source is available. */
