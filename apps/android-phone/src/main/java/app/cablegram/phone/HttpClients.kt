@@ -8,9 +8,11 @@ import okhttp3.Response
 /**
  * Every OkHttp client in the app starts here; HttpClientsTest fails on any other `OkHttpClient` construction.
  * Release builds permit cleartext so a self-hosted server on a home network works over plain HTTP. [PrivateCleartextOnly]
- * keeps everything else on HTTPS, which the network security config enforced before.
+ * keeps everything else on HTTPS, which the network security config enforced before. [DirectFallback] reaches the
+ * Cablegram server without Cloudflare when Cloudflare's address is blocked.
  */
-fun cablegramHttpClient(): OkHttpClient.Builder = OkHttpClient.Builder().addNetworkInterceptor(PrivateCleartextOnly)
+fun cablegramHttpClient(): OkHttpClient.Builder =
+    OkHttpClient.Builder().addInterceptor(DirectFallback.shared).addNetworkInterceptor(PrivateCleartextOnly)
 
 /** Plain HTTP only to loopback and private-network hosts. A network interceptor, so it also sees redirects. */
 object PrivateCleartextOnly : Interceptor {
