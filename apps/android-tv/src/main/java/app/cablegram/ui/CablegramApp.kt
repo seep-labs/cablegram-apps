@@ -51,6 +51,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -70,6 +71,7 @@ import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
 import com.google.zxing.MultiFormatWriter
 import com.google.zxing.common.BitMatrix
 import app.cablegram.CablegramViewModel
@@ -167,7 +169,7 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                                 onPairWithPhone = viewModel::cancelStandaloneSignIn,
                             )
                             StandaloneStep.Qr -> TelegramQrSignInScreen(
-                                qrBitmap = st.qrLink?.let { createQrBitmap(it, 520) },
+                                qrBitmap = st.qrLink?.let { createQrBitmap(it, 520, margin = 1) },
                                 errorText = st.errorText,
                                 onUsePhoneNumber = viewModel::switchToStandalonePhone,
                                 onCancel = viewModel::cancelStandaloneSignIn,
@@ -898,7 +900,7 @@ private fun PairingScreen(
     }
 
     val pairLink = session.phoneQrUrl ?: session.qrUrl
-    val qrBitmap = remember(pairLink) { createQrBitmap(pairLink, 520) }
+    val qrBitmap = remember(pairLink) { createQrBitmap(pairLink, 520, margin = 1) }
     val scroll = rememberScrollState()
     Row(
         modifier = Modifier
@@ -1013,10 +1015,15 @@ private fun PairingScreen(
                     .size(300.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color.White)
-                    .padding(14.dp),
+                    .padding(6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Image(bitmap = qrBitmap.asImageBitmap(), contentDescription = ui.getString(R.string.ui_phone_pairing_qr_code_6fc5a0))
+                Image(
+                    bitmap = qrBitmap.asImageBitmap(),
+                    contentDescription = ui.getString(R.string.ui_phone_pairing_qr_code_6fc5a0),
+                    modifier = Modifier.fillMaxSize(),
+                    filterQuality = FilterQuality.None,
+                )
             }
             Spacer(Modifier.height(14.dp))
             Text(ui.getString(R.string.ui_scan_with_your_phone_s_camera_91a2f3), color = Muted, fontSize = 15.sp)
@@ -1101,15 +1108,23 @@ internal fun BrandMark() {
     }
 }
 
-internal fun createQrBitmap(content: String, size: Int): Bitmap {
-    val matrix: BitMatrix = MultiFormatWriter().encode(content, BarcodeFormat.QR_CODE, size, size)
-    val pixels = IntArray(size * size)
-    for (row in 0 until size) {
-        for (column in 0 until size) {
-            pixels[row * size + column] = if (matrix[column, row]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+/** [margin] is the white quiet zone in modules: ZXing's default 4 for a bare code, 1 inside a white card that pads it. */
+internal fun createQrBitmap(content: String, size: Int, margin: Int = 4): Bitmap {
+    val hints = mapOf(EncodeHintType.MARGIN to margin)
+    // Encoded at one pixel per module, then scaled by a whole number: asking ZXing for [size] directly pads the
+    // remainder with extra white, which showed as a wide border inside the pairing card.
+    val matrix: BitMatrix = MultiFormatWriter().encode(content, BarcodeFormat.QR_CODE, 0, 0, hints)
+    val modules = matrix.width
+    val scale = (size / modules).coerceAtLeast(1)
+    val side = modules * scale
+    val pixels = IntArray(side * side)
+    for (row in 0 until side) {
+        for (column in 0 until side) {
+            pixels[row * side + column] =
+                if (matrix[column / scale, row / scale]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
         }
     }
-    return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
+    return Bitmap.createBitmap(pixels, side, side, Bitmap.Config.ARGB_8888)
 }
 
 /**
