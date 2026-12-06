@@ -240,7 +240,8 @@ fun PlayerScreen(
             durationMs = (player.durationMs ?: currentDurationMs).coerceAtLeast(0L),
             audioTracks = audio,
             subtitleTracks = subs,
-            selectedAudioId = selectedAudioId,
+            // Until someone chooses, the track VLC picked by default is the selected one.
+            selectedAudioId = selectedAudioId ?: player.activeAudioTrackId,
             selectedSubtitleId = selectedSubtitleId,
             playbackSpeed = playerSettings.playbackSpeed,
             aspectRatio = playerSettings.aspectRatio,

@@ -246,7 +246,7 @@ async function pair(canCancel = profileEntries.length > 0) {
     : undefined;
   if (run !== pairingRun) return;
   const link = pairLink(WEB_APP_BASE, session.pin, deviceName());
-  const qr = qrCanvas(link, 544);
+  const qr = qrCanvas(link, 576, 1);
   const buttons = [button("New PIN", () => pair(canCancel), "raised", true)];
   if (telegramBot) {
     buttons.push(button("Sign in with Telegram", () => {
@@ -381,7 +381,7 @@ async function telegramQrSignInScreen(
   try {
     const auth = await runQrSignInLoop(backend, (link) => {
       qrHost.innerHTML = "";
-      qrHost.appendChild(qrCanvas(link, 544));
+      qrHost.appendChild(qrCanvas(link, 576, 1));
     }, () => cancelled);
     await finishStandaloneTelegramSignIn(session, backend, startInfo, auth, canCancel);
   } catch (e) {

@@ -180,7 +180,7 @@ fun TelegramQrSignInScreen(
             modifier = Modifier
                 .size(280.dp)
                 .background(Color.White, RoundedCornerShape(16.dp))
-                .padding(16.dp),
+                .padding(6.dp),
             contentAlignment = Alignment.Center,
         ) {
             if (qrBitmap != null) {
