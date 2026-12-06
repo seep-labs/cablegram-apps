@@ -99,4 +99,31 @@
     <string name="picker_banner_bots" formatted="false">"🔒 Browsing on this phone only, including chats with bots. Nothing here is sent to Cablegram."</string>
     <string name="picker_banner_personal_bots" formatted="false">"🔒 Browsing on this phone only, including personal chats and chats with bots. Nothing here is sent to Cablegram."</string>
     <string name="discovery_ask_body_more" formatted="false">"Cablegram looks at the latest 100 videos and files in each of your channels and groups, and in the other kinds of chats you switched on, on this phone, and counts the long videos among them. It skips short clips unless you change that in Advanced settings."</string>
+    <!-- Spec 008 FR-013: Auto-add new videos (2026-12-06) -->
+    <string name="autoadd_button" formatted="false">"Auto-add new videos"</string>
+    <string name="autoadd_title" formatted="false">"Auto-add new videos"</string>
+    <string name="autoadd_intro" formatted="false">"New videos posted in the chats you turn on here go to your library by themselves. Cablegram checks them on this phone about every 15 minutes, less often when the phone is idle, and whenever you open the app. Nothing from these chats is sent to Cablegram."</string>
+    <string name="autoadd_confirm_title" formatted="false">"Auto-add new videos from %1$s?"</string>
+    <string name="autoadd_confirm_body" formatted="false">"The newest 10 videos that match your settings are added now. After that, every new video posted there goes to your library automatically, also while you’re not using the app. You can turn this off at any time."</string>
+    <string name="autoadd_min_title" formatted="false">"Shortest video"</string>
+    <string name="autoadd_max_title" formatted="false">"Largest file"</string>
+    <string name="autoadd_max_none" formatted="false">"No limit"</string>
+    <string name="autoadd_max_option" formatted="false">"Up to %1$d GB"</string>
+    <string name="autoadd_protected" formatted="false">"This chat doesn’t allow saving, so its videos can’t be added."</string>
+    <string name="autoadd_status_never" formatted="false">"Not checked yet"</string>
+    <string name="autoadd_status_none" formatted="false">"Nothing new · %1$s"</string>
+    <string name="autoadd_problem_left" formatted="false">"You’re no longer in this chat."</string>
+    <string name="autoadd_problem_error" formatted="false">"Telegram didn’t answer. Cablegram will try again."</string>
+    <string name="autoadd_check_now" formatted="false">"Check now"</string>
+    <string name="autoadd_checking" formatted="false">"Checking…"</string>
+    <string name="autoadd_check_unavailable" formatted="false">"Couldn’t check now. Make sure you’re online and signed in to Telegram on this phone."</string>
+    <string name="autoadd_check_waiting" formatted="false">"Couldn’t confirm which videos are already in your library. Cablegram will try again later."</string>
+    <plurals name="autoadd_added">
+        <item quantity="one">"%1$d new video added"</item>
+        <item quantity="other">"%1$d new videos added"</item>
+    </plurals>
+    <plurals name="autoadd_failed">
+        <item quantity="one">"%1$d couldn’t be added"</item>
+        <item quantity="other">"%1$d couldn’t be added"</item>
+    </plurals>
 </resources>

@@ -153,17 +153,7 @@ class TelegramTvApprovalWatcher(private val context: Context, private val scope:
                 if (session == null || chatId == null) { delay(RETRY_MS); continue }
                 val ready = withTimeoutOrNull(30_000) { session.state.first { it is TelegramState.Ready } }
                 if (ready == null) { delay(RETRY_MS); continue }
-                val sync = TelegramLibrarySync(
-                    api = session.api,
-                    chatId = chatId,
-                    register = { video -> store.accountToken?.let { client.registerTelegramVideo(it, video) } },
-                    reconcile = { keys -> store.accountToken?.let { client.reconcileTelegramVideos(it, keys) } },
-                    onChanged = { PhoneTelegram.libraryScanned.tryEmit(Unit) },
-                    hints = { found ->
-                        store.accountToken?.let { client.postTelegramHints(it, found) }
-                        PairLog.i("Telegram channel: ${found.size} TMDB reference(s) sent")
-                    },
-                )
+                val sync = phoneLibrarySync(store, client, session.api, chatId)
                 runCatching { sync.fullScan() }
                     .onSuccess { PairLog.i("Telegram library scan on phone: $it video(s)") }
                     .onFailure { PairLog.e("Telegram library scan on phone failed", it) }
@@ -173,6 +163,19 @@ class TelegramTvApprovalWatcher(private val context: Context, private val scope:
     }
 
     companion object {
+        /** The phone's sync of the library channel with the catalog; also used by auto-add after it forwarded videos. */
+        fun phoneLibrarySync(store: PairingStore, client: CatalogClient, api: app.cablegram.telegram.TelegramApi, chatId: Long) = TelegramLibrarySync(
+            api = api,
+            chatId = chatId,
+            register = { video -> store.accountToken?.let { client.registerTelegramVideo(it, video) } },
+            reconcile = { keys -> store.accountToken?.let { client.reconcileTelegramVideos(it, keys) } },
+            onChanged = { PhoneTelegram.libraryScanned.tryEmit(Unit) },
+            hints = { found ->
+                store.accountToken?.let { client.postTelegramHints(it, found) }
+                PairLog.i("Telegram channel: ${found.size} TMDB reference(s) sent")
+            },
+        )
+
         /** Two-step verification rarely changes; checked again every 10 minutes. */
         private const val TWO_STEP_REPORT_MS = 10 * 60_000L
         private const val RETRY_MS = 30_000L

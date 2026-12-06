@@ -115,4 +115,35 @@
     <string name="picker_banner_bots" formatted="false">"🔒 Просмотр только на этом телефоне, включая чаты с ботами. Ничего из этого не отправляется в Cablegram."</string>
     <string name="picker_banner_personal_bots" formatted="false">"🔒 Просмотр только на этом телефоне, включая личные чаты и чаты с ботами. Ничего из этого не отправляется в Cablegram."</string>
     <string name="discovery_ask_body_more" formatted="false">"Cablegram просматривает на этом телефоне последние 100 видео и файлов в каждом вашем канале и группе, а также в других типах чатов, которые вы включили, и подсчитывает среди них длинные видео. Короткие ролики пропускаются, если не изменить это в «Дополнительных настройках»."</string>
+    <!-- Spec 008 FR-013: Auto-add new videos (2026-12-06); draft translation, needs native review -->
+    <string name="autoadd_button" formatted="false">"Автоматически добавлять новые видео"</string>
+    <string name="autoadd_title" formatted="false">"Автоматически добавлять новые видео"</string>
+    <string name="autoadd_intro" formatted="false">"Новые видео из чатов, которые вы здесь включите, сами попадают в вашу медиатеку. Cablegram проверяет их на этом телефоне примерно каждые 15 минут, реже, когда телефон не используется, и каждый раз, когда вы открываете приложение. Ничего из этих чатов не отправляется в Cablegram."</string>
+    <string name="autoadd_confirm_title" formatted="false">"Автоматически добавлять новые видео из %1$s?"</string>
+    <string name="autoadd_confirm_body" formatted="false">"Сейчас будут добавлены 10 самых новых видео, подходящих под ваши настройки. После этого каждое новое видео, опубликованное там, будет автоматически попадать в вашу медиатеку, даже когда вы не пользуетесь приложением. Это можно выключить в любой момент."</string>
+    <string name="autoadd_min_title" formatted="false">"Самое короткое видео"</string>
+    <string name="autoadd_max_title" formatted="false">"Самый большой файл"</string>
+    <string name="autoadd_max_none" formatted="false">"Без ограничения"</string>
+    <string name="autoadd_max_option" formatted="false">"До %1$d ГБ"</string>
+    <string name="autoadd_protected" formatted="false">"В этом чате запрещено сохранение, поэтому его видео нельзя добавить."</string>
+    <string name="autoadd_status_never" formatted="false">"Ещё не проверялось"</string>
+    <string name="autoadd_status_none" formatted="false">"Ничего нового · %1$s"</string>
+    <string name="autoadd_problem_left" formatted="false">"Вы больше не состоите в этом чате."</string>
+    <string name="autoadd_problem_error" formatted="false">"Telegram не ответил. Cablegram попробует снова."</string>
+    <string name="autoadd_check_now" formatted="false">"Проверить сейчас"</string>
+    <string name="autoadd_checking" formatted="false">"Проверка…"</string>
+    <string name="autoadd_check_unavailable" formatted="false">"Сейчас проверить не получилось. Убедитесь, что вы в сети и вошли в Telegram на этом телефоне."</string>
+    <string name="autoadd_check_waiting" formatted="false">"Не удалось выяснить, какие видео уже есть в вашей медиатеке. Cablegram попробует позже."</string>
+    <plurals name="autoadd_added">
+        <item quantity="one">"Добавлено новых видео: %1$d"</item>
+        <item quantity="few">"Добавлено новых видео: %1$d"</item>
+        <item quantity="many">"Добавлено новых видео: %1$d"</item>
+        <item quantity="other">"Добавлено новых видео: %1$d"</item>
+    </plurals>
+    <plurals name="autoadd_failed">
+        <item quantity="one">"Не удалось добавить: %1$d"</item>
+        <item quantity="few">"Не удалось добавить: %1$d"</item>
+        <item quantity="many">"Не удалось добавить: %1$d"</item>
+        <item quantity="other">"Не удалось добавить: %1$d"</item>
+    </plurals>
 </resources>

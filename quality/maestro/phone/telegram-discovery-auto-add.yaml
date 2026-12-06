@@ -1,0 +1,94 @@
+# Spec 008 FR-013 (Auto-add new videos). Preconditions: authenticated main UI, a linked Telegram test account, and the
+# chat named by env CHAT already in the discovery choice with Auto-add off. Turning Auto-add on runs the first catch-up,
+# which FORWARDS up to 10 of the chat's newest long videos into the test account's library channel: use a test chat.
+# Checks: the confirmation, the first run's result line, the length and size settings (and that they survive a restart),
+# and turning it off again. Leaves Auto-add off for CHAT. Run with: -e CHAT="CableGramAppGroup1"
+appId: app.cablegram.phone
+tags:
+  - telegram
+---
+- launchApp
+- tapOn:
+    id: nav_browse
+- scrollUntilVisible:
+    element:
+      id: telegram_add_from_chats
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: telegram_add_from_chats
+- assertVisible:
+    id: discovery_prompt
+# Opening Auto-add asks for nothing: it only lists the chosen chats.
+- tapOn:
+    id: discovery_auto_add
+- assertVisible:
+    id: auto_add_list
+- assertVisible: ${CHAT}
+
+# Off until confirmed; the confirmation says the newest 10 are added now.
+- tapOn:
+    id: auto_add_switch
+    rightOf: ${CHAT}
+- assertVisible:
+    id: auto_add_confirm
+- assertVisible: ".*newest 10 videos.*"
+- tapOn:
+    id: auto_add_confirm
+
+# The first run finishes and says how many it added (0 when everything is already in the library).
+- extendedWaitUntil:
+    visible:
+      id: auto_add_message
+    timeout: 180000
+- assertVisible: ".*new videos? added.*"
+- assertVisible:
+    id: auto_add_min_600
+    checked: true
+- assertVisible:
+    id: auto_add_max_0
+    checked: true
+
+# Settings per chat, kept across a restart.
+- tapOn:
+    id: auto_add_min_900
+- tapOn:
+    id: auto_add_max_2
+- assertVisible:
+    id: auto_add_min_900
+    checked: true
+- stopApp
+- launchApp
+- tapOn:
+    id: nav_browse
+- scrollUntilVisible:
+    element:
+      id: telegram_add_from_chats
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: telegram_add_from_chats
+- tapOn:
+    id: discovery_auto_add
+- assertVisible:
+    id: auto_add_min_900
+    checked: true
+- assertVisible:
+    id: auto_add_max_2
+    checked: true
+
+# Check now runs another catch-up; nothing new right after the first run.
+- tapOn:
+    id: auto_add_check_now
+- extendedWaitUntil:
+    visible: ".*0 new videos added.*"
+    timeout: 180000
+
+# Off again: the settings disappear and the chat is left as it was.
+- tapOn:
+    id: auto_add_switch
+    rightOf: ${CHAT}
+- assertNotVisible:
+    id: auto_add_min_900
+- tapOn:
+    id: auto_add_close

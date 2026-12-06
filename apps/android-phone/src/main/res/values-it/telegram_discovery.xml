@@ -99,4 +99,31 @@
     <string name="picker_banner_bots" formatted="false">"🔒 Consultazione solo su questo telefono, comprese le chat con i bot. Niente di tutto questo viene inviato a Cablegram."</string>
     <string name="picker_banner_personal_bots" formatted="false">"🔒 Consultazione solo su questo telefono, comprese le chat personali e le chat con i bot. Niente di tutto questo viene inviato a Cablegram."</string>
     <string name="discovery_ask_body_more" formatted="false">"Cablegram controlla, su questo telefono, gli ultimi 100 video e file di ciascuno dei tuoi canali e gruppi e degli altri tipi di chat che hai attivato, e conta tra questi i video lunghi. Salta le clip brevi, a meno che tu non lo cambi in «Impostazioni avanzate»."</string>
+    <!-- Spec 008 FR-013: Auto-add new videos (2026-12-06); draft translation, needs native review -->
+    <string name="autoadd_button" formatted="false">"Aggiungi automaticamente i nuovi video"</string>
+    <string name="autoadd_title" formatted="false">"Aggiungi automaticamente i nuovi video"</string>
+    <string name="autoadd_intro" formatted="false">"I nuovi video pubblicati nelle chat che attivi qui finiscono da soli nella tua libreria. Cablegram controlla su questo telefono circa ogni 15 minuti, meno spesso quando il telefono è inattivo, e ogni volta che apri l’app. Niente di queste chat viene inviato a Cablegram."</string>
+    <string name="autoadd_confirm_title" formatted="false">"Aggiungere automaticamente i nuovi video di %1$s?"</string>
+    <string name="autoadd_confirm_body" formatted="false">"Ora vengono aggiunti i 10 video più recenti che corrispondono alle tue impostazioni. Poi ogni nuovo video pubblicato lì finirà automaticamente nella tua libreria, anche quando non usi l’app. Puoi disattivarlo in qualsiasi momento."</string>
+    <string name="autoadd_min_title" formatted="false">"Video più corto"</string>
+    <string name="autoadd_max_title" formatted="false">"File più grande"</string>
+    <string name="autoadd_max_none" formatted="false">"Nessun limite"</string>
+    <string name="autoadd_max_option" formatted="false">"Fino a %1$d GB"</string>
+    <string name="autoadd_protected" formatted="false">"Questa chat non consente il salvataggio, quindi i suoi video non possono essere aggiunti."</string>
+    <string name="autoadd_status_never" formatted="false">"Non ancora controllato"</string>
+    <string name="autoadd_status_none" formatted="false">"Niente di nuovo · %1$s"</string>
+    <string name="autoadd_problem_left" formatted="false">"Non sei più in questa chat."</string>
+    <string name="autoadd_problem_error" formatted="false">"Telegram non ha risposto. Cablegram riproverà."</string>
+    <string name="autoadd_check_now" formatted="false">"Controlla ora"</string>
+    <string name="autoadd_checking" formatted="false">"Controllo in corso…"</string>
+    <string name="autoadd_check_unavailable" formatted="false">"Impossibile controllare ora. Assicurati di essere online e di aver effettuato l’accesso a Telegram su questo telefono."</string>
+    <string name="autoadd_check_waiting" formatted="false">"Impossibile verificare quali video sono già nella tua libreria. Cablegram riproverà più tardi."</string>
+    <plurals name="autoadd_added">
+        <item quantity="one">"%1$d nuovo video aggiunto"</item>
+        <item quantity="other">"%1$d nuovi video aggiunti"</item>
+    </plurals>
+    <plurals name="autoadd_failed">
+        <item quantity="one">"%1$d non aggiunto"</item>
+        <item quantity="other">"%1$d non aggiunti"</item>
+    </plurals>
 </resources>

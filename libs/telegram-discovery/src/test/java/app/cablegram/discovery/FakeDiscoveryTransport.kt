@@ -33,7 +33,12 @@ class FakeDiscoveryTransport(
         return TransportPage(all, all.lastOrNull()?.messageId ?: fromMessageId.coerceAtLeast(1))
     }
 
+    /** When set, the forward call with this index (0-based) throws this error, as a dropped connection would. */
+    var throwOnForwardCall: Pair<Int, app.cablegram.telegram.TgException>? = null
+    private var forwardCalls = 0
+
     override suspend fun forward(toChatId: Long, fromChatId: Long, messageIds: LongArray): List<ForwardResult> {
+        throwOnForwardCall?.let { (index, error) -> if (forwardCalls++ == index) throw error } ?: forwardCalls++
         calls += "forward"
         forwards += Triple(toChatId, fromChatId, messageIds.toList())
         return messageIds.map { if (it in failForward) ForwardResult.Failed(it, "boom") else ForwardResult.Sent(it) }

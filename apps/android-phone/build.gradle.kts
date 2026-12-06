@@ -132,6 +132,8 @@ dependencies {
     implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     implementation("androidx.core:core-ktx:1.15.0")
+    // Spec 008 FR-013: the periodic Auto-add run while the app is closed.
+    implementation("androidx.work:work-runtime-ktx:2.10.1")
     implementation("io.sentry:sentry-android:8.16.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")

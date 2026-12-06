@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
 private enum class Kind { Personal, Saved }
 
 /** Shortest-video choices in seconds; 0 is any length. */
-private val MIN_LENGTHS = listOf(300, 600, 900, 1800, 0)
+internal val MIN_LENGTHS = listOf(300, 600, 900, 1800, 0)
 
 /** **Advanced settings** under Telegram: a collapsible section with the two switches. */
 @Composable

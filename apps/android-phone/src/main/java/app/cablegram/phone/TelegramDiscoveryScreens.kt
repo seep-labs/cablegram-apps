@@ -204,19 +204,24 @@ internal fun FindVideosDialog(graph: DiscoveryGraph, viewModel: PhoneViewModel, 
     val model = remember(graph) { FindVideosModel(graph, scope) }
     DisposableEffect(model) { onDispose { model.dispose() } }
     var picking by remember { mutableStateOf(false) }
+    var autoAdd by remember { mutableStateOf(false) }
     if (picking) {
         PickerDialog(graph, viewModel, onClose = onClose)
         return
     }
+    if (autoAdd) {
+        AutoAddDialog(graph, onClose = { autoAdd = false })
+        return
+    }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize().maestroRoot(), color = MaterialTheme.colorScheme.background) {
-            FindVideosScreen(model, onClose, onPick = { picking = true })
+            FindVideosScreen(model, onClose, onPick = { picking = true }, onAutoAdd = { autoAdd = true })
         }
     }
 }
 
 @Composable
-private fun FindVideosScreen(model: FindVideosModel, onClose: () -> Unit, onPick: () -> Unit) {
+private fun FindVideosScreen(model: FindVideosModel, onClose: () -> Unit, onPick: () -> Unit, onAutoAdd: () -> Unit) {
     val ui = LocalContext.current.resources
     Column(Modifier.fillMaxSize().navigationBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(ui.getString(R.string.discovery_title), color = Color.White, fontSize = 22.sp)
@@ -233,6 +238,10 @@ private fun FindVideosScreen(model: FindVideosModel, onClose: () -> Unit, onPick
                 }
                 OutlinedButton(onClick = model::manage, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).maestro(MaestroIds.DISCOVERY_MANAGE)) {
                     Text(ui.getString(R.string.discovery_manage))
+                }
+                // Reads nothing by itself: it lists the chosen chats with their Auto-add switch (FR-013).
+                OutlinedButton(onClick = onAutoAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).maestro(MaestroIds.DISCOVERY_AUTO_ADD)) {
+                    Text(ui.getString(R.string.autoadd_button))
                 }
             }
         }
