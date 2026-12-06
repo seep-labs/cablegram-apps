@@ -103,6 +103,7 @@ object MaestroIds {
     const val STORAGE_MANAGE = "storage_manage_cloud"
     const val SETTINGS_TITLE = "settings_title"
     const val SETTINGS_ADD_TV = "settings_add_tv"
+    const val SETTINGS_BOT_HUB = "settings_bot_hub"
     const val SETTINGS_SIGN_OUT = "settings_sign_out"
     const val PAIRING_NOT_NOW = "pairing_not_now"
     const val PAIRING_ENTER_PIN = "pairing_enter_pin"

@@ -17781,49 +17781,49 @@
         }
       }
     },
-    "ui_bot_hub_review_complete_check_again_any_time_for_curre_700291": {
+    "ui_bot_hub_review_complete_you_can_add_more_bots_any_time_fda8b3": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اكتملت مراجعة Bot Hub. يمكنك العودة في أي وقت للاطلاع على أحدث التوصيات."
+            "value": "اكتملت مراجعة Bot Hub. يمكنك إضافة بوتات أخرى في أي وقت من الإعدادات ← Bot Hub."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prüfung im Bot-Hub abgeschlossen. Du kannst jederzeit nach aktuellen Empfehlungen suchen."
+            "value": "Prüfung im Bot-Hub abgeschlossen. Weitere Bots kannst du jederzeit unter Einstellungen → Bot-Hub hinzufügen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bot Hub review complete. Check again any time for current recommendations."
+            "value": "Bot Hub review complete. You can add more bots any time from Settings → Bot Hub."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Revisión de Bot Hub completada. Vuelve a consultarlo cuando quieras para ver recomendaciones actualizadas."
+            "value": "Revisión de Bot Hub completada. Puedes añadir más bots cuando quieras en Ajustes → Bot Hub."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "بررسی مرکز ربات‌ها تمام شد. هر زمان خواستید، پیشنهادهای جدید را بررسی کنید."
+            "value": "بررسی مرکز ربات‌ها تمام شد. هر زمان خواستید، می‌توانید از تنظیمات ← مرکز ربات‌ها ربات‌های بیشتری اضافه کنید."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Revisione di Bot Hub completata. Torna quando vuoi per vedere i consigli aggiornati."
+            "value": "Revisione di Bot Hub completata. Puoi aggiungere altri bot quando vuoi da Impostazioni → Bot Hub."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Просмотр Bot Hub завершён. Актуальные рекомендации можно проверить в любое время."
+            "value": "Просмотр Бот-Хаба завершён. Добавить других ботов можно в любое время: Настройки → Бот-Хаб."
           }
         }
       }
@@ -41965,49 +41965,49 @@
         }
       }
     },
-    "ui_recommendations_come_from_posts_in_cablegrambothubs_yo_812f39": {
+    "ui_recommendations_come_from_posts_in_cablegrambothubs_yo_4c00cc": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تأتي التوصيات من منشورات @CablegramBotHubs. الانضمام إلى القناة أو إضافة روبوت أمر اختياري."
+            "value": "تأتي التوصيات من منشورات @CablegramBotHubs. الانضمام إلى القناة أو إضافة روبوت أمر اختياري. يمكنك إضافة بوتات لاحقًا من الإعدادات ← Bot Hub."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Empfehlungen stammen aus Beiträgen von @CablegramBotHubs. Du musst weder beitreten noch einen Bot hinzufügen."
+            "value": "Die Empfehlungen stammen aus Beiträgen von @CablegramBotHubs. Du musst weder beitreten noch einen Bot hinzufügen. Bots kannst du auch später unter Einstellungen → Bot-Hub hinzufügen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recommendations come from posts in @CablegramBotHubs. You don’t have to join it or add any bot."
+            "value": "Recommendations come from posts in @CablegramBotHubs. You don’t have to join it or add any bot. You can add bots later from Settings → Bot Hub."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las recomendaciones proceden de @CablegramBotHubs. No es necesario unirse ni añadir bots."
+            "value": "Las recomendaciones proceden de @CablegramBotHubs. No es necesario unirse ni añadir bots. Puedes añadir bots más adelante en Ajustes → Bot Hub."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "پیشنهادها از پست‌های @CablegramBotHubs گرفته می‌شوند. عضویت در کانال یا افزودن ربات الزامی نیست."
+            "value": "پیشنهادها از پست‌های @CablegramBotHubs گرفته می‌شوند. عضویت در کانال یا افزودن ربات الزامی نیست. بعداً هم می‌توانید از تنظیمات ← مرکز ربات‌ها ربات اضافه کنید."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "I suggerimenti provengono da @CablegramBotHubs. Non è necessario iscriversi o aggiungere bot."
+            "value": "I suggerimenti provengono da @CablegramBotHubs. Non è necessario iscriversi o aggiungere bot. Puoi aggiungere bot in seguito da Impostazioni → Bot Hub."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Рекомендации взяты из @CablegramBotHubs. Вступать в канал или добавлять ботов необязательно."
+            "value": "Рекомендации взяты из @CablegramBotHubs. Вступать в канал или добавлять ботов необязательно. Добавить ботов можно и позже: Настройки → Бот-Хаб."
           }
         }
       }
@@ -49088,6 +49088,53 @@
         }
       }
     },
+    "ui_some_of_these_bots_are_run_by_cablegram_and_others_by_7a2279": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يدير Cablegram بعض هذه البوتات، ويدير مطوّرون مستقلون البعض الآخر."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einige dieser Bots betreibt Cablegram, andere stammen von unabhängigen Entwicklern."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some of these bots are run by Cablegram and others by independent developers."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algunos de estos bots los gestiona Cablegram y otros, desarrolladores independientes."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برخی از این ربات‌ها را Cablegram اداره می‌کند و برخی دیگر را توسعه‌دهندگان مستقل."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alcuni di questi bot sono gestiti da Cablegram, altri da sviluppatori indipendenti."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Некоторыми из этих ботов управляет Cablegram, остальными — независимые разработчики."
+          }
+        }
+      }
+    },
     "ui_some_subtitle_sources_were_unavailable_0c879f": {
       "extractionState": "manual",
       "localizations": {
@@ -52660,49 +52707,49 @@
         }
       }
     },
-    "ui_the_bot_will_be_added_to_your_cablegram_library_channe_1d4a14": {
+    "ui_the_bot_will_be_added_to_your_cablegram_library_channe_033ad1": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "سيُضاف البوت إلى قناة مكتبتك في Cablegram بصفة مشرف لديه صلاحية نشر الرسائل. يمنح Telegram المشرفين أيضًا إمكانية الاطلاع على نشاط القناة والإحصاءات ومعلومات الأعضاء. يمكن للبوت تلقي منشورات المكتبة الجديدة، بما فيها الفيديوهات والنصوص المرفقة بها. الصلاحيات الاختيارية الأخرى معطّلة. إذا كان البوت مشرفًا بالفعل، فستُحتفظ بصلاحياته الحالية. تحتاج بعض البوتات إلى إعداد إضافي في Telegram."
+            "value": "سيُضاف البوت إلى قناة مكتبتك في Cablegram بصفة مشرف لديه صلاحية نشر الرسائل. يمنح Telegram المشرفين أيضًا إمكانية الاطلاع على نشاط القناة والإحصاءات ومعلومات الأعضاء. يمكن للبوت تلقي منشورات المكتبة الجديدة، بما فيها الفيديوهات والنصوص المرفقة بها. الصلاحيات الاختيارية الأخرى معطّلة. إذا كان البوت مشرفًا بالفعل، فستُحتفظ بصلاحياته الحالية. بعد ذلك يرسل Cablegram إلى البوت /start من حسابك في Telegram مع معرّف قناة مكتبتك، عندما يحتاج البوت إلى ذلك لإعداد نفسه. البوتات التي حظرتها لا تتلقى شيئًا. تحتاج بعض البوتات إلى إعداد إضافي في Telegram."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Bot wird deinem Cablegram-Mediathek-Kanal als Administrator mit der Berechtigung zum Veröffentlichen von Nachrichten hinzugefügt. Telegram gewährt Administratoren außerdem Zugriff auf Kanalaktivitäten, Statistiken und Mitgliederinformationen. Der Bot kann neue Beiträge in der Mediathek einschließlich Videos und Bildunterschriften empfangen. Andere optionale Berechtigungen sind deaktiviert. Ist er bereits Administrator, bleiben seine bisherigen Berechtigungen erhalten. Manche Bots benötigen weitere Einrichtung in Telegram."
+            "value": "Der Bot wird deinem Cablegram-Mediathek-Kanal als Administrator mit der Berechtigung zum Veröffentlichen von Nachrichten hinzugefügt. Telegram gewährt Administratoren außerdem Zugriff auf Kanalaktivitäten, Statistiken und Mitgliederinformationen. Der Bot kann neue Beiträge in der Mediathek einschließlich Videos und Bildunterschriften empfangen. Andere optionale Berechtigungen sind deaktiviert. Ist er bereits Administrator, bleiben seine bisherigen Berechtigungen erhalten. Danach sendet Cablegram dem Bot von deinem Telegram-Konto /start mit der ID deines Mediathek-Kanals, wenn der Bot das zur Einrichtung braucht. Blockierte Bots erhalten nichts. Manche Bots benötigen weitere Einrichtung in Telegram."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The bot will be added to your Cablegram library channel as an administrator with permission to post messages. Telegram also gives administrators access to channel activity, statistics, and member information. The bot can receive new library posts, including videos and captions. Other optional permissions are off. If it is already an administrator, its existing permissions are kept. Some bots need additional setup in Telegram."
+            "value": "The bot will be added to your Cablegram library channel as an administrator with permission to post messages. Telegram also gives administrators access to channel activity, statistics, and member information. The bot can receive new library posts, including videos and captions. Other optional permissions are off. If it is already an administrator, its existing permissions are kept. Cablegram then sends the bot /start from your Telegram account, with your library channel's ID, when the bot needs it to set itself up. Bots you blocked get nothing. Some bots need additional setup in Telegram."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El bot se añadirá al canal de tu biblioteca de Cablegram como administrador con permiso para publicar mensajes. Telegram también permite a los administradores acceder a la actividad del canal, las estadísticas y la información de los miembros. El bot podrá recibir nuevas publicaciones de la biblioteca, incluidos vídeos y sus textos adjuntos. Los demás permisos opcionales están desactivados. Si ya es administrador, conservará sus permisos actuales. Algunos bots requieren configuración adicional en Telegram."
+            "value": "El bot se añadirá al canal de tu biblioteca de Cablegram como administrador con permiso para publicar mensajes. Telegram también permite a los administradores acceder a la actividad del canal, las estadísticas y la información de los miembros. El bot podrá recibir nuevas publicaciones de la biblioteca, incluidos vídeos y sus textos adjuntos. Los demás permisos opcionales están desactivados. Si ya es administrador, conservará sus permisos actuales. Después, Cablegram envía /start al bot desde tu cuenta de Telegram, con el ID del canal de tu biblioteca, cuando el bot lo necesita para configurarse. Los bots que hayas bloqueado no reciben nada. Algunos bots requieren configuración adicional en Telegram."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "این ربات به‌عنوان مدیر و با اجازهٔ ارسال پیام به کانال کتابخانهٔ Cablegram شما اضافه می‌شود. تلگرام به مدیران دسترسی به فعالیت‌ها، آمار و اطلاعات اعضای کانال را هم می‌دهد. ربات می‌تواند پست‌های جدید کتابخانه، از جمله ویدیوها و توضیحات آن‌ها را دریافت کند. سایر دسترسی‌های اختیاری غیرفعال‌اند. اگر ربات از قبل مدیر باشد، دسترسی‌های فعلی آن حفظ می‌شوند. بعضی ربات‌ها به تنظیمات بیشتری در تلگرام نیاز دارند."
+            "value": "این ربات به‌عنوان مدیر و با اجازهٔ ارسال پیام به کانال کتابخانهٔ Cablegram شما اضافه می‌شود. تلگرام به مدیران دسترسی به فعالیت‌ها، آمار و اطلاعات اعضای کانال را هم می‌دهد. ربات می‌تواند پست‌های جدید کتابخانه، از جمله ویدیوها و توضیحات آن‌ها را دریافت کند. سایر دسترسی‌های اختیاری غیرفعال‌اند. اگر ربات از قبل مدیر باشد، دسترسی‌های فعلی آن حفظ می‌شوند. سپس اگر ربات برای راه‌اندازی به آن نیاز داشته باشد، Cablegram از حساب تلگرام شما /start را همراه با شناسهٔ کانال کتابخانه برایش می‌فرستد. ربات‌هایی که مسدود کرده‌اید چیزی دریافت نمی‌کنند. بعضی ربات‌ها به تنظیمات بیشتری در تلگرام نیاز دارند."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il bot verrà aggiunto al canale della tua libreria Cablegram come amministratore con il permesso di pubblicare messaggi. Telegram consente inoltre agli amministratori di accedere all’attività del canale, alle statistiche e alle informazioni sui membri. Il bot può ricevere i nuovi post della libreria, inclusi video e didascalie. Gli altri permessi facoltativi sono disattivati. Se è già amministratore, manterrà i permessi esistenti. Alcuni bot richiedono ulteriori configurazioni in Telegram."
+            "value": "Il bot verrà aggiunto al canale della tua libreria Cablegram come amministratore con il permesso di pubblicare messaggi. Telegram consente inoltre agli amministratori di accedere all’attività del canale, alle statistiche e alle informazioni sui membri. Il bot può ricevere i nuovi post della libreria, inclusi video e didascalie. Gli altri permessi facoltativi sono disattivati. Se è già amministratore, manterrà i permessi esistenti. Poi Cablegram invia /start al bot dal tuo account Telegram, con l’ID del canale della tua libreria, quando il bot ne ha bisogno per configurarsi. I bot che hai bloccato non ricevono nulla. Alcuni bot richiedono ulteriori configurazioni in Telegram."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Бот будет добавлен в канал вашей медиатеки Cablegram как администратор с правом публикации сообщений. Telegram также даёт администраторам доступ к активности канала, статистике и сведениям об участниках. Бот сможет получать новые публикации медиатеки, включая видео и подписи к ним. Остальные необязательные разрешения отключены. Если бот уже является администратором, его текущие разрешения сохранятся. Некоторым ботам нужна дополнительная настройка в Telegram."
+            "value": "Бот будет добавлен в канал вашей медиатеки Cablegram как администратор с правом публикации сообщений. Telegram также даёт администраторам доступ к активности канала, статистике и сведениям об участниках. Бот сможет получать новые публикации медиатеки, включая видео и подписи к ним. Остальные необязательные разрешения отключены. Если бот уже является администратором, его текущие разрешения сохранятся. Затем Cablegram отправит боту /start с вашего аккаунта Telegram вместе с ID канала медиатеки, если боту это нужно для настройки. Заблокированные вами боты ничего не получат. Некоторым ботам нужна дополнительная настройка в Telegram."
           }
         }
       }
@@ -53553,53 +53600,6 @@
         }
       }
     },
-    "ui_these_are_independent_third_party_bots_and_are_not_dev_296876": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "هذه بوتات مستقلة تابعة لأطراف ثالثة؛ لا يطوّرها Cablegram ولا يملكها أو يديرها."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dies sind unabhängige Bots von Drittanbietern. Cablegram entwickelt, besitzt oder betreibt sie nicht."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "These are independent third-party bots and are not developed, owned, or operated by Cablegram."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estos son bots independientes de terceros. Cablegram no los desarrolla ni los gestiona, ni es su propietario."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "این ربات‌ها متعلق به اشخاص ثالث مستقل هستند؛ Cablegram آن‌ها را توسعه نمی‌دهد، مالک آن‌ها نیست و آن‌ها را اداره نمی‌کند."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questi bot indipendenti sono di terze parti. Non sono sviluppati, posseduti o gestiti da Cablegram."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Это независимые сторонние боты. Cablegram не разрабатывает их, не владеет ими и не управляет их работой."
-          }
-        }
-      }
-    },
     "ui_these_channels_are_optional_uncheck_any_you_don_t_want_b5e843": {
       "extractionState": "manual",
       "localizations": {
@@ -54446,49 +54446,49 @@
         }
       }
     },
-    "ui_this_recommendation_is_shared_for_informational_purpos_02f61b": {
+    "ui_this_recommendation_is_shared_for_informational_purpos_b636d3": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "هذه التوصية لأغراض إعلامية فقط. استخدام البوت اختياري تمامًا ويكون وفق تقدير المستخدم وعلى مسؤوليته.\n\nلا يتحمّل Cablegram مسؤولية عمل البوت أو محتواه أو ممارسات الخصوصية لديه أو أي نتائج مترتبة على استخدامه. راجع صلاحياته قبل إضافته إلى قناتك."
+            "value": "هذه التوصية لأغراض إعلامية فقط. استخدام البوت اختياري تمامًا ويكون وفق تقدير المستخدم وعلى مسؤوليته.\n\nبالنسبة إلى البوتات التي يديرها مطوّرون مستقلون، لا يتحمّل Cablegram مسؤولية عمل البوت أو محتواه أو ممارسات الخصوصية لديه أو أي نتائج مترتبة على استخدامه. راجع صلاحياته قبل إضافته إلى قناتك."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Empfehlung dient nur zur Information. Die Nutzung des Bots ist völlig optional und erfolgt nach eigenem Ermessen und auf eigene Verantwortung.\n\nCablegram ist nicht verantwortlich für den Betrieb, die Inhalte, die Datenschutzpraktiken des Bots oder die Folgen seiner Nutzung. Bitte prüfe seine Berechtigungen, bevor du ihn zu deinem Kanal hinzufügst."
+            "value": "Diese Empfehlung dient nur zur Information. Die Nutzung des Bots ist völlig optional und erfolgt nach eigenem Ermessen und auf eigene Verantwortung.\n\nBei Bots unabhängiger Entwickler ist Cablegram nicht verantwortlich für den Betrieb, die Inhalte, die Datenschutzpraktiken des Bots oder die Folgen seiner Nutzung. Bitte prüfe seine Berechtigungen, bevor du ihn zu deinem Kanal hinzufügst."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This recommendation is shared for informational purposes only. Using the bot is entirely optional and at the user's own discretion and responsibility.\n\nCablegram is not responsible for the bot's operation, content, privacy practices, or any consequences arising from its use. Please review its permissions before adding it to your channel."
+            "value": "This recommendation is shared for informational purposes only. Using the bot is entirely optional and at the user's own discretion and responsibility.\n\nFor bots run by independent developers, Cablegram is not responsible for the bot's operation, content, privacy practices, or any consequences arising from its use. Please review its permissions before adding it to your channel."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta recomendación se comparte únicamente con fines informativos. El uso del bot es totalmente opcional y queda a tu criterio y bajo tu responsabilidad.\n\nCablegram no es responsable del funcionamiento, el contenido ni las prácticas de privacidad del bot, ni de ninguna consecuencia derivada de su uso. Revisa sus permisos antes de añadirlo a tu canal."
+            "value": "Esta recomendación se comparte únicamente con fines informativos. El uso del bot es totalmente opcional y queda a tu criterio y bajo tu responsabilidad.\n\nEn el caso de bots de desarrolladores independientes, Cablegram no es responsable del funcionamiento, el contenido ni las prácticas de privacidad del bot, ni de ninguna consecuencia derivada de su uso. Revisa sus permisos antes de añadirlo a tu canal."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "این پیشنهاد فقط برای اطلاع‌رسانی است. استفاده از ربات کاملاً اختیاری است و تصمیم‌گیری و مسئولیت آن بر عهدهٔ کاربر است.\n\nCablegram مسئول عملکرد، محتوا، شیوه‌های حفظ حریم خصوصی ربات یا پیامدهای استفاده از آن نیست. پیش از افزودن ربات به کانال، دسترسی‌های آن را بررسی کنید."
+            "value": "این پیشنهاد فقط برای اطلاع‌رسانی است. استفاده از ربات کاملاً اختیاری است و تصمیم‌گیری و مسئولیت آن بر عهدهٔ کاربر است.\n\nدر مورد ربات‌های توسعه‌دهندگان مستقل، Cablegram مسئول عملکرد، محتوا، شیوه‌های حفظ حریم خصوصی ربات یا پیامدهای استفاده از آن نیست. پیش از افزودن ربات به کانال، دسترسی‌های آن را بررسی کنید."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questo suggerimento è fornito solo a scopo informativo. L’uso del bot è del tutto facoltativo, a tua discrezione e sotto la tua responsabilità.\n\nCablegram non è responsabile del funzionamento, dei contenuti o delle pratiche sulla privacy del bot, né delle conseguenze del suo utilizzo. Esamina le sue autorizzazioni prima di aggiungerlo al tuo canale."
+            "value": "Questo suggerimento è fornito solo a scopo informativo. L’uso del bot è del tutto facoltativo, a tua discrezione e sotto la tua responsabilità.\n\nPer i bot di sviluppatori indipendenti, Cablegram non è responsabile del funzionamento, dei contenuti o delle pratiche sulla privacy del bot, né delle conseguenze del suo utilizzo. Esamina le sue autorizzazioni prima di aggiungerlo al tuo canale."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Эта рекомендация предоставлена только для ознакомления. Использовать бота необязательно: решение принимаете вы и несёте за него ответственность.\n\nCablegram не несёт ответственности за работу бота, его содержимое, обращение с личными данными или любые последствия его использования. Ознакомьтесь с разрешениями бота, прежде чем добавлять его в канал."
+            "value": "Эта рекомендация предоставлена только для ознакомления. Использовать бота необязательно: решение принимаете вы и несёте за него ответственность.\n\nЕсли бот принадлежит независимому разработчику, Cablegram не несёт ответственности за его работу, содержимое, обращение с личными данными или любые последствия его использования. Ознакомьтесь с разрешениями бота, прежде чем добавлять его в канал."
           }
         }
       }

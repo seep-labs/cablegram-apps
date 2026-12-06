@@ -114,7 +114,7 @@
     <string name="ui_because_each_download_counts_against_your_own_account__fb8976" formatted="false">"چون هر دانلود از سهمیهٔ حساب خودتان کم می‌شود (در حساب رایگان، حدود ۵ تا ۲۰ دانلود در روز). "</string>
     <string name="ui_before_you_connect_telegram_435c06" formatted="false">"پیش از اتصال تلگرام"</string>
     <string name="ui_bot_hub_6dcb6e" formatted="false">"مرکز ربات‌ها"</string>
-    <string name="ui_bot_hub_review_complete_check_again_any_time_for_curre_700291" formatted="false">"بررسی مرکز ربات‌ها تمام شد. هر زمان خواستید، پیشنهادهای جدید را بررسی کنید."</string>
+    <string name="ui_bot_hub_review_complete_you_can_add_more_bots_any_time_fda8b3" formatted="false">"بررسی مرکز ربات‌ها تمام شد. هر زمان خواستید، می‌توانید از تنظیمات ← مرکز ربات‌ها ربات‌های بیشتری اضافه کنید."</string>
     <string name="ui_bot_of_c8ea8f">"ربات %1$s از %2$s"</string>
     <string name="ui_bucket_name_800f2e" formatted="false">"نام باکت"</string>
     <string name="ui_cablegram_can_only_reach_the_files_it_creates_never_th_69bc5f" formatted="false">"Cablegram فقط به فایل‌هایی که خودش ایجاد می‌کند دسترسی دارد، نه به سایر فایل‌های Google Drive شما."</string>
@@ -621,7 +621,7 @@
     <string name="ui_reading_subtitle_f0bc52" formatted="false">"در حال خواندن زیرنویس…"</string>
     <string name="ui_ready_on_this_phone_use_play_on_tv_when_a_tv_is_nearby_bbcf10" formatted="false">"روی این گوشی آماده است. وقتی تلویزیونی در دسترس دارید، «پخش در تلویزیون» را بزنید."</string>
     <string name="ui_recently_added_96ec5d" formatted="false">"اخیراً اضافه‌شده"</string>
-    <string name="ui_recommendations_come_from_posts_in_cablegrambothubs_yo_812f39" formatted="false">"پیشنهادها از پست‌های @CablegramBotHubs گرفته می‌شوند. عضویت در کانال یا افزودن ربات الزامی نیست."</string>
+    <string name="ui_recommendations_come_from_posts_in_cablegrambothubs_yo_4c00cc" formatted="false">"پیشنهادها از پست‌های @CablegramBotHubs گرفته می‌شوند. عضویت در کانال یا افزودن ربات الزامی نیست. بعداً هم می‌توانید از تنظیمات ← مرکز ربات‌ها ربات اضافه کنید."</string>
     <string name="ui_recommended_d70604" formatted="false">"پیشنهادی"</string>
     <string name="ui_reconnect_the_original_storage_or_restore_the_file_on__42719e" formatted="false">"فضای ذخیره‌سازی اصلی را دوباره متصل کنید یا فایل را به گوشی برگردانید؛ سپس دوباره بررسی کنید. عنوان و سابقهٔ پیشرفت تماشای شما حفظ می‌شود."</string>
     <string name="ui_relay_c226b0" formatted="false">"سرور واسط"</string>
@@ -843,7 +843,7 @@
     <string name="ui_that_took_too_long_start_again_8a44f3" formatted="false">"این کار بیش از حد طول کشید. دوباره شروع کنید."</string>
     <string name="ui_the_account_owner_s_profile_can_t_be_deleted_2f8068" formatted="false">"پروفایل مالک حساب قابل حذف نیست."</string>
     <string name="ui_the_biggest_catalogue_often_better_for_older_titles_it_9d2b9e" formatted="false">"بزرگ‌ترین مجموعهٔ زیرنویس؛ معمولاً برای آثار قدیمی مناسب‌تر است و زیرنویس مخصوص نسخهٔ فایل شما را پیدا می‌کند."</string>
-    <string name="ui_the_bot_will_be_added_to_your_cablegram_library_channe_1d4a14" formatted="false">"این ربات به‌عنوان مدیر و با اجازهٔ ارسال پیام به کانال کتابخانهٔ Cablegram شما اضافه می‌شود. تلگرام به مدیران دسترسی به فعالیت‌ها، آمار و اطلاعات اعضای کانال را هم می‌دهد. ربات می‌تواند پست‌های جدید کتابخانه، از جمله ویدیوها و توضیحات آن‌ها را دریافت کند. سایر دسترسی‌های اختیاری غیرفعال‌اند. اگر ربات از قبل مدیر باشد، دسترسی‌های فعلی آن حفظ می‌شوند. بعضی ربات‌ها به تنظیمات بیشتری در تلگرام نیاز دارند."</string>
+    <string name="ui_the_bot_will_be_added_to_your_cablegram_library_channe_033ad1" formatted="false">"این ربات به‌عنوان مدیر و با اجازهٔ ارسال پیام به کانال کتابخانهٔ Cablegram شما اضافه می‌شود. تلگرام به مدیران دسترسی به فعالیت‌ها، آمار و اطلاعات اعضای کانال را هم می‌دهد. ربات می‌تواند پست‌های جدید کتابخانه، از جمله ویدیوها و توضیحات آن‌ها را دریافت کند. سایر دسترسی‌های اختیاری غیرفعال‌اند. اگر ربات از قبل مدیر باشد، دسترسی‌های فعلی آن حفظ می‌شوند. سپس اگر ربات برای راه‌اندازی به آن نیاز داشته باشد، Cablegram از حساب تلگرام شما /start را همراه با شناسهٔ کانال کتابخانه برایش می‌فرستد. ربات‌هایی که مسدود کرده‌اید چیزی دریافت نمی‌کنند. بعضی ربات‌ها به تنظیمات بیشتری در تلگرام نیاز دارند."</string>
     <string name="ui_the_cablegram_apps_are_open_source_anyone_can_check_wh_3a0623" formatted="false">"برنامه‌های Cablegram متن‌باز هستند. هر کسی می‌تواند بررسی کند که با حساب تلگرام شما چه می‌کنند. این موضوع دربارهٔ سرورهای Cablegram صدق نمی‌کند."</string>
     <string name="ui_the_cover_will_be_removed_from_your_household_on_the_n_135e1a" formatted="false">"پوستر در همگام‌سازی بعدی از حساب شما حذف می‌شود"</string>
     <string name="ui_the_cover_will_be_saved_to_your_household_on_the_next__87cda3" formatted="false">"پوستر در همگام‌سازی بعدی در حساب شما ذخیره می‌شود"</string>
@@ -862,7 +862,7 @@
     <string name="ui_the_video_couldn_t_be_loaded_check_your_connection_the_e810b2" formatted="false">"ویدیو بارگذاری نشد. اتصال اینترنت را بررسی کنید، سپس این صفحه را ببندید و دوباره تلاش کنید."</string>
     <string name="ui_their_watch_progress_and_my_list_are_removed_from_ever_c54b92" formatted="false">"سابقهٔ پیشرفت تماشا و «فهرست من» این پروفایل از تمام تلویزیون‌ها حذف می‌شود. این کار قابل بازگشت نیست."</string>
     <string name="ui_then_tap_create_bucket_name_it_with_lowercase_letters__10114b" formatted="false">"سپس Create bucket را بزنید. نامی با حروف کوچک انگلیسی، رقم و خط تیره انتخاب کنید؛ مثلاً my-cablegram-videos. سایر تنظیمات را تغییر ندهید."</string>
-    <string name="ui_these_are_independent_third_party_bots_and_are_not_dev_296876" formatted="false">"این ربات‌ها متعلق به اشخاص ثالث مستقل هستند؛ Cablegram آن‌ها را توسعه نمی‌دهد، مالک آن‌ها نیست و آن‌ها را اداره نمی‌کند."</string>
+    <string name="ui_some_of_these_bots_are_run_by_cablegram_and_others_by_7a2279" formatted="false">"برخی از این ربات‌ها را Cablegram اداره می‌کند و برخی دیگر را توسعه‌دهندگان مستقل."</string>
     <string name="ui_these_channels_are_optional_uncheck_any_you_don_t_want_b5e843" formatted="false">"عضویت در این کانال‌ها اختیاری است. تیک کانال‌هایی را که نمی‌خواهید بردارید. برای عضویت با حساب تلگرام خود در کانال‌های انتخابی، «ذخیره» را بزنید؛ یا تیک همه را بردارید تا بدون عضویت ادامه دهید."</string>
     <string name="ui_these_results_expired_search_again_d13b31" formatted="false">"این نتایج منقضی شده‌اند. دوباره جست‌وجو کنید."</string>
     <string name="ui_these_videos_are_already_safely_stored_in_the_cloud_8fce14" formatted="false">"این ویدیوها قبلاً با موفقیت در فضای ابری ذخیره شده‌اند."</string>
@@ -880,7 +880,7 @@
     <string name="ui_this_phone_isn_t_registered_with_your_household_yet_co_bd64f3" formatted="false">"این گوشی هنوز در حساب شما ثبت نشده است. به‌جای آن، با شمارهٔ تلفن متصل شوید."</string>
     <string name="ui_this_phone_isn_t_signed_in_to_telegram_yet_so_it_can_t_a21b4f" formatted="false">"هنوز در این گوشی وارد تلگرام نشده‌اید؛ بنابراین گوشی نمی‌تواند ورود تلویزیون‌ها را تأیید کند یا ویدیوها را در تلگرام ذخیره کند."</string>
     <string name="ui_this_phone_stops_sharing_and_controlling_your_tvs_your_960038" formatted="false">"این گوشی دیگر ویدیوها را به اشتراک نمی‌گذارد و تلویزیون‌ها را کنترل نمی‌کند. ویدیوها روی گوشی می‌مانند و با ورود دوباره به حساب، کتابخانه برمی‌گردد."</string>
-    <string name="ui_this_recommendation_is_shared_for_informational_purpos_02f61b" formatted="false">"این پیشنهاد فقط برای اطلاع‌رسانی است. استفاده از ربات کاملاً اختیاری است و تصمیم‌گیری و مسئولیت آن بر عهدهٔ کاربر است.\n\nCablegram مسئول عملکرد، محتوا، شیوه‌های حفظ حریم خصوصی ربات یا پیامدهای استفاده از آن نیست. پیش از افزودن ربات به کانال، دسترسی‌های آن را بررسی کنید."</string>
+    <string name="ui_this_recommendation_is_shared_for_informational_purpos_b636d3" formatted="false">"این پیشنهاد فقط برای اطلاع‌رسانی است. استفاده از ربات کاملاً اختیاری است و تصمیم‌گیری و مسئولیت آن بر عهدهٔ کاربر است.\n\nدر مورد ربات‌های توسعه‌دهندگان مستقل، Cablegram مسئول عملکرد، محتوا، شیوه‌های حفظ حریم خصوصی ربات یا پیامدهای استفاده از آن نیست. پیش از افزودن ربات به کانال، دسترسی‌های آن را بررسی کنید."</string>
     <string name="ui_this_subtitle_is_too_large_choose_a_file_smaller_than__3cd02a" formatted="false">"حجم این زیرنویس بیش از حد مجاز است. فایلی کوچک‌تر از ۲ مگابایت انتخاب کنید."</string>
     <string name="ui_this_title_is_in_your_household_library_but_its_file_i_7fef21" formatted="false">"این عنوان در کتابخانهٔ شماست، اما فایل آن روی این گوشی نیست. برای پخش از این گوشی، همان فایل را اینجا وارد کنید."</string>
     <string name="ui_this_title_s_file_isn_t_available_right_now_b15ec6" formatted="false">"فایل این عنوان در حال حاضر در دسترس نیست."</string>

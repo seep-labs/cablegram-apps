@@ -210,11 +210,26 @@ public final class TdlibTelegramApi: TelegramApi, @unchecked Sendable {
             if !(error.code == 400 && error.name == "USER_NOT_PARTICIPANT") { throw error }
         }
         // Never demote or overwrite a bot the owner already configured.
-        if status?.type == "chatMemberStatusAdministrator" { return }
-        try await call("setChatMemberStatus", [
-            "chat_id": libraryChatId, "member_id": member.fields,
-            "status": ["@type": "chatMemberStatusAdministrator", "custom_title": "", "can_be_edited": true, "rights": Self.libraryBotPostingRights],
-        ])
+        let alreadyAdministrator = status?.type == "chatMemberStatusAdministrator"
+        if !alreadyAdministrator {
+            try await call("setChatMemberStatus", [
+                "chat_id": libraryChatId, "member_id": member.fields,
+                "status": ["@type": "chatMemberStatusAdministrator", "custom_title": "", "can_be_edited": true, "rights": Self.libraryBotPostingRights],
+            ])
+        }
+        try await startBot(botUserId, libraryChatId: libraryChatId, alreadyAdministrator: alreadyAdministrator)
+    }
+
+    /// Sends /start, as tapping Start in Telegram would, with `libraryBotStartParameter` naming the library channel.
+    /// A newly promoted bot is started only if the user never started it: Telegram tells it about the promotion.
+    /// A bot that was already an administrator gets no such notice, so it is always sent the parameter, which lets
+    /// it set itself up for the channel. A bot the user blocked gets nothing. A retried add only retries this step.
+    private func startBot(_ botUserId: Int64, libraryChatId: Int64, alreadyAdministrator: Bool) async throws {
+        let chat = try await call("createPrivateChat", ["user_id": botUserId, "force": false])
+        if chat.object("block_list") != nil { return }
+        let started = chat.object("last_message") != nil || Self.isListed(chat)
+        if started && !alreadyAdministrator { return }
+        try await call("sendBotStartMessage", ["bot_user_id": botUserId, "chat_id": chat.int64("id"), "parameter": libraryBotStartParameter(libraryChatId)])
     }
 
     /// Posting plus Telegram's implied administrator access; no extra optional privileges.

@@ -105,6 +105,7 @@ struct SettingsScreen: View {
             }
             .background(Color.phonePanel, in: RoundedRectangle(cornerRadius: 20))
             row("ui_subtitle_accounts_9602a0", "books.vertical.fill", "settings_subtitle_accounts", card: true) { viewModel.subtitles.accountsOpen = true }
+            row("ui_bot_hub_6dcb6e", "puzzlepiece.extension.fill", MaestroIds.settingsBotHub, card: true) { viewModel.telegram.openBotHub() }
             Button { viewModel.tab = .storage } label: {
                 HStack(spacing: 14) {
                     Image(systemName: "externaldrive.fill").foregroundStyle(Color.phoneAccent)

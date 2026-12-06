@@ -308,6 +308,62 @@ private func videoMessage(id: Int64 = 5, chat: Int64 = -1001, caption: String = 
         #expect(td.sent("setChatMemberStatus").count == 1, "an administrator the owner configured is left alone")
     }
 
+    @Test func anAddedBotIsStartedWithItsLibraryChannelWhenItNeedsToBe() async throws {
+        let api = self.api
+        td.handlers["searchPublicChat"] = { request in
+            request["username"] as? String == "CablegramBotHubs"
+                ? ["@type": "chat", "id": "-900", "type": ["@type": "chatTypeSupergroup", "supergroup_id": "900"]]
+                : ["@type": "chat", "id": "11", "title": "Good", "type": ["@type": "chatTypePrivate", "user_id": "11"]]
+        }
+        td.handlers["getSupergroup"] = { _ in ["@type": "supergroup", "is_channel": true] }
+        td.handlers["getChatHistory"] = { request in
+            (request["from_message_id"] as? Int64 ?? 0) == 0
+                ? ["@type": "messages", "messages": [["@type": "message", "id": "5", "chat_id": "-900", "content": ["@type": "messageText", "text": ["text": "@goodbot"]]]]]
+                : ["@type": "messages", "messages": [Any]()]
+        }
+        td.handlers["getUser"] = { _ in ["@type": "user", "id": "11", "first_name": "G", "type": ["@type": "userTypeBot", "can_join_groups": true]] }
+        td.handlers["getChat"] = { _ in ["@type": "chat", "id": "-1001", "type": ["@type": "chatTypeSupergroup", "supergroup_id": "1001"]] }
+        td.handlers["getChatMember"] = { _ in ["@type": "error", "code": 400, "message": "USER_NOT_PARTICIPANT"] }
+        td.handlers["createPrivateChat"] = { _ in ["@type": "chat", "id": "11", "positions": [Any]()] }
+        _ = try await api.recommendedLibraryBots()
+
+        // Newly promoted, never started: started with the library channel as the parameter.
+        try await api.addRecommendedBotToLibrary(libraryChatId: -1001, botUserId: 11)
+        let start = try #require(td.sent("sendBotStartMessage").first)
+        #expect(String(describing: start["bot_user_id"] ?? "") == "11" && String(describing: start["chat_id"] ?? "") == "11")
+        #expect(start["parameter"] as? String == "connect_-1001")
+
+        // Newly promoted but already started: Telegram tells the bot about the promotion, so nothing is sent.
+        td.handlers["createPrivateChat"] = { _ in ["@type": "chat", "id": "11", "positions": [["order": "5"]]] }
+        try await api.addRecommendedBotToLibrary(libraryChatId: -1001, botUserId: 11)
+        #expect(td.sent("sendBotStartMessage").count == 1)
+
+        // Already an administrator: no promotion notice, so the parameter is sent even to a started bot...
+        td.handlers["getChatMember"] = { _ in ["@type": "chatMember", "status": ["@type": "chatMemberStatusAdministrator"]] }
+        try await api.addRecommendedBotToLibrary(libraryChatId: -1001, botUserId: 11)
+        #expect(td.sent("sendBotStartMessage").count == 2)
+        #expect(td.sent("sendBotStartMessage").last?["parameter"] as? String == "connect_-1001")
+        // ...but never to a bot the user blocked.
+        td.handlers["createPrivateChat"] = { _ in ["@type": "chat", "id": "11", "positions": [Any](), "block_list": ["@type": "blockListMain"]] }
+        try await api.addRecommendedBotToLibrary(libraryChatId: -1001, botUserId: 11)
+        #expect(td.sent("sendBotStartMessage").count == 2)
+        #expect(td.sent("setChatMemberStatus").count == 2, "an existing administrator is never re-promoted")
+
+        // A failed start surfaces; a retry (the bot is now an administrator) sends it again.
+        td.handlers["createPrivateChat"] = { _ in ["@type": "chat", "id": "11", "positions": [Any]()] }
+        td.fail("sendBotStartMessage", code: 500, "Network")
+        do { try await api.addRecommendedBotToLibrary(libraryChatId: -1001, botUserId: 11); Issue.record("a failed start must surface") } catch {}
+        td.handlers["sendBotStartMessage"] = nil
+        try await api.addRecommendedBotToLibrary(libraryChatId: -1001, botUserId: 11)
+        #expect(td.sent("sendBotStartMessage").count == 4)
+    }
+
+    @Test func theStartParameterNamesTheLibraryChannelWithinTelegramsLimits() {
+        let parameter = libraryBotStartParameter(-1001234567890123)
+        #expect(parameter == "connect_-1001234567890123")
+        #expect(parameter.range(of: "^[A-Za-z0-9_-]{1,64}$", options: .regularExpression) != nil)
+    }
+
     @Test func theFolderIsMergedKeepingTheOwnersEntriesAndUnknownFields() async throws {
         let api = self.api
         td.handlers["loadChats"] = { _ in ["@type": "error", "code": 404, "message": "Not Found"] }

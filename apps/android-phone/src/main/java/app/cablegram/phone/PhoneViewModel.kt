@@ -1510,6 +1510,16 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         onCompleted = { PhoneTelegram.completeLibraryBots(getApplication(), userId, chatId) },
     )
 
+    /**
+     * Bot Hub from Settings: with Telegram working on this phone it opens the bot picker; otherwise it opens the
+     * Telegram sheet, which connects (offering bots at the end) or shows how to sign in again.
+     */
+    fun openBotHub() {
+        if (!PhoneTelegram.configured) return
+        val ready = telegramLink?.linked == true && telegramHealth == TelegramHealth.Ok && PhoneTelegram.wasLinked(getApplication())
+        if (ready) checkTelegramBotHub() else openTelegramSheet()
+    }
+
     /** Explicit checks always fetch current recommendations and let users reconsider skipped bots. */
     fun checkTelegramBotHub() {
         val link = telegramLink?.takeIf { it.linked } ?: return

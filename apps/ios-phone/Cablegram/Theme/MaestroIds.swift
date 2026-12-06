@@ -88,6 +88,7 @@ enum MaestroIds {
     static let storageManage = "storage_manage_cloud"
     static let settingsTitle = "settings_title"
     static let settingsAddTv = "settings_add_tv"
+    static let settingsBotHub = "settings_bot_hub"
     static let settingsSignOut = "settings_sign_out"
     static let pairingNotNow = "pairing_not_now"
     static let pairingEnterPin = "pairing_enter_pin"

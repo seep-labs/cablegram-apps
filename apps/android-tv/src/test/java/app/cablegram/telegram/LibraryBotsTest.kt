@@ -15,6 +15,13 @@ class LibraryBotsTest {
     private val library = -10042L
 
     @Test
+    fun `the start parameter names the library channel within Telegram's limits`() {
+        val parameter = libraryBotStartParameter(-1001234567890123L)
+        assertEquals("connect_-1001234567890123", parameter)
+        assertTrue(Regex("[A-Za-z0-9_-]{1,64}").matches(parameter))
+    }
+
+    @Test
     fun `parses handles deep links and embedded button URLs without duplicates`() {
         assertEquals(setOf("firstbot", "secondbot", "thirdbot", "fourthbot", "fifthbot"), BotHubLinks.usernames(
             "Try @FirstBot, https://t.me/FirstBot?start=hello and (t.me/SecondBot). tg://resolve?domain=ThirdBot",
