@@ -10,9 +10,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeout
 
 const val BOT_HUB_DESCRIPTION = "Discover useful Telegram bots that make managing, organizing, and enjoying your video library easier."
-const val BOT_INDEPENDENCE = "These are independent third-party bots and are not developed, owned, or operated by Cablegram."
-const val BOT_DISCLAIMER = "This recommendation is shared for informational purposes only. Using the bot is entirely optional and at the user's own discretion and responsibility.\n\nCablegram is not responsible for the bot's operation, content, privacy practices, or any consequences arising from its use. Please review its permissions before adding it to your channel."
-const val BOT_PERMISSIONS = "The bot will be added to your Cablegram library channel as an administrator with permission to post messages. Telegram also gives administrators access to channel activity, statistics, and member information. The bot can receive new library posts, including videos and captions. Other optional permissions are off. If it is already an administrator, its existing permissions are kept. Some bots need additional setup in Telegram."
+const val BOT_INDEPENDENCE = "Some of these bots are run by Cablegram and others by independent developers."
+const val BOT_DISCLAIMER = "This recommendation is shared for informational purposes only. Using the bot is entirely optional and at the user's own discretion and responsibility.\n\nFor bots run by independent developers, Cablegram is not responsible for the bot's operation, content, privacy practices, or any consequences arising from its use. Please review its permissions before adding it to your channel."
+const val BOT_PERMISSIONS = "The bot will be added to your Cablegram library channel as an administrator with permission to post messages. Telegram also gives administrators access to channel activity, statistics, and member information. The bot can receive new library posts, including videos and captions. Other optional permissions are off. If it is already an administrator, its existing permissions are kept. Cablegram then sends the bot /start from your Telegram account, with your library channel's ID, when the bot needs it to set itself up. Bots you blocked get nothing. Some bots need additional setup in Telegram."
+
+/** The /start parameter naming the library channel, so a bot that was already an administrator can set itself up. */
+fun libraryBotStartParameter(libraryChatId: Long): String = "connect_$libraryChatId"
 
 data class RecommendedLibraryBot(val id: Long, val username: String, val displayName: String) {
     val url: String get() = "https://t.me/$username"

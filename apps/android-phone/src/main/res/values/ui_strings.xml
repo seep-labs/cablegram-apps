@@ -80,7 +80,7 @@
     <string name="ui_because_each_download_counts_against_your_own_account__fb8976" formatted="false">"because each download counts against your own account (about 5 to 20 a day on a free account). "</string>
     <string name="ui_before_you_connect_telegram_435c06" formatted="false">"Before you connect Telegram"</string>
     <string name="ui_bot_hub_6dcb6e" formatted="false">"Bot Hub"</string>
-    <string name="ui_bot_hub_review_complete_check_again_any_time_for_curre_700291" formatted="false">"Bot Hub review complete. Check again any time for current recommendations."</string>
+    <string name="ui_bot_hub_review_complete_you_can_add_more_bots_any_time_fda8b3" formatted="false">"Bot Hub review complete. You can add more bots any time from Settings → Bot Hub."</string>
     <string name="ui_bot_of_c8ea8f">"Bot %1$s of %2$s"</string>
     <string name="ui_bucket_name_800f2e" formatted="false">"Bucket name"</string>
     <string name="ui_cablegram_can_only_reach_the_files_it_creates_never_th_69bc5f" formatted="false">"Cablegram can only reach the files it creates, never the rest of your Drive."</string>
@@ -587,7 +587,7 @@
     <string name="ui_reading_subtitle_f0bc52" formatted="false">"Reading subtitle…"</string>
     <string name="ui_ready_on_this_phone_use_play_on_tv_when_a_tv_is_nearby_bbcf10" formatted="false">"Ready on this phone. Use Play on TV when a TV is nearby."</string>
     <string name="ui_recently_added_96ec5d" formatted="false">"Recently added"</string>
-    <string name="ui_recommendations_come_from_posts_in_cablegrambothubs_yo_812f39" formatted="false">"Recommendations come from posts in @CablegramBotHubs. You don’t have to join it or add any bot."</string>
+    <string name="ui_recommendations_come_from_posts_in_cablegrambothubs_yo_4c00cc" formatted="false">"Recommendations come from posts in @CablegramBotHubs. You don’t have to join it or add any bot. You can add bots later from Settings → Bot Hub."</string>
     <string name="ui_recommended_d70604" formatted="false">"Recommended"</string>
     <string name="ui_reconnect_the_original_storage_or_restore_the_file_on__42719e" formatted="false">"Reconnect the original storage or restore the file on your phone, then check again. Your title and watch progress are kept."</string>
     <string name="ui_relay_c226b0" formatted="false">"Relay"</string>
@@ -809,7 +809,7 @@
     <string name="ui_that_took_too_long_start_again_8a44f3" formatted="false">"That took too long. Start again."</string>
     <string name="ui_the_account_owner_s_profile_can_t_be_deleted_2f8068" formatted="false">"The account owner\'s profile can\'t be deleted."</string>
     <string name="ui_the_biggest_catalogue_often_better_for_older_titles_it_9d2b9e" formatted="false">"The biggest catalogue, often better for older titles. It finds subtitles made for your exact file."</string>
-    <string name="ui_the_bot_will_be_added_to_your_cablegram_library_channe_1d4a14" formatted="false">"The bot will be added to your Cablegram library channel as an administrator with permission to post messages. Telegram also gives administrators access to channel activity, statistics, and member information. The bot can receive new library posts, including videos and captions. Other optional permissions are off. If it is already an administrator, its existing permissions are kept. Some bots need additional setup in Telegram."</string>
+    <string name="ui_the_bot_will_be_added_to_your_cablegram_library_channe_033ad1" formatted="false">"The bot will be added to your Cablegram library channel as an administrator with permission to post messages. Telegram also gives administrators access to channel activity, statistics, and member information. The bot can receive new library posts, including videos and captions. Other optional permissions are off. If it is already an administrator, its existing permissions are kept. Cablegram then sends the bot /start from your Telegram account, with your library channel\'s ID, when the bot needs it to set itself up. Bots you blocked get nothing. Some bots need additional setup in Telegram."</string>
     <string name="ui_the_cablegram_apps_are_open_source_anyone_can_check_wh_3a0623" formatted="false">"The Cablegram apps are open source. Anyone can check what they do with your Telegram account. Cablegram\'s servers are not part of that."</string>
     <string name="ui_the_cover_will_be_removed_from_your_household_on_the_n_135e1a" formatted="false">"The cover will be removed from your account on the next sync"</string>
     <string name="ui_the_cover_will_be_saved_to_your_household_on_the_next__87cda3" formatted="false">"The cover will be saved to your account on the next sync"</string>
@@ -828,7 +828,7 @@
     <string name="ui_the_video_couldn_t_be_loaded_check_your_connection_the_e810b2" formatted="false">"The video couldn\'t be loaded. Check your connection, then close this screen and try again."</string>
     <string name="ui_their_watch_progress_and_my_list_are_removed_from_ever_c54b92" formatted="false">"Their watch progress and My List are removed from every TV. This can\'t be undone."</string>
     <string name="ui_then_tap_create_bucket_name_it_with_lowercase_letters__10114b" formatted="false">"Then tap Create bucket. Name it with lowercase letters, digits and dashes, for example my-cablegram-videos. Leave the other settings as they are."</string>
-    <string name="ui_these_are_independent_third_party_bots_and_are_not_dev_296876" formatted="false">"These are independent third-party bots and are not developed, owned, or operated by Cablegram."</string>
+    <string name="ui_some_of_these_bots_are_run_by_cablegram_and_others_by_7a2279" formatted="false">"Some of these bots are run by Cablegram and others by independent developers."</string>
     <string name="ui_these_channels_are_optional_uncheck_any_you_don_t_want_b5e843" formatted="false">"These channels are optional. Uncheck any you don’t want. Tap Save to join the selected channels with your Telegram account, or uncheck all to continue without joining."</string>
     <string name="ui_these_results_expired_search_again_d13b31" formatted="false">"These results expired. Search again."</string>
     <string name="ui_these_videos_are_already_safely_stored_in_the_cloud_8fce14" formatted="false">"These videos are already safely stored in the cloud."</string>
@@ -846,7 +846,7 @@
     <string name="ui_this_phone_isn_t_registered_with_your_household_yet_co_bd64f3" formatted="false">"This phone isn\'t registered with your account yet. Connect with your phone number instead."</string>
     <string name="ui_this_phone_isn_t_signed_in_to_telegram_yet_so_it_can_t_a21b4f" formatted="false">"This phone isn\'t signed in to Telegram yet, so it can\'t approve your TVs or save videos to Telegram."</string>
     <string name="ui_this_phone_stops_sharing_and_controlling_your_tvs_your_960038" formatted="false">"This phone stops sharing and controlling your TVs. Your videos stay on this phone, and your library comes back when you sign in again."</string>
-    <string name="ui_this_recommendation_is_shared_for_informational_purpos_02f61b" formatted="false">"This recommendation is shared for informational purposes only. Using the bot is entirely optional and at the user\'s own discretion and responsibility.\n\nCablegram is not responsible for the bot\'s operation, content, privacy practices, or any consequences arising from its use. Please review its permissions before adding it to your channel."</string>
+    <string name="ui_this_recommendation_is_shared_for_informational_purpos_b636d3" formatted="false">"This recommendation is shared for informational purposes only. Using the bot is entirely optional and at the user\'s own discretion and responsibility.\n\nFor bots run by independent developers, Cablegram is not responsible for the bot\'s operation, content, privacy practices, or any consequences arising from its use. Please review its permissions before adding it to your channel."</string>
     <string name="ui_this_subtitle_is_too_large_choose_a_file_smaller_than__3cd02a" formatted="false">"This subtitle is too large. Choose a file smaller than 2 MB."</string>
     <string name="ui_this_title_is_in_your_household_library_but_its_file_i_7fef21" formatted="false">"This title is in your library, but its file isn\'t on this phone. Import the same file here to play it from this phone."</string>
     <string name="ui_this_title_s_file_isn_t_available_right_now_b15ec6" formatted="false">"This title\'s file isn\'t available right now."</string>
