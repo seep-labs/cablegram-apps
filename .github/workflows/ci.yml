@@ -84,6 +84,11 @@ jobs:
       - name: Unit tests
         working-directory: apps/${{ matrix.app }}
         run: ./gradlew testDebugUnitTest
+      # The release workflow refuses permissions that aren't on the reviewed list; find a new one in the PR, not at release.
+      - name: Audit merged release permissions
+        run: |
+          (cd apps/${{ matrix.app }} && ./gradlew processReleaseMainManifest)
+          node scripts/audit-release-permissions.mjs ${{ matrix.app }}
       - name: Keep the test report of a failed run
         if: failure()
         uses: actions/upload-artifact@v4
