@@ -43,6 +43,8 @@ interface CableGramPlayer {
     fun pause()
     fun seekTo(positionMs: Long)
     fun selectSubtitle(trackId: String?)
+    /** Attaches newly saved or updated external subtitles while playing, or disables an active Cablegram track when removed. */
+    fun updateSmartSubtitles(subtitles: List<app.cablegram.data.SmartSubtitle>) {}
     fun selectAudio(trackId: String?)
     fun setPlaybackSpeed(rate: Float)
     fun setAspectRatio(mode: PlayerAspectRatio)

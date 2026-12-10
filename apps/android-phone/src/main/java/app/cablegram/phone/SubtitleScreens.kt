@@ -171,7 +171,10 @@ internal fun SubtitleFlow(viewModel: PhoneViewModel, item: LibraryItem, onClose:
                     val saved = subtitleJson.decodeFromString<SubtitleSelection>(viewModel.subtitleRequest("selected-track", t, "POST", subtitleJson.encodeToString(engine.selected(best, true))))
                     discovery = discovery.copy(selected = saved)
                 }
-                if (discovery.selected != null) viewModel.refreshSubtitleStatus(item)
+                if (discovery.selected != null) {
+                    viewModel.refreshSubtitleStatus(item)
+                    viewModel.notifyTvSubtitlesChanged(item)
+                }
                 stage = SubtitleStage.Results(discovery)
             } catch (e: CancellationException) { throw e
             } catch (e: Exception) { stage = SubtitleStage.Failed(errorMessage(e.message, resources = ui)) }
@@ -271,6 +274,7 @@ private fun ResultsContent(
             try {
                 val prepared = if (match.cues != null) match else engine.prepare(match)
                 val saved = subtitleJson.decodeFromString<SubtitleSelection>(viewModel.subtitleRequest("selected-track", t, "POST", subtitleJson.encodeToString(engine.selected(prepared))))
+                viewModel.notifyTvSubtitlesChanged(item)
                 onSelected(prepared, saved.id)
             } catch (e: CancellationException) { throw e
             } catch (e: Exception) { busyId = null; onError(errorMessage(e.message, resources = ui)) }
@@ -404,7 +408,12 @@ internal fun ColumnScope.AdjustContent(
     suspend fun persist(body: String): Boolean {
         val t = token ?: return false
         return runCatching { subtitleJson.decodeFromString<SyncResult>(viewModel.subtitleRequest("$subtitleId/sync", t, "PATCH", body)) }
-            .onSuccess { offset = it.offset; scale = it.scale; message = ui.getString(R.string.ui_saved_it_will_be_used_on_your_tv_96182e) }
+            .onSuccess {
+                offset = it.offset; scale = it.scale
+                if (tvBase != null) tvBase = it.offset
+                viewModel.notifyTvSubtitlesChanged(item)
+                message = ui.getString(R.string.ui_saved_it_will_be_used_on_your_tv_96182e)
+            }
             .onFailure { message = errorMessage(it.message, resources = ui) }.isSuccess
     }
     // The save takes a round trip: say so, and don't let a second tap send it again.

@@ -429,6 +429,9 @@ export function createApi(opts: { base?: string | (() => string); fetch?: Fetch;
       if (attemptId) body.attempt_id = attemptId;
       return (await call("api/playback/resolve", { method: "POST", body: JSON.stringify(body) }))!;
     },
+    async reportPlayback(report: { state: string; video_id?: string | null; origin_id?: string | null; position_ms?: number; volume?: number; seq: number }): Promise<void> {
+      await call("api/control/playback", { method: "PUT", body: JSON.stringify(report) });
+    },
     async requestPrivateApproval(mediaItemId: string): Promise<{ attemptId: string; expiresAt: string }> {
       const b = (await call("api/playback/private-approvals", { method: "POST", body: JSON.stringify({ media_item_id: mediaItemId }) }))!;
       return { attemptId: String(b.attempt_id), expiresAt: String(b.expires_at) };

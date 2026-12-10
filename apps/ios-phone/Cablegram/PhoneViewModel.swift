@@ -177,6 +177,7 @@ final class PhoneViewModel {
                                       syncLibrary: { [weak self] in await self?.syncLibrary() })
         subtitles = SubtitleController(pairing: pairing, catalog: makeClient, store: libraryStore, media: mediaProvider, selectedId: { [weak self] in self?.selectedId },
                                        setStatus: { [weak self] in self?.status = $0 })
+        subtitles.onSubtitlesChanged = { [weak self] item in self?.tv.notifySubtitlesChanged(item) }
         tv.onTvsChanged = { [weak self] in self?.serving.start() }
         tv.onPlaybackEnded = { [weak self] confirmedStart, playedSeconds, reachedEnd in
             self?.maybePromptForFeedback(confirmedStart: confirmedStart, playedSeconds: playedSeconds, reachedEnd: reachedEnd)
@@ -231,6 +232,17 @@ final class PhoneViewModel {
     func findDetailsAndArtwork(_ item: LibraryItem) { artworkEditor.open(item) }
 
     func openItem(_ item: LibraryItem) { selectedId = item.id; editingMetadata = false }
+    func canManageSubtitles(_ item: LibraryItem) -> Bool {
+        let sourceUnavailable = item.sourceAvailable == false ||
+            (item.householdOnly && !item.cloudObjectPresent && !item.telegramCopy && !item.ownCloudCopy)
+        return features.subtitles && !sourceUnavailable && subtitles.accountToken != nil
+    }
+    func openSubtitles(_ item: LibraryItem) {
+        selectedId = item.id
+        editingMetadata = false
+        subtitles.flowOpen = true
+        subtitles.refreshStatus(item)
+    }
     func closeItem() { selectedId = nil; editingMetadata = false; subtitles.titleClosed() }
     func openSeries(_ entry: LibraryEntry) { openSeriesKey = entry.key }
     func closeSeries() { openSeriesKey = nil }

@@ -33,6 +33,7 @@ import type { Cue, SmartSubtitle } from "./subtitles";
 import * as store from "./session";
 import { startLive } from "./live";
 import type { Live, LiveChange } from "./live";
+import { createPlaybackReporter } from "./playback-reporter";
 import type { Account } from "./session";
 import type { DeviceSession, Playback, Profile, SwitchRequest, Title } from "./types";
 
@@ -967,6 +968,9 @@ let liveSession: string | null = null;
 let liveWasDown = false;
 /** The profile-switch wait screen's "check now". */
 let switchNudge: (() => void) | null = null;
+/** Active player's live subtitle reloader, cleared when leaving the player. */
+let reloadSubtitles: (() => void) | null = null;
+const playbackReporter = createPlaybackReporter((report) => api.reportPlayback(report));
 let refreshing = false;
 let refreshAgain = false;
 
@@ -999,6 +1003,9 @@ function backToCurrentAccount() {
 
 function onLiveChange(change: LiveChange) {
   if (change.scope === "catalog") {
+    // Saving, syncing or removing a subtitle on the phone sends a catalog hint too: a playing title rechecks its
+    // subtitles (nothing is redrawn when they are unchanged). tv-web takes no remote commands, so this is its only cue.
+    reloadSubtitles?.();
     // A My List change belongs to one profile; other profiles' TVs have nothing to refresh.
     if (change.profileId && current && change.profileId !== current.profile.id) return;
     void refreshQuietly();
@@ -2172,9 +2179,10 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   // Cablegram subtitles are drawn here; ids "smart:<id>" in the menu, native text tracks keep their index.
   const subLine = h("div", "subtitle-line");
   const subtitleBox = h("div", "subtitles", undefined, [subLine]);
-  const parsed: Record<string, Cue[]> = {};
-  smart.forEach((s) => { parsed[s.id] = parseVtt(s.content); });
-  let smartOn: string | null = startWithSmart(smart[0], savedChoice(t.id)) ? smart[0].id : null;
+  let smartTracks = smart.slice();
+  let parsed: Record<string, Cue[]> = {};
+  smartTracks.forEach((s) => { parsed[s.id] = parseVtt(s.content); });
+  let smartOn: string | null = startWithSmart(smartTracks[0], savedChoice(t.id)) ? smartTracks[0].id : null;
   let shownText = "";
   const drawSubtitle = () => {
     const text = smartOn && parsed[smartOn] ? cueText(parsed[smartOn], video.currentTime)
@@ -2193,6 +2201,32 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   show([wrap], null);
   // After show(): it clears the timers of the screen it replaces.
   every(200, drawSubtitle);
+  const originId = t.sources.find((s) => s.originIdentity)?.originIdentity ?? null;
+  const currentVolume = () => (video.muted ? undefined : Math.round(Math.max(0, Math.min(1, video.volume)) * 100));
+  const onPageHide = () => playbackReporter.stopped();
+  window.addEventListener("pagehide", onPageHide);
+  const refreshSubtitles = async () => {
+    const next = await api.subtitles(t.id).catch(() => null);
+    if (!next || exited || !document.body.contains(wrap)) return;
+    const same = next.length === smartTracks.length && next.every((s, i) => s.id === smartTracks[i].id && s.content === smartTracks[i].content && s.label === smartTracks[i].label);
+    if (same) return;
+    smartTracks = next;
+    parsed = {};
+    smartTracks.forEach((s) => { parsed[s.id] = parseVtt(s.content); });
+    if (smartTracks[0]) {
+      smartOn = smartTracks[0].id;
+      embeddedOn = null;
+      for (let i = 0; i < video.textTracks.length; i++) video.textTracks[i].mode = "disabled";
+      saveChoice(t.id, { off: false, smartId: smartTracks[0].id });
+    } else if (smartOn) {
+      smartOn = null;
+    }
+    shownText = "\u0000";
+    drawSubtitle();
+    render();
+  };
+  const onSubtitleHint = () => { void refreshSubtitles(); };
+  reloadSubtitles = onSubtitleHint;
 
   const positionMs = () => (isFinite(video.currentTime) ? video.currentTime * 1000 : 0);
   const durationMs = () => (isFinite(video.duration) ? video.duration * 1000 : (t.durationSeconds ?? 0) * 1000);
@@ -2215,7 +2249,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
     return null;
   };
   const subtitleTracks = (): HudTrack[] => {
-    const out: HudTrack[] = smart.map((s) => ({ id: `smart:${s.id}`, label: s.label }));
+    const out: HudTrack[] = smartTracks.map((s) => ({ id: `smart:${s.id}`, label: s.label }));
     if (engine) out.push(...engine.subtitleTracks());
     for (let i = 0; i < video.textTracks.length; i++) {
       const tr = video.textTracks[i];
@@ -2362,7 +2396,12 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
       }, skimming ? SCRUB_COMMIT_MS : AUTO_HIDE_MS);
     }
   };
-  screenCleanup.push(() => { clearTimeout(hideTimer); clearTimeout(flashTimer); clearTimeout(scrubTimer); });
+  screenCleanup.push(() => {
+    clearTimeout(hideTimer); clearTimeout(flashTimer); clearTimeout(scrubTimer);
+    window.removeEventListener("pagehide", onPageHide);
+    if (reloadSubtitles === onSubtitleHint) reloadSubtitles = null;
+    playbackReporter.stopped();
+  });
 
   let lastSave = 0;
   const save = (state: "playing" | "paused" | "stopped" | "completed") =>
@@ -2371,6 +2410,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   const stop = (then: () => void = back) => {
     if (exited) return;
     exited = true;
+    playbackReporter.stopped();
     void save("stopped");
     if (engine) engine.destroy();
     else {
@@ -2402,7 +2442,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
           embeddedOn = id && id.indexOf(EMBEDDED) === 0 ? id : null;
           for (let i = 0; i < video.textTracks.length; i++) video.textTracks[i].mode = String(i) === id ? "showing" : "disabled";
           // Remembered per video, and for which Cablegram subtitle, so a newly added one still shows next time.
-          if (smart[0]) saveChoice(t.id, { off: !smartOn, smartId: smart[0].id });
+          if (smartTracks[0]) saveChoice(t.id, { off: !smartOn, smartId: smartTracks[0].id });
           drawSubtitle();
           break;
         }
@@ -2420,19 +2460,26 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   video.addEventListener("playing", () => {
     seekingCard.style.display = "none";
     if (!started) { started = true; starting.style.display = "none"; }
+    playbackReporter.playing(t.id, originId, positionMs(), currentVolume());
     render(); arm();
   });
-  video.addEventListener("pause", () => { if (!video.seeking) seekingCard.style.display = "none"; void save("paused"); render(); arm(); });
+  video.addEventListener("pause", () => {
+    if (!video.seeking) seekingCard.style.display = "none";
+    if (!exited && !video.ended) playbackReporter.paused(t.id, originId, positionMs(), currentVolume());
+    void save("paused"); render(); arm();
+  });
   video.addEventListener("timeupdate", () => {
     if (hud.controlsVisible) render();
+    if (!exited && started && !video.paused) playbackReporter.playing(t.id, originId, positionMs(), currentVolume());
     if (Date.now() - lastSave > 15_000) { lastSave = Date.now(); void save(video.paused ? "paused" : "playing"); }
   });
-  video.addEventListener("ended", () => { void save("completed"); stop(); });
+  video.addEventListener("ended", () => { playbackReporter.stopped(); void save("completed"); stop(); });
   video.addEventListener("error", () => {
     if (exited || engine) return; // the engine reports media errors itself
     const at = started ? video.currentTime : startAt;
     // Release our own relay stream before asking why: the relay counts open requests.
     exited = true;
+    playbackReporter.stopped();
     video.removeAttribute("src");
     video.load();
     starting.style.display = "";
@@ -2457,6 +2504,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
       onError: (e) => {
         if (exited) return;
         exited = true;
+        playbackReporter.stopped();
         const at = started ? video.currentTime : startAt;
         engine?.destroy();
         engine = null;

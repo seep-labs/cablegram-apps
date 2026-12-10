@@ -154,7 +154,7 @@ private fun LocalSubtitleAttachment(viewModel: PhoneViewModel, item: LibraryItem
                             if (viewModel.accountTokenOrNull() != account) throw LocalSubtitleError("sign_in_required")
                             val result = attachmentJson.decodeFromString<SubtitleSelection>(viewModel.subtitleRequest(
                                 "selected-track", account, "POST", attachmentJson.encodeToString(parsed.selected(context, language))))
-                            saved = result; viewModel.refreshSubtitleStatus(item)
+                            saved = result; viewModel.refreshSubtitleStatus(item); viewModel.notifyTvSubtitlesChanged(item)
                         } catch (e: CancellationException) { throw e }
                         catch (e: Exception) { saveError = errorMessage(e.message, resources = ui) }
                         finally { saving = false }

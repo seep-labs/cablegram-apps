@@ -394,6 +394,8 @@ struct AdjustContent: View {
             let reply = try await viewModel.subtitles.request("\(subtitleId)/sync", token: token, method: "PATCH", body: String(decoding: body, as: UTF8.self))
             let result = try JSONDecoder().decode(SyncResult.self, from: Data(reply.utf8))
             offset = result.offset; scale = result.scale
+            if tvBase != nil { tvBase = result.offset }
+            viewModel.subtitles.onSubtitlesChanged(item)
             message = L("ui_saved_it_will_be_used_on_your_tv_96182e")
             return true
         } catch {
