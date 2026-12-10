@@ -78,4 +78,19 @@
     <string name="ui_delete_e2d0a5" formatted="false">"Eliminar"</string>
     <string name="ui_add_to_library_2bf9ea" formatted="false">"Añadir a la biblioteca"</string>
     <string name="picker_in_library" formatted="false">"En la biblioteca"</string>
+    <string name="tg_tab_title" formatted="false">"Tu Telegram en esta TV"</string>
+    <string name="tg_tab_intro" formatted="false">"Inicia sesión en Telegram en esta TV para explorar aquí los vídeos de tus canales y grupos, y reproducir tus títulos de Telegram sin el móvil."</string>
+    <string name="tg_tab_step_open" formatted="false">"Abre Telegram en tu móvil."</string>
+    <string name="tg_tab_step_devices" formatted="false">"Ve a Ajustes → Dispositivos → Vincular dispositivo de escritorio."</string>
+    <string name="tg_tab_step_scan" formatted="false">"Apunta el móvil a este código."</string>
+    <string name="tg_tab_or_approve" formatted="false">"Se ha pedido a tu móvil que deje entrar a esta TV: toca Permitir en Cablegram. O escanea este código en Telegram."</string>
+    <string name="tg_tab_after_scan" formatted="false">"Si tu Telegram tiene contraseña de verificación en dos pasos, esta TV te la pedirá a continuación."</string>
+    <string name="tg_tab_choose_hint" formatted="false">"¿Tienes Cablegram en el móvil? Úsalo para dejar entrar a esta TV. O escanea un código QR con Telegram en tu móvil."</string>
+    <string name="tg_tab_choose_cablegram" formatted="false">"Usar la app Cablegram"</string>
+    <string name="tg_tab_choose_telegram" formatted="false">"Escanear un código QR en Telegram"</string>
+    <string name="tg_tab_use_qr" formatted="false">"Escanear un código QR"</string>
+    <string name="tg_tab_phone_allow" formatted="false">"Abre Cablegram en tu móvil y toca Permitir para que esta TV use tu Telegram. Tarda unos segundos."</string>
+    <string name="tg_tab_app_step_open" formatted="false">"Abre Cablegram en tu móvil."</string>
+    <string name="tg_tab_app_step_import" formatted="false">"Ve a Importar → Telegram y conecta tu cuenta de Telegram."</string>
+    <string name="tg_tab_app_step_wait" formatted="false">"Esta TV continúa sola en cuanto Telegram esté conectado."</string>
 </resources>

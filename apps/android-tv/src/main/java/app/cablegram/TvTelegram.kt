@@ -260,7 +260,10 @@ class TvTelegram(
 
     /** The owner backed out of [connectStandalone] before finishing. */
     fun cancelConnect() {
-        if (standalone) signOutCurrent()
+        if (!standalone) return
+        signOutCurrent()
+        // Still an account with no Telegram on a home TV: it can try again, so Settings and the Telegram tab stay.
+        _status.value = TvTelegramStatus.CanConnect
     }
 
     /**

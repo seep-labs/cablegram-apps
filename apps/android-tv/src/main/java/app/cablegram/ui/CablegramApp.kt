@@ -316,10 +316,23 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                     onTelegramCancel = viewModel.telegram::cancelConnect,
                     serverUrl = viewModel.serverUrl,
                     onReturnToCablegram = viewModel::returnToCablegram.takeIf { !viewModel.usesDefaultServer },
-                    showTelegramSection = viewModel.hasTelegramSession(),
+                    showTelegramSection = viewModel.telegram.status.collectAsState().value.offersTelegramTab(),
                     telegramSectionContent = { onBackToMenu ->
-                        val g = viewModel.discoveryGraphForCurrentAccount()
-                        if (g != null) {
+                        val tgStatus = viewModel.telegram.status.collectAsState().value
+                        val g = if (tgStatus is app.cablegram.TvTelegramStatus.Connected) viewModel.discoveryGraphForCurrentAccount() else null
+                        if (tgStatus !is app.cablegram.TvTelegramStatus.Connected) {
+                            TelegramConnectTab(
+                                status = tgStatus,
+                                onConnect = viewModel.telegram::connectStandalone,
+                                onCancel = viewModel.telegram::cancelConnect,
+                                onPassword = viewModel.telegram::submitPassword,
+                                onAskPhone = viewModel.telegram::askPhoneForPassword,
+                                onCancelPasswordRequest = viewModel.telegram::cancelPhonePasswordRequest,
+                                onSignInWithoutPassword = viewModel.telegram::signInWithoutPassword,
+                                onRecheck = viewModel::recheckTelegramLink,
+                                onBackToMenu = onBackToMenu,
+                            )
+                        } else if (g != null) {
                             TelegramSectionScreen(
                                 graph = g,
                                 hasLibraryChannel = (viewModel.telegram.status.collectAsState().value as? app.cablegram.TvTelegramStatus.Connected)?.libraryChatId != null,

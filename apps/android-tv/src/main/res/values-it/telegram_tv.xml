@@ -78,4 +78,19 @@
     <string name="ui_delete_e2d0a5" formatted="false">"Elimina"</string>
     <string name="ui_add_to_library_2bf9ea" formatted="false">"Aggiungi alla libreria"</string>
     <string name="picker_in_library" formatted="false">"Nella libreria"</string>
+    <string name="tg_tab_title" formatted="false">"Il tuo Telegram su questa TV"</string>
+    <string name="tg_tab_intro" formatted="false">"Accedi a Telegram su questa TV per sfogliare qui i video dei tuoi canali e gruppi e riprodurre i tuoi titoli Telegram senza il telefono."</string>
+    <string name="tg_tab_step_open" formatted="false">"Apri Telegram sul telefono."</string>
+    <string name="tg_tab_step_devices" formatted="false">"Vai su Impostazioni → Dispositivi → Collega dispositivo desktop."</string>
+    <string name="tg_tab_step_scan" formatted="false">"Inquadra questo codice con il telefono."</string>
+    <string name="tg_tab_or_approve" formatted="false">"Al tuo telefono è stato chiesto di far entrare questa TV: tocca Consenti in Cablegram. Oppure scansiona questo codice in Telegram."</string>
+    <string name="tg_tab_after_scan" formatted="false">"Se il tuo Telegram ha una password per la verifica in due passaggi, questa TV te la chiederà subito dopo."</string>
+    <string name="tg_tab_choose_hint" formatted="false">"Hai Cablegram sul telefono? Usalo per far entrare questa TV. Oppure scansiona un codice QR con Telegram sul telefono."</string>
+    <string name="tg_tab_choose_cablegram" formatted="false">"Usa l’app Cablegram"</string>
+    <string name="tg_tab_choose_telegram" formatted="false">"Scansiona un codice QR in Telegram"</string>
+    <string name="tg_tab_use_qr" formatted="false">"Scansiona un codice QR"</string>
+    <string name="tg_tab_phone_allow" formatted="false">"Apri Cablegram sul telefono e tocca Consenti per far usare il tuo Telegram a questa TV. Ci vuole qualche secondo."</string>
+    <string name="tg_tab_app_step_open" formatted="false">"Apri Cablegram sul telefono."</string>
+    <string name="tg_tab_app_step_import" formatted="false">"Vai su Importa → Telegram e collega il tuo account Telegram."</string>
+    <string name="tg_tab_app_step_wait" formatted="false">"Questa TV prosegue da sola appena Telegram è collegato."</string>
 </resources>

@@ -389,9 +389,10 @@ export function createApi(opts: { base?: string | (() => string); fetch?: Fetch;
       return { apiId: Number(b.api_id), apiHash: String(b.api_hash) };
     },
     /** Whether the household's phone has linked Telegram, and whether this TV must sign out (the phone ended its session). */
-    async telegramLink(): Promise<{ linked: boolean; direct: boolean; logoutRequired: boolean }> {
+    async telegramLink(): Promise<{ linked: boolean; direct: boolean; logoutRequired: boolean; userId: string | null }> {
       const b = (await call("api/telegram/link"))!;
-      return { linked: b.linked === true, direct: b.telegram_direct !== false, logoutRequired: b.telegram_logout_required === true };
+      const userId = b.telegram_user_id == null ? null : String(b.telegram_user_id);
+      return { linked: b.linked === true, direct: b.telegram_direct !== false, logoutRequired: b.telegram_logout_required === true, userId };
     },
     /** Hands the phone the link it can approve (Telegram "login by QR"). A new link replaces the TV's earlier one. */
     async postTelegramLogin(loginLink: string): Promise<string> {

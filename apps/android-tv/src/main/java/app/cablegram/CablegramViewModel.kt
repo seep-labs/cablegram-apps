@@ -717,6 +717,12 @@ class CablegramViewModel @JvmOverloads constructor(
 
     fun hasTelegramSession(): Boolean = telegram.hasActiveSession()
 
+    /** Asks Cablegram again for this account's Telegram link: the phone may have just connected Telegram. */
+    fun recheckTelegramLink() {
+        val currentToken = token ?: return
+        telegram.sync(currentToken, sessionId)
+    }
+
     fun discoveryGraphForCurrentAccount(): app.cablegram.discovery.DiscoveryGraph? {
         val acc = sessionId ?: return null
         return telegram.discoveryGraph(acc)
