@@ -32,9 +32,9 @@ struct RemoteScreen: View {
                         }
                         .padding(18).background(Color.phonePanel, in: RoundedRectangle(cornerRadius: 18))
                     }
+                    if let playing = tv.nowPlaying { nowPlayingCard(playing, tv: tv) }
                     pad(tv)
                     SectionCard(title: L("ui_playback_2db1db")) {
-                        if let playing = tv.nowPlaying { Text(verbatim: playing.title).font(PhoneFont.titleMedium).foregroundStyle(.white) }
                         // Left-to-right in every language, like a physical remote.
                         HStack {
                             key("backward.fill", L("ui_back_seconds_fa7e12", "\(remoteSeekSeconds)")) { tv.skipSeconds(-remoteSeekSeconds) }
@@ -73,6 +73,44 @@ struct RemoteScreen: View {
             // A level the TV reports must not move the slider under the user's finger.
             if !dragging { volume = newVol }
         }
+    }
+
+    private func nowPlayingCard(_ item: LibraryItem, tv: TvController) -> some View {
+        let statusLine = L(tv.paused ? "ui_paused_on_a7fb4a" : "ui_playing_on_d56a8e") + tv.nowPlayingTvName
+        return HStack(spacing: 12) {
+            Button { viewModel.openItem(item) } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: statusLine).font(PhoneFont.labelMedium).foregroundStyle(Color.phoneAccent).lineLimit(1)
+                    Text(verbatim: item.title).font(PhoneFont.titleMedium).foregroundStyle(.white).lineLimit(2).multilineTextAlignment(.leading)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(.plain)
+            if viewModel.canManageSubtitles(item) {
+                Button { viewModel.openSubtitles(item) } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "captions.bubble").font(.system(.caption))
+                        Text(key: "ui_subtitles_0ee695").font(PhoneFont.labelLarge)
+                    }
+                    .padding(.horizontal, 12)
+                }
+                .buttonStyle(OutlinedButtonStyle(minHeight: 38))
+                .fixedSize()
+                .accessibilityIdentifier("remote_now_playing_subtitles")
+            } else {
+                Button { viewModel.openItem(item) } label: {
+                    Image(systemName: "chevron.right").foregroundStyle(Color.phoneMuted)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("ui_view_title_c9916d"))
+            }
+        }
+        .padding(.horizontal, 18).padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.phonePanel, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.phoneAccent.opacity(0.45), lineWidth: 1))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("remote_now_playing")
     }
 
     private func pad(_ tv: TvController) -> some View {

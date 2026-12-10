@@ -312,6 +312,8 @@ class CablegramViewModel @JvmOverloads constructor(
     private val navCommands = app.cablegram.data.PendingCommands()
     val pendingPlayerCommand get() = playerCommands.first
     val pendingNavCommand get() = navCommands.first
+    var subtitleRefreshVersion by mutableStateOf(0)
+        private set
     private var sessionId: String? = null
     private val castHold = CastTitleHold()
     private val playbackReporter = app.cablegram.data.PlaybackStateReporter(viewModelScope, { report ->
@@ -1919,10 +1921,17 @@ class CablegramViewModel @JvmOverloads constructor(
      * nothing differs) and keeps the grid's focus and scroll. Playback is never touched: that loop only runs on the
      * library screen. Unknown scopes are ignored.
      */
+    suspend fun fetchPlayingSubtitles(videoId: String): List<app.cablegram.data.SubtitleTrack>? {
+        val currentToken = token ?: return null
+        if (isDemoMode || isDemoVideoId(videoId)) return null
+        return runCatching { api.fetchSmartSubtitles(videoId, currentToken) }.getOrNull()
+    }
+
     private fun handleServerChange(scope: String, profileId: String?, account: AccountCredential) {
         when (scope) {
             "catalog" -> if (account.token == token && (profileId == null || profileId == activeProfileId)) libraryWake.trySend(Unit)
             "profileSwitch" -> switchWake.trySend(Unit)
+            "subtitles" -> if (account.token == token && screen is ScreenState.Player) subtitleRefreshVersion++
             "profiles" -> {
                 // Only the idle picker shows the profile list; refreshing it must not disturb a PIN or an approval in progress.
                 val picker = screen as? ScreenState.ProfilePicker ?: return

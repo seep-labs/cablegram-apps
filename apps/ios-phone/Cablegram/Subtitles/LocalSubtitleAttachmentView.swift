@@ -132,6 +132,7 @@ private struct LocalSubtitleAttachment: View {
                 let reply = try await viewModel.subtitles.request("selected-track", token: account, method: "POST", body: body)
                 saved = try JSONDecoder().decode(SubtitleSelection.self, from: Data(reply.utf8))
                 viewModel.subtitles.refreshStatus(item)
+                viewModel.subtitles.onSubtitlesChanged(item)
             } catch { saveError = errorMessage((error as? LocalSubtitleError)?.code) }
         }
     }

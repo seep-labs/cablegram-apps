@@ -41,10 +41,11 @@ Existing cue, household, source-version and correction checks apply unchanged. O
 user/source is replaced only after a valid save. Picker cancellation and validation errors preserve it.
 
 After attachment, the existing timing-adjustment/preview screen is available, including when the video
-cannot be previewed on this phone. Paired TVs receive the same normalized VTT contract on next playback;
-an already playing title needs restarting to load a newly attached track. The existing remove action
-and source/account deletion lifecycle apply. No TV code or database migration is needed. The coordinated
-backend change must be deployed before releasing the phone feature.
+cannot be previewed on this phone. Paired TVs receive the same normalized VTT contract; when a subtitle is
+saved, synced, attached or removed while a title is playing, the server pushes a `subtitles` live hint (and
+the phone also sends a best-effort `reload_subtitles` command to Android TV) so Android TV and tv-web load
+the updated track or clear a removed track without restarting playback. The existing remove action
+and source/account deletion lifecycle apply.
 
 ## Compatibility and lifecycle
 

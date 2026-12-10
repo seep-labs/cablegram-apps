@@ -59,6 +59,7 @@ describe("parseChange", () => {
   it("reads known scopes and ignores everything else", () => {
     expect(parseChange('{"type":"changed","scope":"catalog","profileId":"p"}')).toEqual({ scope: "catalog", profileId: "p" });
     expect(parseChange('{"type":"changed","scope":"profiles"}')).toEqual({ scope: "profiles" });
+    expect(parseChange('{"type":"changed","scope":"subtitles"}')).toEqual({ scope: "subtitles" });
     expect(parseChange('{"type":"changed","scope":"somethingNew"}')).toBeNull();
     expect(parseChange('{"type":"command"}')).toBeNull();
     expect(parseChange("not json")).toBeNull();

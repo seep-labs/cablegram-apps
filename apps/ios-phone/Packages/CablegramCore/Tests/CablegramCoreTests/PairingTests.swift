@@ -303,6 +303,26 @@ private final class VirtualTime: @unchecked Sendable {
         #expect(followTv(report("playing", videoId: "v2", originId: "o2"), nowPlayingId: "v1", sinceOwnCommandMs: longAgo) == .other(videoId: "v2", originId: "o2", paused: false))
     }
 
+    @Test func playbackStartedOnTheTVWhilePhoneIsIdleIsDiscovered() {
+        #expect(followTv(report("playing", videoId: "v1", originId: "o1"), nowPlayingId: nil, sinceOwnCommandMs: longAgo) == .other(videoId: "v1", originId: "o1", paused: false))
+        #expect(followTv(report("paused", videoId: "v1", originId: nil), nowPlayingId: nil, sinceOwnCommandMs: longAgo) == .other(videoId: "v1", originId: nil, paused: true))
+    }
+
+    @Test func catalogItemIdMatchesTheTVsReportedVideoId() {
+        #expect(followTv(report("playing", videoId: "server-uuid", originId: nil), nowPlayingId: "local-id", sinceOwnCommandMs: longAgo, nowPlayingCatalogId: "server-uuid") == .playing(paused: false))
+    }
+
+    @Test func matchPlayingItemResolvesByLocalIdCatalogItemIdOrOriginId() {
+        var local = LibraryItem(id: "local-1", title: "Dune", filename: "dune.mkv", importedAt: "2026-01-01T00:00:00Z")
+        local.catalogItemId = "cat-1"
+        let remote = LibraryItem(id: "cat-2", title: "Arrival", filename: "arrival.mkv", importedAt: "2026-01-01T00:00:00Z")
+        let items = [local, remote]
+        #expect(matchPlayingItem(items, videoId: "cat-1", originId: nil)?.id == "local-1")
+        #expect(matchPlayingItem(items, videoId: "unknown", originId: "local-1")?.id == "local-1")
+        #expect(matchPlayingItem(items, videoId: "cat-2", originId: "other-phone-id")?.id == "cat-2")
+        #expect(matchPlayingItem(items, videoId: "missing", originId: "missing") == nil)
+    }
+
     @Test func feedbackPromptSeenDefaultsToFalseAndPersists() {
         let suite = "cablegram.test.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!

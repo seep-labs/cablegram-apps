@@ -126,6 +126,8 @@ fun PlayerScreen(
     onRemotePlaybackResult: (String?) -> Unit,
     onPlayerEvent: (PlayerEvent, Long, Long?) -> Unit,
     onRenewPlayback: suspend () -> PlaybackResponse?,
+    subtitleRefreshVersion: Int = 0,
+    onReloadSubtitles: suspend () -> List<app.cablegram.data.SubtitleTrack>? = { null },
     onBack: () -> Unit,
     errorVideoUrl: String? = null,
 ) {
@@ -172,6 +174,8 @@ fun PlayerScreen(
     var selectedAudioId by remember(playback.url) { mutableStateOf<String?>(null) }
     var selectedSubtitleId by remember(playback.url) { mutableStateOf<String?>(null) }
     var subtitleChoiceApplied by remember(videoId) { mutableStateOf(false) }
+    var forceSmartSubtitle by remember(videoId) { mutableStateOf(false) }
+    var seenSubtitleRefresh by remember(videoId) { mutableIntStateOf(subtitleRefreshVersion) }
     val playbackPrefs = remember { PlaybackPreferencesStore(context) }
     var playerSettings by remember { mutableStateOf(playbackPrefs.playerSettings()) }
     var activePlayback by remember(playback.url) { mutableStateOf(playback) }
@@ -256,11 +260,12 @@ fun PlayerScreen(
         // A Cablegram subtitle the person just added or changed is the one to show, even over an older "Off" or
         // another track remembered for this video. Once they choose again for that subtitle, that choice is kept.
         val smart = activePlayback.smartSubtitles().firstOrNull()
-        if (smart != null && saved?.smartId != smart.id) {
-            val track = player.subtitleTracks.firstOrNull { it.label == smart.label } ?: return  // not listed yet: try on the next update
+        if (smart != null && (forceSmartSubtitle || saved?.smartId != smart.id)) {
+            val track = player.subtitleTracks.lastOrNull { it.label == smart.label } ?: return  // not listed yet: try on the next update
             selectedSubtitleId = track.id.toString()
             player.selectSubtitle(selectedSubtitleId)
             playbackPrefs.saveSubtitle(videoId, SubtitlePreference(off = false, trackId = selectedSubtitleId, label = smart.label, smartId = smart.id))
+            forceSmartSubtitle = false
             subtitleChoiceApplied = true
             return
         }
@@ -283,6 +288,35 @@ fun PlayerScreen(
             player.selectSubtitle(matched)
         }
         subtitleChoiceApplied = true
+    }
+
+    suspend fun reloadSubtitles() {
+        val fetched = onReloadSubtitles() ?: return
+        val prevSmart = activePlayback.smartSubtitles()
+        val nextPlayback = activePlayback.copy(subtitles = fetched)
+        val nextSmart = nextPlayback.smartSubtitles()
+        if (nextSmart == prevSmart) return
+        activePlayback = nextPlayback
+        phoneSubtitleShiftMs = 0L
+        player.setSubtitleDelayMs(playerSettings.subtitleDelayMs)
+        player.updateSmartSubtitles(nextSmart)
+        if (nextSmart.isNotEmpty()) {
+            forceSmartSubtitle = true
+            subtitleChoiceApplied = false
+        } else {
+            val activeLabel = player.subtitleTracks.firstOrNull { it.id.toString() == selectedSubtitleId }?.label
+            if (activeLabel != null && prevSmart.any { it.label == activeLabel }) {
+                selectedSubtitleId = null
+                player.selectSubtitle(null)
+            }
+        }
+    }
+
+    LaunchedEffect(subtitleRefreshVersion) {
+        if (subtitleRefreshVersion != seenSubtitleRefresh) {
+            seenSubtitleRefresh = subtitleRefreshVersion
+            reloadSubtitles()
+        }
     }
 
     fun applyEffects(effects: List<HudEffect>) {
@@ -768,6 +802,7 @@ fun PlayerScreen(
                     player.setSubtitleDelayMs(playerSettings.subtitleDelayMs + ms)
                     transportNotice = ui.getString(R.string.ui_subtitles_s_0c46b8, if (ms < 0) "−" else "+", "%.2f".format(kotlin.math.abs(ms) / 1000.0))
                 }
+                "reload_subtitles" -> reloadSubtitles()
                 "mute" -> c.payload["muted"]?.jsonPrimitive?.booleanOrNull?.let {
                     if (it) {
                         lastVolume = player.volume.takeIf { v -> v > 0 } ?: lastVolume

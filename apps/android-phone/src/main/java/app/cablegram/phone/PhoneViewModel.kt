@@ -92,7 +92,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
 
     fun setCastVisible(visible: Boolean) {
         castVisible = visible
-        if (visible) followTvPlayback()
+        if (visible) followTvPlayback(immediate = true)
         if (castConnect && castSender == null) {
             castSender = CastConnectSender(getApplication()).also { sender ->
                 sender.onDevice = { status, routeId ->
@@ -430,6 +430,32 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         subtitleSessions += session
         return session
     }
+    val nowPlayingTvName: String
+        get() = tvs.firstOrNull { it.deviceId == playingTvDeviceId }?.name?.takeIf { it.isNotBlank() } ?: tvName
+
+    fun canManageSubtitles(item: LibraryItem): Boolean {
+        val sourceUnavailable = item.sourceAvailable == false ||
+            (item.householdOnly && !item.cloudObjectPresent && !item.telegramCopy && !item.ownCloudCopy)
+        return features.subtitles && !sourceUnavailable && accountTokenOrNull() != null
+    }
+
+    fun openSubtitles(item: LibraryItem) {
+        selectedId = item.id
+        subtitleFlowOpen = true
+        refreshSubtitleStatus(item)
+    }
+
+    /** Tells a playing TV to fetch the newly added, adjusted or removed subtitle right away (best effort, silent). */
+    fun notifyTvSubtitlesChanged(item: LibraryItem) {
+        val current = nowPlayingState ?: return
+        val same = current.id == item.id || (current.catalogItemId != null && current.catalogItemId == item.catalogItemId)
+        if (!same || !paired) return
+        val target = playingTvDeviceId ?: pairing.tvs.lastOrNull()?.deviceId
+        viewModelScope.launch {
+            runCatching { CastSession.send(pairing, catalog(), "reload_subtitles", household = householdTvsCache, castTargetDeviceId = target) }
+        }
+    }
+
     fun removeSavedSubtitle(item: LibraryItem) {
         val token = accountTokenOrNull() ?: return
         viewModelScope.launch {
@@ -437,6 +463,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                 val tracks = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString<SavedSubtitleList>(subtitleRequest("playback/item/${item.id}", token)).subtitles
                 tracks.forEach { if (it.trackId.isNotEmpty()) subtitleRequest(it.trackId, token, "DELETE") }
                 refreshSubtitleStatus(item)
+                notifyTvSubtitlesChanged(item)
             } catch (_: Exception) { status = uiText(R.string.ui_subtitle_couldn_t_be_removed_try_again_e1a4f7) }
         }
     }
@@ -1131,6 +1158,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                 ensurePhoneDevice()
                 // Pairing the same TV again replaces its old record on the server; drop it here now, not a minute later.
                 syncHouseholdTvs()
+                if (castVisible) followTvPlayback(immediate = true)
                 LanLibraryService.start(getApplication())
                 // T075 / R-5: pairing may happen mid-session; start (or refresh) the
                 // private-playback approval watcher together with the LAN server.
@@ -1266,6 +1294,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         if (paired && !wasPaired) {
             LanLibraryService.start(getApplication())
             merged.lastOrNull()?.let { publishLanAddress(it.pin) }
+            if (castVisible) followTvPlayback(immediate = true)
         } else if (!paired && wasPaired) {
             LanLibraryService.stop(getApplication())
             nowPlaying = null
@@ -3239,9 +3268,11 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         pairing.tvs = pairing.tvs.filterNot { it.pin == tv.pin } + tv
         tvs = pairing.tvs
         tvName = pairing.tvName
+        playingTvDeviceId = tv.deviceId
         nowPlaying = null
         paused = false
         remoteStatus = null
+        followTvPlayback(immediate = true)
     }
 
     fun remoteNavigate(direction: String) {
@@ -3270,16 +3301,17 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     }
 
     /**
-     * Reads the TV's reported volume once, when the Remote tab opens: the follow loop only runs while this phone is
-     * playing a title, so a restarted phone would otherwise show its default until then.
+     * Reads the TV's reported playback state and volume immediately when the Remote tab opens, and ensures the
+     * follow loop is running so TV-started titles appear right away.
      */
     fun refreshTvVolume() {
         val deviceId = tvs.lastOrNull()?.deviceId ?: return
         val token = pairing.accountToken?.takeIf { it.isNotBlank() } ?: return
         viewModelScope.launch {
-            val vol = catalog().tvPlayback(token, deviceId)?.volume ?: return@launch
-            if (vol in 0..100 && SystemClock.elapsedRealtime() - ownCommandAt >= OWN_COMMAND_SHIELD_MS) tvVolumes[volumeKey(deviceId, tvName)] = vol / 100f
+            val report = catalog().tvPlayback(token, deviceId) ?: return@launch
+            applyTvPlaybackReport(deviceId, report)
         }
+        followTvPlayback()
     }
 
     /** T078 / R-8: remote-tab actions (public wrappers around enqueue). */
@@ -3585,43 +3617,83 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     private data class SentCommand(val tvName: String, val outcome: Outcome, val latest: Boolean, val deviceId: String?)
 
     /** The TV the current title was started on, and when this phone's last command was answered (CAB-57). */
-    private var playingTvDeviceId: String? = null
+    private var playingTvDeviceId by mutableStateOf<String?>(null)
     private var ownCommandAt = 0L
     private var followJob: Job? = null
+    /** Avoids re-syncing repeatedly if a TV is playing a title that is not in this profile's library. */
+    private var unmatchedPlayingKey: String? = null
+
+    private fun applyTvPlaybackReport(deviceId: String, report: TvPlayback): Boolean {
+        if (castPlaybackOwned) return false
+        val current = nowPlayingState
+        val tvLabel = tvs.firstOrNull { it.deviceId == deviceId }?.name ?: tvName
+        // Right after our own command the report can still carry the old level; same shield as followTv.
+        report.volume?.let { vol ->
+            if (vol in 0..100 && SystemClock.elapsedRealtime() - ownCommandAt >= OWN_COMMAND_SHIELD_MS) tvVolumes[volumeKey(deviceId, tvLabel)] = vol / 100f
+        }
+        return when (val follow = followTv(report, current?.id, SystemClock.elapsedRealtime() - ownCommandAt, nowPlayingCatalogId = current?.catalogItemId)) {
+            TvFollow.Keep -> false
+            TvFollow.Stopped -> {
+                if (current != null && (playingTvDeviceId == null || playingTvDeviceId == deviceId)) {
+                    nowPlaying = null; paused = false; playingTvDeviceId = null; finishPlaybackTracking()
+                }
+                false
+            }
+            is TvFollow.Playing -> {
+                if (current != null) {
+                    playingTvDeviceId = deviceId
+                    recordTvPosition(report)
+                    if (paused != follow.paused) paused = follow.paused
+                }
+                true
+            }
+            is TvFollow.Other -> {
+                val other = matchPlayingItem(items, follow.videoId, follow.originId)
+                if (other != null) {
+                    unmatchedPlayingKey = null
+                    playingTvDeviceId = deviceId
+                    beginPlaybackTracking(other, confirmedStart = true)
+                    recordTvPosition(report)
+                    nowPlaying = other
+                    paused = follow.paused
+                    true
+                } else {
+                    if (current != null && (playingTvDeviceId == null || playingTvDeviceId == deviceId)) {
+                        nowPlaying = null; paused = false; finishPlaybackTracking()
+                    }
+                    val key = "${follow.videoId.orEmpty()}|${follow.originId.orEmpty()}"
+                    if (key != unmatchedPlayingKey && librarySyncState != LibrarySyncState.Running) {
+                        unmatchedPlayingKey = key
+                        syncNow()
+                    }
+                    false
+                }
+            }
+        }
+    }
 
     /**
-     * CAB-57: while a title plays on a TV and this screen is visible, follow what the TV reports, so a title that
-     * ends, is stopped or is paused on the TV shows that here too. Cast Connect playback reports through its own
-     * session instead.
+     * CAB-57: while the app is open and paired to a TV, follow what the TV reports so playback started on the TV
+     * itself appears in Library and Remote, and stops/pauses on the TV stay in sync. Cast Connect playback reports
+     * through its own session instead.
      */
-    private fun followTvPlayback() {
-        if (followJob?.isActive == true) return
+    private fun followTvPlayback(immediate: Boolean = false) {
+        if (immediate) followJob?.cancel()
+        else if (followJob?.isActive == true) return
         followJob = viewModelScope.launch {
-            while (isActive && nowPlayingState != null && castVisible && !castPlaybackOwned) {
-                delay(TV_FOLLOW_POLL_MS)
-                val deviceId = playingTvDeviceId ?: pairing.tvs.lastOrNull()?.deviceId ?: break
+            var first = immediate
+            while (isActive && paired && castVisible && !castPlaybackOwned) {
+                if (!first) delay(if (nowPlayingState != null) TV_FOLLOW_POLL_MS else TV_IDLE_FOLLOW_POLL_MS)
+                first = false
                 val token = pairing.accountToken?.takeIf { it.isNotBlank() } ?: break
-                val report = catalog().tvPlayback(token, deviceId) ?: continue
-                val current = nowPlayingState ?: break
-                if (castPlaybackOwned) break
-                // Right after our own command the report can still carry the old level; same shield as followTv.
-                report.volume?.let { vol ->
-                    if (vol in 0..100 && SystemClock.elapsedRealtime() - ownCommandAt >= OWN_COMMAND_SHIELD_MS) tvVolumes[volumeKey(deviceId, tvName)] = vol / 100f
-                }
-                when (val follow = followTv(report, current.id, SystemClock.elapsedRealtime() - ownCommandAt)) {
-                    TvFollow.Keep -> Unit
-                    TvFollow.Stopped -> { nowPlaying = null; paused = false; finishPlaybackTracking() }
-                    is TvFollow.Playing -> {
-                        recordTvPosition(report)
-                        if (paused != follow.paused) paused = follow.paused
-                    }
-                    is TvFollow.Other -> {
-                        val other = items.firstOrNull { it.id == follow.videoId || it.id == follow.originId }
-                        beginPlaybackTracking(other, confirmedStart = other != null)
-                        if (other != null) recordTvPosition(report)
-                        nowPlaying = other
-                        paused = other != null && follow.paused
-                    }
+                val primaryId = playingTvDeviceId ?: pairing.tvs.lastOrNull()?.deviceId
+                val candidates = if (nowPlayingState != null) listOfNotNull(primaryId)
+                else (listOfNotNull(primaryId) + pairing.tvs.asReversed().mapNotNull { it.deviceId }).distinct()
+                if (candidates.isEmpty()) break
+                for (deviceId in candidates) {
+                    if (!isActive || !castVisible || castPlaybackOwned) break
+                    val report = catalog().tvPlayback(token, deviceId) ?: continue
+                    if (applyTvPlaybackReport(deviceId, report)) break
                 }
             }
         }

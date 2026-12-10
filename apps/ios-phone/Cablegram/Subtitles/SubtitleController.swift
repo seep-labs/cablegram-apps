@@ -20,6 +20,8 @@ final class SubtitleController {
     @ObservationIgnored private let media: AppMediaProvider
     @ObservationIgnored private let selectedId: () -> String?
     @ObservationIgnored private let setStatus: (String?) -> Void
+    /// Called whenever a subtitle is saved, synced, attached or removed so a playing TV can reload live.
+    @ObservationIgnored var onSubtitlesChanged: (LibraryItem) -> Void = { _ in }
     @ObservationIgnored private let credentials: SubtitleCredentialStore
     @ObservationIgnored private var sessions: [ObjectIdentifier: LocalSubtitleDiscovery] = [:]
     @ObservationIgnored private lazy var telegramMedia = PhoneTelegramMedia(
@@ -126,6 +128,7 @@ final class SubtitleController {
                 let list = try JSONDecoder().decode(SavedSubtitleList.self, from: Data(try await request("playback/item/\(item.id)", token: token).utf8))
                 for track in list.subtitles where !track.trackId.isEmpty { _ = try await request(track.trackId, token: token, method: "DELETE") }
                 refreshStatus(item)
+                onSubtitlesChanged(item)
             } catch { setStatus(L("ui_subtitle_couldn_t_be_removed_try_again_e1a4f7")) }
         }
     }
