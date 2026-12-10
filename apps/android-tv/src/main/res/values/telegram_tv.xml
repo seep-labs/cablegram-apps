@@ -78,4 +78,11 @@
     <string name="ui_delete_e2d0a5" formatted="false">"Delete"</string>
     <string name="ui_add_to_library_2bf9ea" formatted="false">"Add to library"</string>
     <string name="picker_in_library" formatted="false">"In library"</string>
+    <string name="tg_tab_title" formatted="false">"Watch your Telegram on this TV"</string>
+    <string name="tg_tab_intro" formatted="false">"Sign this TV in to Telegram to browse the videos in your channels and groups here, and to play your Telegram titles without your phone."</string>
+    <string name="tg_tab_step_open" formatted="false">"Open Telegram on your phone."</string>
+    <string name="tg_tab_step_devices" formatted="false">"Go to Settings → Devices → Link Desktop Device."</string>
+    <string name="tg_tab_step_scan" formatted="false">"Point your phone at this code."</string>
+    <string name="tg_tab_or_approve" formatted="false">"Your phone was asked to let this TV in: tap Allow in Cablegram. Or scan this code in Telegram instead."</string>
+    <string name="tg_tab_after_scan" formatted="false">"If your Telegram has a two-step password, this TV asks for it next."</string>
 </resources>

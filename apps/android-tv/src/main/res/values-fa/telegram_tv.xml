@@ -78,4 +78,11 @@
     <string name="ui_delete_e2d0a5" formatted="false">"حذف"</string>
     <string name="ui_add_to_library_2bf9ea" formatted="false">"افزودن به کتابخانه"</string>
     <string name="picker_in_library" formatted="false">"در کتابخانه"</string>
+    <string name="tg_tab_title" formatted="false">"تلگرام شما روی این تلویزیون"</string>
+    <string name="tg_tab_intro" formatted="false">"این تلویزیون را به تلگرام وصل کنید تا ویدیوهای کانال‌ها و گروه‌هایتان را همین‌جا ببینید و عنوان‌های تلگرامی را بدون گوشی پخش کنید."</string>
+    <string name="tg_tab_step_open" formatted="false">"تلگرام را روی گوشی‌تان باز کنید."</string>
+    <string name="tg_tab_step_devices" formatted="false">"به تنظیمات ← دستگاه‌ها ← اتصال دستگاه دسکتاپ بروید."</string>
+    <string name="tg_tab_step_scan" formatted="false">"دوربین گوشی را روی این کد بگیرید."</string>
+    <string name="tg_tab_or_approve" formatted="false">"از گوشی‌تان خواسته شد اجازه‌ی ورود این تلویزیون را بدهد: در Cablegram روی «اجازه بده» بزنید. یا به جای آن این کد را در تلگرام اسکن کنید."</string>
+    <string name="tg_tab_after_scan" formatted="false">"اگر تلگرام شما رمز تأیید دومرحله‌ای دارد، تلویزیون در مرحله‌ی بعد آن را می‌پرسد."</string>
 </resources>

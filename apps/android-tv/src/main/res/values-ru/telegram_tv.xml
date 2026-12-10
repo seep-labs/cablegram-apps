@@ -86,4 +86,11 @@
     <string name="ui_delete_e2d0a5" formatted="false">"Удалить"</string>
     <string name="ui_add_to_library_2bf9ea">"Добавить в медиатеку"</string>
     <string name="picker_in_library" formatted="false">"В медиатеке"</string>
+    <string name="tg_tab_title" formatted="false">"Ваш Telegram на этом телевизоре"</string>
+    <string name="tg_tab_intro" formatted="false">"Войдите в Telegram на этом телевизоре, чтобы смотреть здесь видео из ваших каналов и групп и включать свои фильмы из Telegram без телефона."</string>
+    <string name="tg_tab_step_open" formatted="false">"Откройте Telegram на телефоне."</string>
+    <string name="tg_tab_step_devices" formatted="false">"Перейдите в Настройки → Устройства → Подключить устройство."</string>
+    <string name="tg_tab_step_scan" formatted="false">"Наведите телефон на этот код."</string>
+    <string name="tg_tab_or_approve" formatted="false">"Телефону отправлен запрос на вход этого телевизора: нажмите «Разрешить» в Cablegram. Или отсканируйте этот код в Telegram."</string>
+    <string name="tg_tab_after_scan" formatted="false">"Если в вашем Telegram включён облачный пароль, телевизор попросит его следующим шагом."</string>
 </resources>

@@ -78,4 +78,11 @@
     <string name="ui_delete_e2d0a5" formatted="false">"Löschen"</string>
     <string name="ui_add_to_library_2bf9ea">"Zur Mediathek hinzufügen"</string>
     <string name="picker_in_library">"In der Mediathek"</string>
+    <string name="tg_tab_title" formatted="false">"Dein Telegram auf diesem Fernseher"</string>
+    <string name="tg_tab_intro" formatted="false">"Melde diesen Fernseher bei Telegram an, um hier die Videos in deinen Kanälen und Gruppen zu durchsuchen und deine Telegram-Titel ohne Handy abzuspielen."</string>
+    <string name="tg_tab_step_open" formatted="false">"Öffne Telegram auf deinem Handy."</string>
+    <string name="tg_tab_step_devices" formatted="false">"Gehe zu Einstellungen → Geräte → Desktop-Gerät verknüpfen."</string>
+    <string name="tg_tab_step_scan" formatted="false">"Richte dein Handy auf diesen Code."</string>
+    <string name="tg_tab_or_approve" formatted="false">"Dein Handy wurde gefragt, ob dieser Fernseher rein darf: Tippe in Cablegram auf Erlauben. Oder scanne stattdessen diesen Code in Telegram."</string>
+    <string name="tg_tab_after_scan" formatted="false">"Wenn dein Telegram ein Passwort für die zweistufige Bestätigung hat, fragt dieser Fernseher als Nächstes danach."</string>
 </resources>
