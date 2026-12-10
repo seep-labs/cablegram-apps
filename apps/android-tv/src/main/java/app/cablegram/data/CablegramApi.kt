@@ -608,10 +608,14 @@ class CablegramApi(
         val playback = resolvePlayback(videoId, token, lanPin, onStatus, onAwaitingApproval, telegramUrl, telegramPhoneId, cloudStream)
         if (cachedCapabilities?.features?.subtitles == false) return playback
         if (playback.status != "ready" || playback.subtitles.isNotEmpty()) return playback
-        val subtitles = runCatching {
-            execute<SubtitlePlaybackResponse>(authenticatedRequest("api/subtitles/playback/item/$videoId", token).get().build()).subtitles
-        }.getOrDefault(emptyList())
+        val subtitles = runCatching { fetchSmartSubtitles(videoId, token) }.getOrDefault(emptyList())
         return if (subtitles.isEmpty()) playback else playback.copy(subtitles = subtitles)
+    }
+
+    /** Saved Cablegram subtitle tracks for [videoId], already synchronized. */
+    suspend fun fetchSmartSubtitles(videoId: String, token: String): List<SubtitleTrack> {
+        if (cachedCapabilities?.features?.subtitles == false) return emptyList()
+        return execute<SubtitlePlaybackResponse>(authenticatedRequest("api/subtitles/playback/item/$videoId", token).get().build()).subtitles
     }
 
     private suspend fun resolvePlayback(

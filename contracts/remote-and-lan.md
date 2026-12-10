@@ -31,10 +31,12 @@ paused on the TV instead of showing the last command it sent:
   `{"state", "video_id", "origin_id", "position_ms", "volume", "age_ms", "online"}`. `volume` is `null` when the TV did not report one. `state` is `unknown` until
   the TV has reported since the server started.
 
-The phone asks every 3 s while a title plays on that TV and the app is open (not for Cast Connect,
-which has its own session). It ignores a report older than its own last answered command, treats
-`stopped`, a TV offline for more than 20 s, or a `playing` report older than 45 s as nothing playing,
-and keeps what it shows for `unknown` or an older server (404).
+The phone asks every 3 s while a title plays on a TV and every 6 s while idle and paired with the app
+open (not for Cast Connect, which has its own session), so titles started on Android TV or tv-web appear
+in Library and Remote. It ignores a report older than its own last answered command, treats `stopped`, a
+TV offline for more than 20 s, or a `playing` report older than 45 s as nothing playing, and keeps what it
+shows for `unknown` or an older server (404). For `GET /api/control/playback/{deviceId}`, `online` is true
+while the TV holds either a command socket or a live-hints socket (tv-web).
 
 ## Cast launch (CAB-20)
 

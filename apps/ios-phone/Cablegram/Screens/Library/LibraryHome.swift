@@ -22,6 +22,7 @@ struct LibraryHome: View {
                 header
                 searchField
                 tvLine
+                if let playing = viewModel.tv.nowPlaying { nowPlayingCard(playing) }
                 if let step = viewModel.prepareStep { StatusNote(message: step) }
                 if let status = viewModel.status { StatusNote(message: status) }
                 content(entries, query, filters)
@@ -108,6 +109,51 @@ struct LibraryHome: View {
                                   : state == .failed ? "ui_sync_needs_attention_retry_f4d943" : "ui_sync_library_dd3492"))
             .accessibilityIdentifier("library_sync")
         }
+    }
+
+    private func nowPlayingCard(_ item: LibraryItem) -> some View {
+        let tv = viewModel.tv!
+        let statusLine = L(tv.paused ? "ui_paused_on_a7fb4a" : "ui_playing_on_d56a8e") + tv.nowPlayingTvName
+        return HStack(spacing: 12) {
+            Button { viewModel.openItem(item) } label: {
+                MediaArtwork(item: item, store: viewModel.store)
+                    .frame(width: 56, height: 84)
+            }
+            .buttonStyle(.plain)
+            VStack(alignment: .leading, spacing: 6) {
+                Button { viewModel.openItem(item) } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: statusLine).font(PhoneFont.labelMedium).foregroundStyle(Color.phoneAccent).lineLimit(1)
+                        Text(verbatim: item.title).font(PhoneFont.titleMedium).foregroundStyle(.white).lineLimit(2).multilineTextAlignment(.leading)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                if viewModel.canManageSubtitles(item) {
+                    Button { viewModel.openSubtitles(item) } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "captions.bubble").font(.system(.caption))
+                            Text(key: "ui_subtitles_0ee695").font(PhoneFont.labelLarge)
+                        }
+                        .padding(.horizontal, 12)
+                    }
+                    .buttonStyle(OutlinedButtonStyle(minHeight: 36))
+                    .fixedSize()
+                    .accessibilityIdentifier("library_now_playing_subtitles")
+                }
+            }
+            Button { viewModel.openItem(item) } label: {
+                Image(systemName: "chevron.right").foregroundStyle(Color.phoneMuted).frame(width: 24, height: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L("ui_view_title_c9916d"))
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.phonePanel, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.phoneAccent.opacity(0.45), lineWidth: 1))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("library_now_playing")
     }
 
     @ViewBuilder private func content(_ entries: [LibraryEntry], _ query: LibraryQuery, _ filters: LibraryQuery) -> some View {

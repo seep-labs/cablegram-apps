@@ -1,6 +1,7 @@
 package app.cablegram.phone.remote
 
 import app.cablegram.phone.R
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -14,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.cablegram.phone.*
 
@@ -54,6 +56,9 @@ fun RemoteScreen(viewModel: PhoneViewModel) {
                 DropdownMenuItem(text = { Text(ui.getString(R.string.ui_connect_another_tv_c29c2b)) }, onClick = { choosingTv = false; viewModel.startAddTv() })
             }
         }
+        viewModel.nowPlaying?.let { playing ->
+            NowPlayingRemoteCard(viewModel, playing)
+        }
         Surface(color = VlcPanel, shape = CircleShape) {
             Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 RemoteKey(Icons.Default.KeyboardArrowUp, ui.getString(R.string.ui_navigate_up_5fa84b)) { viewModel.remoteNavigate("up") }
@@ -70,7 +75,6 @@ fun RemoteScreen(viewModel: PhoneViewModel) {
             }
         }
         SectionCard(ui.getString(R.string.ui_playback_2db1db)) {
-            viewModel.nowPlaying?.let { Text(it.title, color = Color.White, style = MaterialTheme.typography.titleMedium) }
             app.cablegram.phone.LtrControls {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     RemoteKey(Icons.Default.FastRewind, ui.getString(R.string.ui_back_seconds_fa7e12, (CastRemoteReceiver.SEEK_SECONDS).toString())) { viewModel.skipSeconds(-CastRemoteReceiver.SEEK_SECONDS) }
@@ -95,6 +99,43 @@ fun RemoteScreen(viewModel: PhoneViewModel) {
             style = MaterialTheme.typography.bodySmall,
         )
         Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun NowPlayingRemoteCard(viewModel: PhoneViewModel, item: LibraryItem) {
+    val ui = androidx.compose.ui.platform.LocalContext.current.resources
+    val statusLine = (if (viewModel.paused) ui.getString(R.string.ui_paused_on_a7fb4a) else ui.getString(R.string.ui_playing_on_d56a8e)) + viewModel.nowPlayingTvName
+    Surface(
+        onClick = { viewModel.openItem(item) },
+        color = VlcPanel,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, VlcOrange.copy(alpha = 0.45f)),
+        modifier = Modifier.fillMaxWidth().maestro("remote_now_playing"),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(statusLine, style = MaterialTheme.typography.labelSmall, color = VlcOrange, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(item.title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (viewModel.canManageSubtitles(item)) {
+                OutlinedButton(
+                    onClick = { viewModel.openSubtitles(item) },
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.heightIn(min = 38.dp).maestro("remote_now_playing_subtitles"),
+                ) {
+                    Icon(Icons.Default.Subtitles, null, Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(ui.getString(R.string.ui_subtitles_0ee695), style = MaterialTheme.typography.labelMedium)
+                }
+            } else {
+                Icon(Icons.Default.ChevronRight, ui.getString(R.string.ui_view_title_c9916d), tint = VlcMuted)
+            }
+        }
     }
 }
 

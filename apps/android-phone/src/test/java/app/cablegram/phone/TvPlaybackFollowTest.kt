@@ -60,4 +60,29 @@ class TvPlaybackFollowTest {
     fun `another title started on the TV is reported as such`() {
         assertEquals(TvFollow.Other("v2", "o2", paused = false), followTv(report("playing", videoId = "v2", originId = "o2"), "v1", longAgo))
     }
+
+    @Test
+    fun `playback started on the TV while phone is idle is discovered`() {
+        assertEquals(TvFollow.Other("v1", "o1", paused = false), followTv(report("playing", videoId = "v1", originId = "o1"), null, longAgo))
+        assertEquals(TvFollow.Other("v1", null, paused = true), followTv(report("paused", videoId = "v1", originId = null), null, longAgo))
+    }
+
+    @Test
+    fun `catalog item id matches the TV's reported video id`() {
+        assertEquals(
+            TvFollow.Playing(paused = false),
+            followTv(report("playing", videoId = "server-uuid", originId = null), "local-id", longAgo, nowPlayingCatalogId = "server-uuid"),
+        )
+    }
+
+    @Test
+    fun `matchPlayingItem resolves by local id, catalogItemId or originId`() {
+        val local = LibraryItem(id = "local-1", catalogItemId = "cat-1", title = "Dune", filename = "dune.mkv", importedAt = "2026-01-01T00:00:00Z")
+        val remote = LibraryItem(id = "cat-2", title = "Arrival", filename = "arrival.mkv", importedAt = "2026-01-01T00:00:00Z")
+        val items = listOf(local, remote)
+        assertEquals(local, matchPlayingItem(items, videoId = "cat-1", originId = null))
+        assertEquals(local, matchPlayingItem(items, videoId = "unknown", originId = "local-1"))
+        assertEquals(remote, matchPlayingItem(items, videoId = "cat-2", originId = "other-phone-id"))
+        assertEquals(null, matchPlayingItem(items, videoId = "missing", originId = "missing"))
+    }
 }

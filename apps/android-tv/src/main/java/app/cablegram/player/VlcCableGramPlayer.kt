@@ -100,6 +100,8 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
      * tracks that appear afterwards are theirs: track id to the label the menu shows. */
     private var smartTracks: Map<Int, String> = emptyMap()
     private var spuIdsBeforeSmart: Set<Int>? = null
+    private var pendingSmartSubtitles: List<app.cablegram.data.SmartSubtitle> = emptyList()
+    private var smartBatch = 0
     private var smartAdded = false
     private val addSmartSubtitles = Runnable { attachSmartSubtitles() }
     private var pendingSeekMs: Long? = null
@@ -212,7 +214,7 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
         currentHeaders = source.headers
         currentSubtitles = source.subtitles
         handler.removeCallbacks(addSmartSubtitles)
-        smartTracks = emptyMap(); spuIdsBeforeSmart = null; smartAdded = false
+        smartTracks = emptyMap(); spuIdsBeforeSmart = null; pendingSmartSubtitles = emptyList(); smartBatch = 0; smartAdded = false
         pendingSeekMs = null
         startedOnce = false
         resumeAfterSeek = true
@@ -263,6 +265,30 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
     override fun selectSubtitle(trackId: String?) {
         requestedSubtitleTrackId = trackId?.toIntOrNull()
         mediaPlayer.setSpuTrack(requestedSubtitleTrackId ?: -1)
+    }
+    override fun updateSmartSubtitles(subtitles: List<app.cablegram.data.SmartSubtitle>) {
+        if (released || subtitles == currentSubtitles) return
+        val previousSmartIds = smartTracks.keys
+        currentSubtitles = subtitles
+        if (!startedOnce && !smartAdded) return
+        handler.removeCallbacks(addSmartSubtitles)
+        if (subtitles.isEmpty()) {
+            spuIdsBeforeSmart = null
+            pendingSmartSubtitles = emptyList()
+            if (mediaPlayer.spuTrack in previousSmartIds) selectSubtitle(null)
+            return
+        }
+        smartBatch++
+        smartAdded = true
+        requestedSubtitleTrackId = null
+        spuIdsBeforeSmart = mediaPlayer.spuTracks?.map { it.id }?.toSet() ?: emptySet()
+        pendingSmartSubtitles = subtitles
+        subtitles.forEachIndexed { index, subtitle ->
+            runCatching {
+                val file = java.io.File(appContext.cacheDir, "cablegram-subtitle-$smartBatch-$index.vtt").apply { writeText(subtitle.content) }
+                mediaPlayer.addSlave(IMedia.Slave.Type.Subtitle, Uri.fromFile(file), index == 0)
+            }
+        }
     }
     override fun selectAudio(trackId: String?) {
         selectedAudioTrackId = trackId?.toIntOrNull()
@@ -454,9 +480,10 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
         if (released || smartAdded || currentSubtitles.isEmpty()) return
         smartAdded = true
         spuIdsBeforeSmart = mediaPlayer.spuTracks?.map { it.id }?.toSet() ?: emptySet()
+        pendingSmartSubtitles = currentSubtitles
         currentSubtitles.forEachIndexed { index, subtitle ->
             runCatching {
-                val file = java.io.File(appContext.cacheDir, "cablegram-subtitle-$index.vtt").apply { writeText(subtitle.content) }
+                val file = java.io.File(appContext.cacheDir, "cablegram-subtitle-$smartBatch-$index.vtt").apply { writeText(subtitle.content) }
                 mediaPlayer.addSlave(IMedia.Slave.Type.Subtitle, Uri.fromFile(file), index == 0)
             }
         }
@@ -468,10 +495,16 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
         availableAudioTracks = mediaPlayer.audioTracks?.filter { it.id >= 0 }?.map { PlayerTrack(it.id, it.name ?: "Audio ${it.id}") } ?: emptyList()
         val tracks = mediaPlayer.spuTracks.orEmpty().filter { it.id >= 0 }
         val before = spuIdsBeforeSmart
-        if (before != null && smartTracks.isEmpty()) {
+        if (before != null && pendingSmartSubtitles.isNotEmpty()) {
             // The tracks that appeared after attaching are the Cablegram subtitles, in the order they were added.
             val fresh = tracks.filter { it.id >= 0 && it.id !in before }.sortedBy { it.id }
-            smartTracks = fresh.zip(currentSubtitles).associate { (track, subtitle) -> track.id to subtitle.label }
+            if (fresh.isNotEmpty()) {
+                smartTracks = smartTracks + fresh.zip(pendingSmartSubtitles).associate { (track, subtitle) -> track.id to subtitle.label }
+                if (fresh.size >= pendingSmartSubtitles.size) {
+                    spuIdsBeforeSmart = null
+                    pendingSmartSubtitles = emptyList()
+                }
+            }
         }
         availableSubtitleTracks = tracks.map { track ->
             PlayerTrack(track.id, smartTracks[track.id] ?: track.name?.trim()?.takeIf { it.isNotEmpty() } ?: "Subtitle ${track.id}")

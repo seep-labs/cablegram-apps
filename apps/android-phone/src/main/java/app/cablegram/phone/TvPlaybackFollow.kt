@@ -25,6 +25,8 @@ sealed interface TvFollow {
 
 /** How often the phone asks while a title plays on a TV and the app is open. */
 const val TV_FOLLOW_POLL_MS = 3_000L
+/** How often the phone checks an idle paired TV while the app is open, so TV-started playback appears on the phone. */
+const val TV_IDLE_FOLLOW_POLL_MS = 6_000L
 /** For this long after the phone's own command, a TV report made before it is not trusted (CAB-57). */
 const val OWN_COMMAND_SHIELD_MS = 10_000L
 /** A "playing" TV refreshes its report every 15 s; one this old has stopped reporting. */
@@ -37,7 +39,12 @@ const val TV_GONE_MS = 20_000L
  * this phone's last command was answered: shortly after it, a report older than that may predate the command's effect.
  * Later the TV's newest report wins, even an old one: a stopped or paused TV does not report again.
  */
-fun followTv(report: TvPlayback, nowPlayingId: String?, sinceOwnCommandMs: Long): TvFollow {
+fun followTv(
+    report: TvPlayback,
+    nowPlayingId: String?,
+    sinceOwnCommandMs: Long,
+    nowPlayingCatalogId: String? = null,
+): TvFollow {
     val age = report.ageMs ?: return TvFollow.Keep
     if (report.state == "unknown") return TvFollow.Keep
     if (age >= sinceOwnCommandMs && sinceOwnCommandMs < OWN_COMMAND_SHIELD_MS) return TvFollow.Keep
@@ -46,10 +53,25 @@ fun followTv(report: TvPlayback, nowPlayingId: String?, sinceOwnCommandMs: Long)
         "stopped" -> TvFollow.Stopped
         "playing", "paused" -> {
             val paused = report.state == "paused"
+            val sameTitle = nowPlayingId != null && (
+                nowPlayingId == report.videoId ||
+                    nowPlayingId == report.originId ||
+                    (nowPlayingCatalogId != null && nowPlayingCatalogId == report.videoId)
+                )
             if (report.state == "playing" && age > TV_PLAYING_STALE_MS) TvFollow.Stopped
-            else if (nowPlayingId == null || nowPlayingId == report.videoId || nowPlayingId == report.originId) TvFollow.Playing(paused)
-            else TvFollow.Other(report.videoId, report.originId, paused)
+            else if (sameTitle) TvFollow.Playing(paused)
+            else if (report.videoId != null || report.originId != null) TvFollow.Other(report.videoId, report.originId, paused)
+            else TvFollow.Playing(paused)
         }
         else -> TvFollow.Keep
+    }
+}
+
+/** Matches a TV playback report (`videoId` catalog UUID and/or `originId` local identity) to a phone library item. */
+fun matchPlayingItem(items: List<LibraryItem>, videoId: String?, originId: String?): LibraryItem? {
+    if (videoId.isNullOrBlank() && originId.isNullOrBlank()) return null
+    return items.firstOrNull { item ->
+        (videoId != null && (item.id == videoId || item.catalogItemId == videoId)) ||
+            (originId != null && (item.id == originId || item.catalogItemId == originId))
     }
 }
