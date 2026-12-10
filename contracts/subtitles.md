@@ -42,9 +42,12 @@ user/source is replaced only after a valid save. Picker cancellation and validat
 
 After attachment, the existing timing-adjustment/preview screen is available, including when the video
 cannot be previewed on this phone. Paired TVs receive the same normalized VTT contract; when a subtitle is
-saved, synced, attached or removed while a title is playing, the server pushes a `subtitles` live hint (and
-the phone also sends a best-effort `reload_subtitles` command to Android TV) so Android TV and tv-web load
-the updated track or clear a removed track without restarting playback. The existing remove action
+saved, synced, attached or removed while a title is playing, the hosted server sends a `catalog` live hint
+(`selected-track`, `PATCH /api/subtitles/:id/sync` and `DELETE /api/subtitles/:id` declare it). A TV showing
+the player refetches that title's subtitles on any `catalog` hint and changes nothing when they are the same.
+The phone also sends a best-effort `reload_subtitles` command, which Android TV runs straight away; tv-web
+takes no remote commands and relies on the hint. Either way the updated track loads, or a removed track
+clears, without restarting playback. The existing remove action
 and source/account deletion lifecycle apply.
 
 ## Compatibility and lifecycle

@@ -7,7 +7,7 @@
  * single-use ticket (about 30 s) that goes in the URL.
  */
 
-export type LiveScope = "catalog" | "profiles" | "profileSwitch" | "subtitles";
+export type LiveScope = "catalog" | "profiles" | "profileSwitch";
 export interface LiveChange { scope: LiveScope; profileId?: string }
 
 export interface SocketLike {
@@ -58,7 +58,7 @@ export function parseChange(data: unknown): LiveChange | null {
   let msg: { type?: unknown; scope?: unknown; profileId?: unknown };
   try { msg = JSON.parse(data); } catch { return null; }
   if (!msg || msg.type !== "changed") return null;
-  if (msg.scope !== "catalog" && msg.scope !== "profiles" && msg.scope !== "profileSwitch" && msg.scope !== "subtitles") return null;
+  if (msg.scope !== "catalog" && msg.scope !== "profiles" && msg.scope !== "profileSwitch") return null;
   return { scope: msg.scope, ...(typeof msg.profileId === "string" ? { profileId: msg.profileId } : {}) };
 }
 

@@ -1003,11 +1003,13 @@ function backToCurrentAccount() {
 
 function onLiveChange(change: LiveChange) {
   if (change.scope === "catalog") {
+    // Saving, syncing or removing a subtitle on the phone sends a catalog hint too: a playing title rechecks its
+    // subtitles (nothing is redrawn when they are unchanged). tv-web takes no remote commands, so this is its only cue.
+    reloadSubtitles?.();
     // A My List change belongs to one profile; other profiles' TVs have nothing to refresh.
     if (change.profileId && current && change.profileId !== current.profile.id) return;
     void refreshQuietly();
   } else if (change.scope === "profiles") void refreshProfilesQuietly();
-  else if (change.scope === "subtitles") reloadSubtitles?.();
   else if (switchNudge) switchNudge();
 }
 
