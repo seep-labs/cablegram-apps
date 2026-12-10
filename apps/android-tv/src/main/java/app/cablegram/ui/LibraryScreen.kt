@@ -91,6 +91,9 @@ private enum class RailDestination { Home, Player, Library, Telegram, Settings }
 /** Second Back within this window closes the app (see LibraryScreen's BackHandler). */
 private const val EXIT_CONFIRM_MS = 2_500L
 
+/** Android TV's overscan-safe margins (5% of a 960x540 dp screen): TVs that crop the picture edge hide anything closer. */
+private val OVERSCAN_TOP_BOTTOM = 27.dp
+private val OVERSCAN_SIDE = 48.dp
 
 @Composable
 internal fun LibraryScreen(
@@ -267,7 +270,8 @@ internal fun LibraryScreen(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .padding(start = 36.dp, end = 40.dp, top = 22.dp),
+                    // Stop short of the overscan band many TVs crop, so captions under the last visible row stay on screen.
+                    .padding(start = 36.dp, end = OVERSCAN_SIDE, top = OVERSCAN_TOP_BOTTOM, bottom = OVERSCAN_TOP_BOTTOM),
             ) {
                 LibraryTopBar(
                     title = when (rail) {
@@ -680,7 +684,7 @@ private fun CollapsedSidebar(
             .onFocusChanged { sidebarHasFocus = it.hasFocus }
             .background(Brush.horizontalGradient(listOf(Panel.copy(alpha = 0.96f), Panel.copy(alpha = 0.82f))))
             .focusRestorer(homeFocusRequester)
-            .padding(vertical = 22.dp),
+            .padding(vertical = OVERSCAN_TOP_BOTTOM),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
