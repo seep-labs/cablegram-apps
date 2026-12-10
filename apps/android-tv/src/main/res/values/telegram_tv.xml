@@ -85,4 +85,12 @@
     <string name="tg_tab_step_scan" formatted="false">"Point your phone at this code."</string>
     <string name="tg_tab_or_approve" formatted="false">"Your phone was asked to let this TV in: tap Allow in Cablegram. Or scan this code in Telegram instead."</string>
     <string name="tg_tab_after_scan" formatted="false">"If your Telegram has a two-step password, this TV asks for it next."</string>
+    <string name="tg_tab_choose_hint" formatted="false">"Have Cablegram on your phone? Use it to let this TV in. Or scan a QR code with Telegram on your phone."</string>
+    <string name="tg_tab_choose_cablegram" formatted="false">"Use the Cablegram app"</string>
+    <string name="tg_tab_choose_telegram" formatted="false">"Scan a QR code in Telegram"</string>
+    <string name="tg_tab_use_qr" formatted="false">"Scan a QR code instead"</string>
+    <string name="tg_tab_phone_allow" formatted="false">"Open Cablegram on your phone and tap Allow to let this TV use your Telegram. This takes a few seconds."</string>
+    <string name="tg_tab_app_step_open" formatted="false">"Open Cablegram on your phone."</string>
+    <string name="tg_tab_app_step_import" formatted="false">"Go to Import → Telegram and connect your Telegram account."</string>
+    <string name="tg_tab_app_step_wait" formatted="false">"This TV continues by itself once Telegram is connected."</string>
 </resources>

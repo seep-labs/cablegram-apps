@@ -2062,48 +2062,68 @@ function telegramConnectTab(host: HTMLElement, accountId: string, backToMenu: ()
       return;
     }
     if (!link.linked) {
-      panel([p("Telegram isn't connected for this account yet. Open Cablegram on your phone, go to Import and connect your Telegram account, then come back here.")], [button("Try again", reopen), back()]);
+      // tv-web can't connect Telegram for an account by itself: the phone does, and this TV goes on once it has.
+      const steps = ["Open Cablegram on your phone.", "Go to Import → Telegram and connect your Telegram account.", "This TV continues by itself once Telegram is connected."];
+      panel([p("Telegram isn't connected for this account yet. Connect it with the Cablegram app on your phone."),
+        h("ol", "tg-steps", undefined, steps.map((t) => h("li", undefined, t)))], [back()]);
+      while (here()) {
+        await new Promise<void>((r) => setTimeout(r, 5_000));
+        const again = await api.telegramLink().catch(() => null);
+        if (again?.linked && here()) { void signIn(again.userId, "app"); return; }
+      }
       return;
     }
     // The connection takes about 20 s on older TVs: start it while the viewer reads the intro.
     void Promise.all([telegramModule(), api.telegramClientConfig()]).then(([mod, config]) => mod.prepareSignIn(config)).catch(() => undefined);
     panel(
-      [p("Sign this TV in to Telegram to browse the videos in your channels and groups here, and to play your Telegram titles without your phone.")],
-      [button("Connect this TV", () => void signIn(link.userId)), back()],
+      [p("Sign this TV in to Telegram to browse the videos in your channels and groups here, and to play your Telegram titles without your phone."),
+        p("Have Cablegram on your phone? Use it to let this TV in. Or scan a QR code with Telegram on your phone.")],
+      [button("Use the Cablegram app", () => void signIn(link.userId, "app")), button("Scan a QR code in Telegram", () => void signIn(link.userId, "qr")), back()],
     );
   })();
 
-  async function signIn(expectedUserId: string | null) {
+  /** One sign-in for both ways: the login link goes to the phone for Allow and shows as a QR code; [how] picks the view. */
+  async function signIn(expectedUserId: string | null, how: "app" | "qr") {
     let cancelled = false;
     const cancel = () => { cancelled = true; reopen(); };
     panel([p("Getting ready…"), p("This can take up to 30 seconds on older TVs.", "tg-small")], [button("Cancel", cancel, "raised")]);
     const qrHost = h("div", "qr-white");
     let shown = false;
+    const showWaiting = () => {
+      if (how === "app") {
+        panel([p("Open Cablegram on your phone and tap Allow to let this TV use your Telegram. This takes a few seconds.", "tg-accent")],
+          [button("Scan a QR code instead", () => { how = "qr"; showWaiting(); }), button("Cancel", cancel, "raised")]);
+        return;
+      }
+      const steps = ["Open Telegram on your phone.", "Go to Settings → Devices → Link Desktop Device.", "Point your phone at this code."];
+      panel([
+        p("Your phone was asked to let this TV in: tap Allow in Cablegram. Or scan this code in Telegram instead.", "tg-accent"),
+        h("ol", "tg-steps", undefined, steps.map((t) => h("li", undefined, t))),
+        p("If your Telegram has a two-step password, Cablegram on your phone asks for it next.", "tg-small"),
+        p("This TV gets its own session. End it any time in Telegram → Settings → Devices.", "tg-small"),
+      ], [button("Cancel", cancel, "raised")], qrHost);
+    };
     let requestId = "";
+    // The phone's password card replaces the whole screen, tab included: from then on leaving the tab isn't cancelling.
+    let askedPassword = false;
     try {
       const [mod, config] = await Promise.all([telegramModule(), api.telegramClientConfig()]);
       const session = await mod.loginWithPhone(config, {
-        cancelled: () => cancelled || !here(),
+        cancelled: () => cancelled || (!askedPassword && !here()),
         postLink: async (l) => {
           qrHost.innerHTML = "";
           qrHost.appendChild(qrCanvas(l, 576, 1));
           if (!shown) {
             shown = true;
-            const steps = ["Open Telegram on your phone.", "Go to Settings → Devices → Link Desktop Device.", "Point your phone at this code."];
-            panel([
-              p("Your phone was asked to let this TV in: tap Allow in Cablegram. Or scan this code in Telegram instead.", "tg-accent"),
-              h("ol", "tg-steps", undefined, steps.map((t) => h("li", undefined, t))),
-              p("If your Telegram has a two-step password, Cablegram on your phone asks for it next.", "tg-small"),
-              p("This TV gets its own session. End it any time in Telegram → Settings → Devices.", "tg-small"),
-            ], [button("Cancel", cancel, "raised")], qrHost);
+            showWaiting();
           }
           // Without the phone the QR code still works: a failed post only means no Allow prompt.
           requestId = await api.postTelegramLogin(l).catch(() => requestId);
         },
         phoneState: async () => (requestId ? api.telegramLoginState(requestId) : { state: "pending" }),
-        password: (hint, attempt) => passwordFromPhone(hint, attempt, () => cancelled, cancel),
+        password: (hint, attempt) => { askedPassword = true; return passwordFromPhone(hint, attempt, () => cancelled, cancel); },
       });
-      if (cancelled || !here()) {
+      if (cancelled || (!askedPassword && !here())) {
         void mod.signOut(config, session).catch(() => undefined);
         return;
       }
@@ -2111,20 +2131,25 @@ function telegramConnectTab(host: HTMLElement, accountId: string, backToMenu: ()
       const me = await mod.getSelfUserIdWithSession(config, session).catch(() => null);
       if (expectedUserId && me && me !== expectedUserId) {
         void mod.signOut(config, session).catch(() => undefined);
-        panel([p("Signed in to a different Telegram account. Scan the code with the Telegram account this Cablegram account uses.", "tg-error")],
-          [button("Try again", reopen), back()]);
+        fail("Signed in to a different Telegram account. Scan the code with the Telegram account this Cablegram account uses.");
         return;
       }
       saveSession(accountId, session);
       reopen();
     } catch (e) {
-      if (cancelled || !here()) return;
+      if (cancelled || (!askedPassword && !here())) return;
       const reason = (e as { reason?: string }).reason;
       const msg = reason === "denied" ? "Your phone didn't allow it. Nothing was connected."
         : reason === "password" ? "Telegram needs your two-step password to finish. Try again and type it on your phone when it asks."
           : "Couldn't connect Telegram. Check the TV's internet connection and try again.";
-      panel([p(msg, "tg-error")], [button("Try again", reopen), back()]);
+      fail(msg);
     }
+  }
+
+  /** After the phone's password card the tab is gone: the message then gets a screen of its own. */
+  function fail(message: string) {
+    if (here()) panel([p(message, "tg-error")], [button("Try again", reopen), back()]);
+    else errorScreen(TG_TAB_TITLE, message, [button("Try again", reopen), button("Back to library", backToMenu, "raised")], backToMenu);
   }
 }
 

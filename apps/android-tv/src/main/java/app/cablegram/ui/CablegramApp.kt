@@ -329,6 +329,7 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                                 onAskPhone = viewModel.telegram::askPhoneForPassword,
                                 onCancelPasswordRequest = viewModel.telegram::cancelPhonePasswordRequest,
                                 onSignInWithoutPassword = viewModel.telegram::signInWithoutPassword,
+                                onRecheck = viewModel::recheckTelegramLink,
                                 onBackToMenu = onBackToMenu,
                             )
                         } else if (g != null) {

@@ -93,4 +93,12 @@
     <string name="tg_tab_step_scan" formatted="false">"Наведите телефон на этот код."</string>
     <string name="tg_tab_or_approve" formatted="false">"Телефону отправлен запрос на вход этого телевизора: нажмите «Разрешить» в Cablegram. Или отсканируйте этот код в Telegram."</string>
     <string name="tg_tab_after_scan" formatted="false">"Если в вашем Telegram включён облачный пароль, телевизор попросит его следующим шагом."</string>
+    <string name="tg_tab_choose_hint" formatted="false">"Есть Cablegram на телефоне? Разрешите вход этому телевизору через него. Или отсканируйте QR-код в Telegram на телефоне."</string>
+    <string name="tg_tab_choose_cablegram" formatted="false">"Через приложение Cablegram"</string>
+    <string name="tg_tab_choose_telegram" formatted="false">"Отсканировать QR-код в Telegram"</string>
+    <string name="tg_tab_use_qr" formatted="false">"Отсканировать QR-код"</string>
+    <string name="tg_tab_phone_allow" formatted="false">"Откройте Cablegram на телефоне и нажмите «Разрешить», чтобы этот телевизор мог использовать ваш Telegram. Это займёт несколько секунд."</string>
+    <string name="tg_tab_app_step_open" formatted="false">"Откройте Cablegram на телефоне."</string>
+    <string name="tg_tab_app_step_import" formatted="false">"Перейдите в Импорт → Telegram и подключите свой аккаунт Telegram."</string>
+    <string name="tg_tab_app_step_wait" formatted="false">"Телевизор продолжит сам, как только Telegram будет подключён."</string>
 </resources>

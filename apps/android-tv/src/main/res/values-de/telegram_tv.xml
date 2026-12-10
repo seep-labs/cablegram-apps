@@ -85,4 +85,12 @@
     <string name="tg_tab_step_scan" formatted="false">"Richte dein Handy auf diesen Code."</string>
     <string name="tg_tab_or_approve" formatted="false">"Dein Handy wurde gefragt, ob dieser Fernseher rein darf: Tippe in Cablegram auf Erlauben. Oder scanne stattdessen diesen Code in Telegram."</string>
     <string name="tg_tab_after_scan" formatted="false">"Wenn dein Telegram ein Passwort für die zweistufige Bestätigung hat, fragt dieser Fernseher als Nächstes danach."</string>
+    <string name="tg_tab_choose_hint" formatted="false">"Hast du Cablegram auf dem Handy? Lass diesen Fernseher damit rein. Oder scanne einen QR-Code mit Telegram auf deinem Handy."</string>
+    <string name="tg_tab_choose_cablegram" formatted="false">"Cablegram-App verwenden"</string>
+    <string name="tg_tab_choose_telegram" formatted="false">"QR-Code in Telegram scannen"</string>
+    <string name="tg_tab_use_qr" formatted="false">"Stattdessen QR-Code scannen"</string>
+    <string name="tg_tab_phone_allow" formatted="false">"Öffne Cablegram auf deinem Handy und tippe auf Erlauben, damit dieser Fernseher dein Telegram nutzen kann. Das dauert ein paar Sekunden."</string>
+    <string name="tg_tab_app_step_open" formatted="false">"Öffne Cablegram auf deinem Handy."</string>
+    <string name="tg_tab_app_step_import" formatted="false">"Gehe zu Importieren → Telegram und verbinde dein Telegram-Konto."</string>
+    <string name="tg_tab_app_step_wait" formatted="false">"Dieser Fernseher macht von selbst weiter, sobald Telegram verbunden ist."</string>
 </resources>

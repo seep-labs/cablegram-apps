@@ -101,4 +101,12 @@
     <string name="tg_tab_step_scan" formatted="false">"وجّه هاتفك نحو هذا الرمز."</string>
     <string name="tg_tab_or_approve" formatted="false">"طُلب من هاتفك السماح لهذا التلفاز بالدخول: اضغط «السماح» في Cablegram. أو امسح هذا الرمز في تيليجرام بدلاً من ذلك."</string>
     <string name="tg_tab_after_scan" formatted="false">"إذا كان لحساب تيليجرام كلمة مرور للتحقق بخطوتين، فسيطلبها هذا التلفاز بعد ذلك."</string>
+    <string name="tg_tab_choose_hint" formatted="false">"هل لديك Cablegram على هاتفك؟ استخدمه للسماح لهذا التلفاز بالدخول. أو امسح رمز QR باستخدام تيليجرام على هاتفك."</string>
+    <string name="tg_tab_choose_cablegram" formatted="false">"استخدم تطبيق Cablegram"</string>
+    <string name="tg_tab_choose_telegram" formatted="false">"امسح رمز QR في تيليجرام"</string>
+    <string name="tg_tab_use_qr" formatted="false">"امسح رمز QR بدلاً من ذلك"</string>
+    <string name="tg_tab_phone_allow" formatted="false">"افتح Cablegram على هاتفك واضغط «السماح» ليستخدم هذا التلفاز حساب تيليجرام الخاص بك. يستغرق ذلك بضع ثوانٍ."</string>
+    <string name="tg_tab_app_step_open" formatted="false">"افتح Cablegram على هاتفك."</string>
+    <string name="tg_tab_app_step_import" formatted="false">"انتقل إلى استيراد ← تيليجرام واربط حساب تيليجرام الخاص بك."</string>
+    <string name="tg_tab_app_step_wait" formatted="false">"يتابع هذا التلفاز تلقائياً بمجرد ربط تيليجرام."</string>
 </resources>

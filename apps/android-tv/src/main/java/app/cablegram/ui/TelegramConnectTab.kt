@@ -26,11 +26,14 @@ import app.cablegram.TvTelegramStatus
 /** Whether the menu offers the Telegram tab: when this TV is signed in, or could sign in, to Telegram. */
 fun TvTelegramStatus.offersTelegramTab(): Boolean = this != TvTelegramStatus.Off && this != TvTelegramStatus.ThroughPhone
 
+/** How the viewer signs this TV in to Telegram from the Telegram tab. */
+private enum class ConnectMethod { CablegramApp, TelegramQr }
+
 /**
- * The Telegram tab while this TV isn't signed in to Telegram: a Telegram QR code with the steps to scan it, so the viewer
- * can sign in right here. For an account with no Telegram yet the code shows at once (as "Connect Telegram on this TV" in
- * Settings); for an account whose Telegram is already connected elsewhere, the viewer first chooses to sign this TV in,
- * since a two-step password is collected before anything goes to Telegram (see [TvTelegramStatus.NotSignedIn]).
+ * The Telegram tab while this TV isn't signed in to Telegram. The viewer picks how: with the Cablegram app on their phone
+ * (it approves this TV, or first connects Telegram when the account has none yet), or by scanning a Telegram QR code
+ * here. For an account whose Telegram is connected already, a two-step password is collected before anything goes to
+ * Telegram (see [TvTelegramStatus.NotSignedIn]); the login link then goes to the phone and shows as the QR code alike.
  */
 @Composable
 fun TelegramConnectTab(
@@ -41,71 +44,119 @@ fun TelegramConnectTab(
     onAskPhone: () -> Unit,
     onCancelPasswordRequest: () -> Unit,
     onSignInWithoutPassword: () -> Unit,
+    /** Asks Cablegram again whether the account has Telegram now (the phone may have just connected it). */
+    onRecheck: () -> Unit,
     onBackToMenu: () -> Unit,
 ) {
     val ui = androidx.compose.ui.platform.LocalContext.current.resources
-    // The viewer chose "Connect this TV" for an account whose Telegram is connected elsewhere.
-    var signInChosen by remember { mutableStateOf(false) }
-    // No Telegram on this account yet: start at once, so the tab opens on the QR code.
-    LaunchedEffect(status == TvTelegramStatus.CanConnect) {
-        if (status == TvTelegramStatus.CanConnect) onConnect()
+    var method by remember { mutableStateOf<ConnectMethod?>(null) }
+    val noTelegramYet = status == TvTelegramStatus.CanConnect
+    // No Telegram on this account yet and the viewer chose the QR code: this TV signs in by itself.
+    LaunchedEffect(method, noTelegramYet) {
+        if (noTelegramYet && method == ConnectMethod.TelegramQr) onConnect()
+    }
+    // ...or chose the Cablegram app: wait for the phone to connect Telegram, then go on as for a connected account.
+    LaunchedEffect(method, noTelegramYet) {
+        while (noTelegramYet && method == ConnectMethod.CablegramApp) {
+            kotlinx.coroutines.delay(5_000)
+            onRecheck()
+        }
     }
     val notSignedIn = status as? TvTelegramStatus.NotSignedIn
-    LaunchedEffect(signInChosen, notSignedIn?.twoStep) {
-        if (signInChosen && notSignedIn?.twoStep == false) onSignInWithoutPassword()
+    LaunchedEffect(method, notSignedIn?.twoStep) {
+        if (method != null && notSignedIn?.twoStep == false) onSignInWithoutPassword()
     }
-    val askPassword = status is TvTelegramStatus.NeedsPassword || (signInChosen && notSignedIn != null && notSignedIn.twoStep != false)
+    val askPassword = status is TvTelegramStatus.NeedsPassword || (method != null && notSignedIn != null && notSignedIn.twoStep != false)
     if (askPassword) {
-        BackHandler { if (status is TvTelegramStatus.NeedsPassword) onBackToMenu() else signInChosen = false }
+        BackHandler { if (status is TvTelegramStatus.NeedsPassword) onBackToMenu() else method = null }
         TelegramPasswordStep(
             status, onPassword, onAskPhone, onCancelPasswordRequest,
             onNoPassword = if (notSignedIn != null && notSignedIn.twoStep == null) onSignInWithoutPassword else null,
         ) {
-            Button(onClick = { signInChosen = false; onBackToMenu() }, colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
+            Button(onClick = { method = null; onBackToMenu() }, colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
                 Text(ui.getString(R.string.ui_back_to_library_008e42))
             }
         }
         return
     }
-    BackHandler(onBack = onBackToMenu)
-    when (status) {
-        is TvTelegramStatus.WaitingForPhone -> TelegramQrPanel(status, onCancel = onCancel.takeIf { status.standalone }, onBackToMenu = onBackToMenu)
-        is TvTelegramStatus.NotSignedIn -> TelegramTabMessage(
-            ui.getString(R.string.tg_tab_intro),
-            primary = ui.getString(R.string.ui_connect_this_tv_8474b0) to { signInChosen = true },
-            onBackToMenu = onBackToMenu,
-        )
-        is TvTelegramStatus.Problem -> TelegramTabMessage(status.message, error = true, onBackToMenu = onBackToMenu)
-        else -> TelegramTabMessage(ui.getString(R.string.ui_connecting_to_telegram_06a2ff), onBackToMenu = onBackToMenu)
+    val backToLibrary = ui.getString(R.string.ui_back_to_library_008e42) to onBackToMenu
+    val useQr = ui.getString(R.string.tg_tab_use_qr) to { method = ConnectMethod.TelegramQr }
+    when {
+        status is TvTelegramStatus.WaitingForPhone && !status.standalone && method == ConnectMethod.CablegramApp -> {
+            BackHandler(onBack = onBackToMenu)
+            TelegramTabMessage(listOf(ui.getString(R.string.tg_tab_phone_allow)), actions = listOf(useQr, backToLibrary))
+        }
+        status is TvTelegramStatus.WaitingForPhone -> {
+            BackHandler(onBack = onBackToMenu)
+            TelegramQrPanel(status, onCancel = { method = null; onCancel() }.takeIf { status.standalone }, onBackToMenu = onBackToMenu)
+        }
+        (noTelegramYet || notSignedIn != null) && method == null -> {
+            BackHandler(onBack = onBackToMenu)
+            TelegramTabMessage(
+                listOf(ui.getString(R.string.tg_tab_intro), ui.getString(R.string.tg_tab_choose_hint)),
+                actions = listOf(
+                    ui.getString(R.string.tg_tab_choose_cablegram) to { method = ConnectMethod.CablegramApp },
+                    ui.getString(R.string.tg_tab_choose_telegram) to { method = ConnectMethod.TelegramQr },
+                    backToLibrary,
+                ),
+            )
+        }
+        noTelegramYet && method == ConnectMethod.CablegramApp -> {
+            BackHandler { method = null }
+            TelegramTabMessage(
+                emptyList(),
+                steps = listOf(ui.getString(R.string.tg_tab_app_step_open), ui.getString(R.string.tg_tab_app_step_import), ui.getString(R.string.tg_tab_app_step_wait)),
+                actions = listOf(useQr, ui.getString(R.string.ui_back_76900f) to { method = null }),
+            )
+        }
+        status is TvTelegramStatus.Problem -> {
+            BackHandler(onBack = onBackToMenu)
+            TelegramTabMessage(listOf(status.message), error = true, actions = listOf(backToLibrary))
+        }
+        else -> {
+            BackHandler(onBack = onBackToMenu)
+            TelegramTabMessage(listOf(ui.getString(R.string.ui_connecting_to_telegram_06a2ff)), actions = listOf(backToLibrary))
+        }
     }
 }
 
 @Composable
 private fun TelegramTabMessage(
-    message: String,
+    lines: List<String>,
     error: Boolean = false,
-    primary: Pair<String, () -> Unit>? = null,
-    onBackToMenu: () -> Unit,
+    steps: List<String> = emptyList(),
+    actions: List<Pair<String, () -> Unit>>,
 ) {
     val ui = androidx.compose.ui.platform.LocalContext.current.resources
     val focus = remember { FocusRequester() }
-    LaunchedEffect(primary != null) { withFrameNanos { }; runCatching { focus.requestFocus() } }
+    LaunchedEffect(actions.size, lines, steps) { withFrameNanos { }; runCatching { focus.requestFocus() } }
     Column(
         Modifier.fillMaxSize().background(InkDeep).padding(horizontal = 48.dp, vertical = 32.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(ui.getString(R.string.tg_tab_title), color = Paper, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-        Text(message, color = if (error) Coral else Muted, fontSize = 18.sp, lineHeight = 25.sp)
+        lines.forEach { Text(it, color = if (error) Coral else Muted, fontSize = 18.sp, lineHeight = 25.sp) }
+        NumberedSteps(steps)
         Text(ui.getString(R.string.ui_cablegram_is_an_unofficial_app_not_made_or_endorsed_by_5de578), color = Slate, fontSize = 14.sp, lineHeight = 19.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (primary != null) {
-                Button(onClick = primary.second, modifier = Modifier.focusRequester(focus)) { Text(primary.first) }
-                Button(onClick = onBackToMenu, colors = ButtonDefaults.colors(containerColor = PanelRaised)) { Text(ui.getString(R.string.ui_back_to_library_008e42)) }
-            } else {
-                Button(onClick = onBackToMenu, modifier = Modifier.focusRequester(focus), colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
-                    Text(ui.getString(R.string.ui_back_to_library_008e42))
-                }
+            actions.forEachIndexed { i, (label, onClick) ->
+                val last = i == actions.lastIndex && actions.size > 1
+                Button(
+                    onClick = onClick,
+                    modifier = if (i == 0) Modifier.focusRequester(focus) else Modifier,
+                    colors = if (last || actions.size == 1) ButtonDefaults.colors(containerColor = PanelRaised) else ButtonDefaults.colors(),
+                ) { Text(label) }
             }
+        }
+    }
+}
+
+@Composable
+private fun NumberedSteps(steps: List<String>) {
+    steps.forEachIndexed { i, step ->
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("${i + 1}", color = Cyan, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(step, color = Paper, fontSize = 20.sp, lineHeight = 27.sp)
         }
     }
 }
@@ -126,12 +177,7 @@ private fun TelegramQrPanel(status: TvTelegramStatus.WaitingForPhone, onCancel: 
             if (!status.standalone) {
                 Text(ui.getString(R.string.tg_tab_or_approve), color = Cyan, fontSize = 18.sp, lineHeight = 25.sp)
             }
-            listOf(R.string.tg_tab_step_open, R.string.tg_tab_step_devices, R.string.tg_tab_step_scan).forEachIndexed { i, step ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("${i + 1}", color = Cyan, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text(ui.getString(step), color = Paper, fontSize = 20.sp, lineHeight = 27.sp)
-                }
-            }
+            NumberedSteps(listOf(R.string.tg_tab_step_open, R.string.tg_tab_step_devices, R.string.tg_tab_step_scan).map(ui::getString))
             Text(ui.getString(R.string.tg_tab_after_scan), color = Muted, fontSize = 16.sp, lineHeight = 22.sp)
             Text(ui.getString(R.string.ui_this_tv_gets_its_own_session_end_it_any_time_in_telegr_ad0e0a), color = Muted, fontSize = 16.sp, lineHeight = 22.sp)
             Text(ui.getString(R.string.ui_cablegram_is_an_unofficial_app_not_made_or_endorsed_by_5de578), color = Slate, fontSize = 14.sp, lineHeight = 19.sp)
