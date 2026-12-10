@@ -312,6 +312,8 @@ class CablegramViewModel @JvmOverloads constructor(
     private val navCommands = app.cablegram.data.PendingCommands()
     val pendingPlayerCommand get() = playerCommands.first
     val pendingNavCommand get() = navCommands.first
+    var subtitleRefreshVersion by mutableStateOf(0)
+        private set
     private var sessionId: String? = null
     private val castHold = CastTitleHold()
     private val playbackReporter = app.cablegram.data.PlaybackStateReporter(viewModelScope, { report ->
@@ -1923,11 +1925,15 @@ class CablegramViewModel @JvmOverloads constructor(
     /**
      * A "something changed" hint from the server. It carries no data: the library sync loop refetches (a 304 when
      * nothing differs) and keeps the grid's focus and scroll. Playback is never touched: that loop only runs on the
-     * library screen. Unknown scopes are ignored.
+     * library screen. Unknown scopes are ignored. A catalog hint also comes when a subtitle is saved, synced or
+     * removed on the phone, so a playing title rechecks its subtitles (unchanged ones are left alone).
      */
     private fun handleServerChange(scope: String, profileId: String?, account: AccountCredential) {
         when (scope) {
-            "catalog" -> if (account.token == token && (profileId == null || profileId == activeProfileId)) libraryWake.trySend(Unit)
+            "catalog" -> if (account.token == token) {
+                if (screen is ScreenState.Player) subtitleRefreshVersion++
+                if (profileId == null || profileId == activeProfileId) libraryWake.trySend(Unit)
+            }
             "profileSwitch" -> switchWake.trySend(Unit)
             "profiles" -> {
                 // Only the idle picker shows the profile list; refreshing it must not disturb a PIN or an approval in progress.
@@ -1936,6 +1942,13 @@ class CablegramViewModel @JvmOverloads constructor(
                 viewModelScope.launch { loadProfiles() }
             }
         }
+    }
+
+    /** The playing title's Cablegram subtitles, fetched again after a hint or a reload_subtitles command. */
+    suspend fun fetchPlayingSubtitles(videoId: String): List<app.cablegram.data.SubtitleTrack>? {
+        val currentToken = token ?: return null
+        if (isDemoMode || isDemoVideoId(videoId)) return null
+        return runCatching { api.fetchSmartSubtitles(videoId, currentToken) }.getOrNull()
     }
 
     private fun startCommandPolling() {

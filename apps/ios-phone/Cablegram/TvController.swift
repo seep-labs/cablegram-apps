@@ -17,6 +17,13 @@ final class TvController {
     /// The code the owner just entered or scanned, waiting for "Is this your TV?" (spec 004 US8).
     var pendingPair: (pin: String, name: String)?
     private(set) var nowPlaying: LibraryItem?
+    private(set) var playingTvDeviceId: String?
+    var nowPlayingTvName: String {
+        if let id = playingTvDeviceId, let name = tvs.first(where: { $0.deviceId == id })?.name, !name.trimmingCharacters(in: .whitespaces).isEmpty {
+            return name
+        }
+        return tvName
+    }
     private(set) var paused = false
     private(set) var remoteStatus: String?
     private(set) var startingTitle: String?
@@ -81,9 +88,9 @@ final class TvController {
     @ObservationIgnored private var commandGeneration = 0
     @ObservationIgnored private var titleStartToken = 0
     @ObservationIgnored private var toggleInFlight = false
-    @ObservationIgnored private var playingTvDeviceId: String?
     @ObservationIgnored private var ownCommandAt = Date.distantPast
     @ObservationIgnored private var followTask: Task<Void, Never>?
+    @ObservationIgnored private var unmatchedPlayingKey: String?
     @ObservationIgnored private var approvalTask: Task<Void, Never>?
     @ObservationIgnored private var seenApprovals = Set<String>()
     @ObservationIgnored private var castSender: CastSender?
@@ -158,6 +165,7 @@ final class TvController {
             await ensurePhoneDevice()
             // Pairing the same TV again replaces its old record on the server; drop it here now, not a minute later.
             await syncHouseholdTvs()
+            if appVisible { startFollowing(immediate: true) }
             setStatus(nil)
             await syncLibrary()
         }
@@ -198,7 +206,8 @@ final class TvController {
         tvName = pairing.tvName
         paired = !merged.isEmpty
         if paired != wasPaired { onPairedChanged(paired) }
-        if !paired { nowPlaying = nil }
+        if paired && !wasPaired && appVisible { startFollowing(immediate: true) }
+        if !paired { nowPlaying = nil; playingTvDeviceId = nil }
     }
 
     func unpair(_ tv: PairedTv? = nil) {
@@ -262,9 +271,11 @@ final class TvController {
         pairing.tvs = pairing.tvs.filter { $0.pin != tv.pin } + [tv]
         tvs = pairing.tvs
         tvName = pairing.tvName
+        playingTvDeviceId = tv.deviceId
         nowPlaying = nil
         paused = false
         remoteStatus = nil
+        startFollowing(immediate: true)
     }
 
     /// Everything this phone holds about TVs, when the account signs out or is deleted.
@@ -285,6 +296,7 @@ final class TvController {
     /// The app came to the front or left it: Cast devices are looked for only while it is on screen.
     func setCastVisible(_ visible: Bool) {
         castVisible = visible
+        if visible { startFollowing(immediate: true) }
         if pairing.castConnect, castSender == nil, CastSender.configured {
             let sender = CastSender()
             sender.onDevice = { [weak self] status, routeId in
@@ -427,12 +439,13 @@ final class TvController {
         Task { _ = await sendCommand("move", arguments: ["direction": direction]) }
     }
 
-    /// Reads the TV's reported volume once, when the Remote tab opens: the follow loop only runs while a title plays here.
+    /// Reads the TV's reported playback state and volume immediately when the Remote tab opens, and ensures the follow loop is active.
     func refreshTvVolume() async {
         guard let deviceId = pairing.tvs.last?.deviceId, let token else { return }
-        guard let vol = await catalog().tvPlayback(token: token, deviceId: deviceId)?.volume, (0...100).contains(vol) else { return }
-        guard Int64(Date().timeIntervalSince(ownCommandAt) * 1000) >= ownCommandShieldMs else { return }
-        tvVolumes[deviceId] = Double(vol) / 100.0
+        if let report = await catalog().tvPlayback(token: token, deviceId: deviceId) {
+            _ = applyTvPlaybackReport(report, deviceId: deviceId)
+        }
+        startFollowing()
     }
 
     func remoteSelect() { Task { _ = await sendCommand("select") } }
@@ -446,6 +459,17 @@ final class TvController {
     func nudgeSubtitleOnTv(delayMs: Int64) {
         // The TV takes at most ten minutes either way; a larger difference would be refused without a word.
         Task { _ = await sendCommand("subtitle_delay", arguments: ["delay_ms": min(max(delayMs, -600_000), 600_000)]) }
+    }
+
+    /// Tells a playing TV to fetch the newly added, adjusted or removed subtitle right away (best effort, silent).
+    func notifySubtitlesChanged(_ item: LibraryItem) {
+        guard let current = nowPlaying, paired else { return }
+        let same = current.id == item.id || (current.catalogItemId != nil && current.catalogItemId == item.catalogItemId)
+        guard same else { return }
+        let target = playingTvDeviceId ?? pairing.tvs.last?.deviceId
+        Task {
+            _ = await TvCommandSender.send(pairing: pairing, client: catalog(), command: "reload_subtitles", household: householdTvsCache, castTargetDeviceId: target)
+        }
     }
 
     struct SentCommand { var tvName: String; var outcome: Outcome; var latest: Bool; var deviceId: String? }
@@ -533,35 +557,86 @@ final class TvController {
         return SentCommand(tvName: sentName, outcome: outcome, latest: generation == commandGeneration, deviceId: deviceId)
     }
 
-    /// CAB-57: the remote follows the TV (a title ended or paused there) instead of the last command this phone sent.
-    func startFollowing() {
-        guard followTask == nil || followTask?.isCancelled == true else { return }
-        followTask = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(tvFollowPollMs))
-                guard let self, let current = self.nowPlaying, self.appVisible else { if self?.nowPlaying == nil { break } else { continue } }
-                guard let deviceId = self.playingTvDeviceId ?? self.pairing.tvs.last?.deviceId, let token = self.token else { break }
-                guard let report = await self.catalog().tvPlayback(token: token, deviceId: deviceId) else { continue }
-                guard self.nowPlaying != nil else { break }
-                // Right after our own command the report can still carry the old level; same shield as followTv.
-                if let vol = report.volume, (0...100).contains(vol), Int64(Date().timeIntervalSince(self.ownCommandAt) * 1000) >= ownCommandShieldMs {
-                    self.tvVolumes[deviceId] = Double(vol) / 100.0
+    @discardableResult
+    private func applyTvPlaybackReport(_ report: TvPlayback, deviceId: String) -> Bool {
+        guard !castPlaybackOwned else { return false }
+        let current = nowPlaying
+        // Right after our own command the report can still carry the old level; same shield as followTv.
+        if let vol = report.volume, (0...100).contains(vol), Int64(Date().timeIntervalSince(ownCommandAt) * 1000) >= ownCommandShieldMs {
+            tvVolumes[deviceId] = Double(vol) / 100.0
+        }
+        switch followTv(report, nowPlayingId: current?.id, sinceOwnCommandMs: Int64(Date().timeIntervalSince(ownCommandAt) * 1000), nowPlayingCatalogId: current?.catalogItemId) {
+        case .keep:
+            return false
+        case .stopped:
+            if current != nil && (playingTvDeviceId == nil || playingTvDeviceId == deviceId) {
+                nowPlaying = nil; paused = false; playingTvDeviceId = nil; finishPlaybackTracking()
+            }
+            return false
+        case .playing(let isPaused):
+            if current != nil {
+                playingTvDeviceId = deviceId
+                recordTvPosition(report)
+                if paused != isPaused { paused = isPaused }
+            }
+            return true
+        case .other(let videoId, let originId, let isPaused):
+            if let other = matchPlayingItem(items(), videoId: videoId, originId: originId) {
+                unmatchedPlayingKey = nil
+                playingTvDeviceId = deviceId
+                beginPlaybackTracking(other, confirmedStart: true)
+                recordTvPosition(report)
+                nowPlaying = other
+                paused = isPaused
+                return true
+            } else {
+                if current != nil && (playingTvDeviceId == nil || playingTvDeviceId == deviceId) {
+                    nowPlaying = nil; paused = false; finishPlaybackTracking()
                 }
-                switch followTv(report, nowPlayingId: current.id, sinceOwnCommandMs: Int64(Date().timeIntervalSince(self.ownCommandAt) * 1000)) {
-                case .keep: break
-                case .stopped: self.nowPlaying = nil; self.paused = false; self.finishPlaybackTracking()
-                case .playing(let isPaused):
-                    self.recordTvPosition(report)
-                    if self.paused != isPaused { self.paused = isPaused }
-                case .other(let videoId, let originId, let isPaused):
-                    let other = self.items().first { $0.id == videoId || $0.id == originId }
-                    self.beginPlaybackTracking(other, confirmedStart: other != nil)
-                    if other != nil { self.recordTvPosition(report) }
-                    self.nowPlaying = other
-                    self.paused = other != nil && isPaused
+                let key = "\(videoId ?? "")|\(originId ?? "")"
+                if key != unmatchedPlayingKey {
+                    unmatchedPlayingKey = key
+                    Task { await self.syncLibrary() }
+                }
+                return false
+            }
+        }
+    }
+
+    /// CAB-57: while the app is open and paired to a TV, follow what the TV reports so TV-started titles appear in Library and Remote,
+    /// and pauses/stops stay in sync.
+    func startFollowing(immediate: Bool = false) {
+        if immediate { followTask?.cancel(); followTask = nil }
+        else if followTask != nil && followTask?.isCancelled == false { return }
+        followTask = Task { [weak self] in
+            var first = immediate
+            while !Task.isCancelled {
+                guard let self, self.paired, self.appVisible, !self.castPlaybackOwned else { break }
+                if !first {
+                    let interval = self.nowPlaying != nil ? tvFollowPollMs : tvIdleFollowPollMs
+                    try? await Task.sleep(for: .milliseconds(interval))
+                }
+                first = false
+                guard !Task.isCancelled, self.paired, self.appVisible, !self.castPlaybackOwned else { break }
+                guard let token = self.token else { break }
+                let primaryId = self.playingTvDeviceId ?? self.pairing.tvs.last?.deviceId
+                var candidates: [String] = []
+                if self.nowPlaying != nil {
+                    if let primaryId { candidates = [primaryId] }
+                } else {
+                    var seen = Set<String>()
+                    for id in ([primaryId] + self.pairing.tvs.reversed().map(\.deviceId)).compactMap({ $0 }) where seen.insert(id).inserted {
+                        candidates.append(id)
+                    }
+                }
+                if candidates.isEmpty { break }
+                for deviceId in candidates {
+                    guard !Task.isCancelled, self.appVisible, !self.castPlaybackOwned else { break }
+                    guard let report = await self.catalog().tvPlayback(token: token, deviceId: deviceId) else { continue }
+                    if self.applyTvPlaybackReport(report, deviceId: deviceId) { break }
                 }
             }
-            self?.followTask = nil
+            if !Task.isCancelled { self?.followTask = nil }
         }
     }
 

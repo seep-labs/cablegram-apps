@@ -374,6 +374,8 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                     onRemotePlaybackResult = { reason -> viewModel.remotePlaybackResult(screen.video.id, reason) },
                     onPlayerEvent = viewModel::castPlayerEvent,
                     onRenewPlayback = { viewModel.renewPlayback(screen.video.id) },
+                    subtitleRefreshVersion = viewModel.subtitleRefreshVersion,
+                    onReloadSubtitles = { viewModel.fetchPlayingSubtitles(screen.video.id) },
                     onBack = viewModel::closePlayer,
                 )
                 is ScreenState.TelegramPassword -> TelegramPasswordScreen(

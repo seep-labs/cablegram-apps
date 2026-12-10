@@ -124,7 +124,10 @@ final class SubtitleFlowModel {
                     let body = String(decoding: try JSONEncoder().encode(try await engine.selected(best, automatic: true)), as: UTF8.self)
                     discovery.selected = try JSONDecoder().decode(SubtitleSelection.self, from: Data(try await controller.request("selected-track", token: token, method: "POST", body: body).utf8))
                 }
-                if discovery.selected != nil { controller.refreshStatus(item) }
+                if discovery.selected != nil {
+                    controller.refreshStatus(item)
+                    controller.onSubtitlesChanged(item)
+                }
                 if !closed { stage = .results(discovery) }
             } catch is CancellationError {
             } catch { if !Task.isCancelled, !closed { stage = .failed(errorMessage((error as? LocalSubtitleError)?.code)) } }
@@ -161,6 +164,7 @@ final class SubtitleFlowModel {
         let prepared = match.cues != nil ? match : try await engine.prepare(match)
         let body = String(decoding: try JSONEncoder().encode(try await engine.selected(prepared)), as: UTF8.self)
         let saved = try JSONDecoder().decode(SubtitleSelection.self, from: Data(try await controller.request("selected-track", token: token, method: "POST", body: body).utf8))
+        controller.onSubtitlesChanged(item)
         selected(discovery, prepared, saved.id)
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.font.FontWeight
 import app.cablegram.phone.remote.RemoteScreen
@@ -330,8 +331,9 @@ private fun LibraryHome(viewModel: PhoneViewModel) {
     val fullRow: (LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }
     val gridState = rememberLazyGridState()
     val showContinue = viewModel.items.isNotEmpty() && !query.hasFilters && continueWatching(viewModel.items).isNotEmpty()
-    // Items before the filter bar: header, search, TV line, the two optional notes, the Continue watching row.
-    val barIndex = 3 + (if (viewModel.scanProgress != null) 1 else 0) + (if (viewModel.status != null) 1 else 0) + (if (showContinue) 1 else 0)
+    val playingNow = viewModel.nowPlaying
+    // Items before the filter bar: header, search, TV line, Now Playing card, the two optional notes, the Continue watching row.
+    val barIndex = 3 + (if (playingNow != null) 1 else 0) + (if (viewModel.scanProgress != null) 1 else 0) + (if (viewModel.status != null) 1 else 0) + (if (showContinue) 1 else 0)
     val pinBar by remember(barIndex) { derivedStateOf { gridState.firstVisibleItemIndex > barIndex } }
     val onFiltersChange: (LibraryQuery) -> Unit = viewModel::updateLibraryFilters
     val selectionFor: (List<String>) -> CardSelection? = { ids ->
@@ -400,6 +402,9 @@ private fun LibraryHome(viewModel: PhoneViewModel) {
                     Icon(if (viewModel.librarySyncState == LibrarySyncState.Completed) Icons.Default.Check else Icons.Default.Sync, syncLabel, tint = VlcOrange)
                 }
             }
+        }
+        playingNow?.let { playing ->
+            item(span = fullRow, key = "now_playing") { NowPlayingLibraryCard(viewModel, playing) }
         }
         viewModel.scanProgress?.let { item(span = fullRow) { StatusNote(it) } }
         viewModel.status?.let { item(span = fullRow) { StatusNote(it) } }
@@ -1681,6 +1686,43 @@ private fun DeleteDialog(viewModel: PhoneViewModel, item: LibraryItem) {
 @Composable
 private fun StackedDialogButtons(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, content = content)
+}
+
+@Composable
+private fun NowPlayingLibraryCard(viewModel: PhoneViewModel, item: LibraryItem) {
+    val ui = androidx.compose.ui.platform.LocalContext.current.resources
+    val statusLine = (if (viewModel.paused) ui.getString(R.string.ui_paused_on_a7fb4a) else ui.getString(R.string.ui_playing_on_d56a8e)) + viewModel.nowPlayingTvName
+    Surface(
+        onClick = { viewModel.openItem(item) },
+        color = VlcPanel,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, VlcOrange.copy(alpha = 0.45f)),
+        modifier = Modifier.fillMaxWidth().maestro("library_now_playing"),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            MediaArtwork(item, Modifier.width(56.dp).height(84.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(statusLine, color = VlcOrange, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(item.title, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (viewModel.canManageSubtitles(item)) {
+                    OutlinedButton(
+                        onClick = { viewModel.openSubtitles(item) },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.heightIn(min = 36.dp).maestro("library_now_playing_subtitles"),
+                    ) {
+                        Icon(Icons.Default.Subtitles, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(ui.getString(R.string.ui_subtitles_0ee695), style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+            Icon(Icons.Default.ChevronRight, ui.getString(R.string.ui_view_title_c9916d), tint = VlcMuted)
+        }
+    }
 }
 
 @Composable

@@ -29,6 +29,8 @@ public enum TvFollow: Sendable, Equatable {
 
 /// How often the phone asks while a title plays on a TV and the app is open.
 public let tvFollowPollMs: Int64 = 3_000
+/// How often the phone checks an idle paired TV while the app is open, so TV-started playback appears on the phone.
+public let tvIdleFollowPollMs: Int64 = 6_000
 /// For this long after the phone's own command, a TV report made before it is not trusted (CAB-57).
 public let ownCommandShieldMs: Int64 = 10_000
 /// A "playing" TV refreshes its report every 15 s; one this old has stopped reporting.
@@ -39,7 +41,7 @@ public let tvGoneMs: Int64 = 20_000
 /// CAB-57: the phone's remote follows the TV instead of the last command it sent. `sinceOwnCommandMs` is how long ago this phone's
 /// last command was answered: shortly after it, a report older than that may predate the command's effect. Later the TV's newest
 /// report wins, even an old one: a stopped or paused TV does not report again.
-public func followTv(_ report: TvPlayback, nowPlayingId: String?, sinceOwnCommandMs: Int64) -> TvFollow {
+public func followTv(_ report: TvPlayback, nowPlayingId: String?, sinceOwnCommandMs: Int64, nowPlayingCatalogId: String? = nil) -> TvFollow {
     guard let age = report.ageMs, report.state != "unknown" else { return .keep }
     if age >= sinceOwnCommandMs && sinceOwnCommandMs < ownCommandShieldMs { return .keep }
     if !report.online && age > tvGoneMs { return .stopped }
@@ -48,8 +50,25 @@ public func followTv(_ report: TvPlayback, nowPlayingId: String?, sinceOwnComman
     case "playing", "paused":
         let paused = report.state == "paused"
         if report.state == "playing" && age > tvPlayingStaleMs { return .stopped }
-        if nowPlayingId == nil || nowPlayingId == report.videoId || nowPlayingId == report.originId { return .playing(paused: paused) }
-        return .other(videoId: report.videoId, originId: report.originId, paused: paused)
+        let sameTitle = nowPlayingId != nil && (
+            nowPlayingId == report.videoId ||
+            nowPlayingId == report.originId ||
+            (nowPlayingCatalogId != nil && nowPlayingCatalogId == report.videoId)
+        )
+        if sameTitle { return .playing(paused: paused) }
+        if report.videoId != nil || report.originId != nil { return .other(videoId: report.videoId, originId: report.originId, paused: paused) }
+        return .playing(paused: paused)
     default: return .keep
+    }
+}
+
+/// Matches a TV playback report (`videoId` catalog UUID and/or `originId` local identity) to a phone library item.
+public func matchPlayingItem(_ items: [LibraryItem], videoId: String?, originId: String?) -> LibraryItem? {
+    let hasVideo = !(videoId ?? "").isEmpty
+    let hasOrigin = !(originId ?? "").isEmpty
+    guard hasVideo || hasOrigin else { return nil }
+    return items.first { item in
+        (hasVideo && (item.id == videoId || item.catalogItemId == videoId)) ||
+        (hasOrigin && (item.id == originId || item.catalogItemId == originId))
     }
 }
