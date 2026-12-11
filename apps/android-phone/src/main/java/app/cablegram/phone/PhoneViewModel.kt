@@ -91,6 +91,8 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     private var lastCastDeviceStatus: CastDeviceStatus? = null
 
     fun setCastVisible(visible: Boolean) {
+        // Back in the app: the remote may again point at whichever TV is playing, even after a pick by hand.
+        if (visible && !castVisible) manualTvChoice = false
         castVisible = visible
         if (visible) followTvPlayback(immediate = true)
         if (castConnect && castSender == null) {
@@ -3265,6 +3267,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     fun selectTv(tv: PairedTv) {
         if (tv == pairing.tvs.lastOrNull()) return
         if (tv !in pairing.tvs) return
+        manualTvChoice = true
         pairing.tvs = pairing.tvs.filterNot { it.pin == tv.pin } + tv
         tvs = pairing.tvs
         tvName = pairing.tvName
@@ -3618,6 +3621,8 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
 
     /** The TV the current title was started on, and when this phone's last command was answered (CAB-57). */
     private var playingTvDeviceId by mutableStateOf<String?>(null)
+    /** The person chose a TV in the Remote since the app came to the front; following playback must not move it. */
+    private var manualTvChoice = false
     private var ownCommandAt = 0L
     private var followJob: Job? = null
     /** Avoids re-syncing repeatedly if a TV is playing a title that is not in this profile's library. */
@@ -3690,13 +3695,28 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                 val candidates = if (nowPlayingState != null) listOfNotNull(primaryId)
                 else (listOfNotNull(primaryId) + pairing.tvs.asReversed().mapNotNull { it.deviceId }).distinct()
                 if (candidates.isEmpty()) break
+                val online = LinkedHashMap<String, Boolean>()
+                var playingId: String? = null
                 for (deviceId in candidates) {
                     if (!isActive || !castVisible || castPlaybackOwned) break
                     val report = catalog().tvPlayback(token, deviceId) ?: continue
-                    if (applyTvPlaybackReport(deviceId, report)) break
+                    online[deviceId] = report.online
+                    if (applyTvPlaybackReport(deviceId, report)) { playingId = deviceId; break }
+                }
+                if (isActive && castVisible && !castPlaybackOwned) {
+                    tvToSelect(pairing.tvs.lastOrNull()?.deviceId, playingId, online, manualTvChoice)?.let(::pointRemoteAt)
                 }
             }
         }
+    }
+
+    /** Makes [deviceId] the TV the remote and its commands go to, without disturbing what is playing. */
+    private fun pointRemoteAt(deviceId: String) {
+        val tv = pairing.tvs.firstOrNull { it.deviceId == deviceId } ?: return
+        if (tv == pairing.tvs.lastOrNull()) return
+        pairing.tvs = pairing.tvs.filterNot { it.pin == tv.pin } + tv
+        tvs = pairing.tvs
+        tvName = pairing.tvName
     }
 
     /** Counts sends, so only the newest command narrates [remoteStatus]. */

@@ -72,3 +72,13 @@ public func matchPlayingItem(_ items: [LibraryItem], videoId: String?, originId:
         (hasOrigin && (item.id == originId || item.catalogItemId == originId))
     }
 }
+
+/// Which paired TV the remote should point at after a round of playback reports, or nil to keep `selectedId`.
+/// A TV that is playing wins; with nothing playing, an offline selection gives way to the first online TV in
+/// `online` (in poll order). A TV the person picked by hand (`manualChoice`) is never overridden.
+public func tvToSelect(selectedId: String?, playingId: String?, online: [(id: String, online: Bool)], manualChoice: Bool) -> String? {
+    if manualChoice { return nil }
+    if let playingId { return playingId == selectedId ? nil : playingId }
+    if let selectedId, online.first(where: { $0.id == selectedId })?.online != false { return nil }
+    return online.first(where: { $0.online && $0.id != selectedId })?.id
+}

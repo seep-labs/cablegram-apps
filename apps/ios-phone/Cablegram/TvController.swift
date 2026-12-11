@@ -95,6 +95,8 @@ final class TvController {
     @ObservationIgnored private var seenApprovals = Set<String>()
     @ObservationIgnored private var castSender: CastSender?
     @ObservationIgnored private var castVisible = false
+    /// The person chose a TV in the Remote since the app came to the front; following playback must not move it.
+    @ObservationIgnored private var manualTvChoice = false
     @ObservationIgnored private var pickerTitle: LibraryItem?
     @ObservationIgnored private var pickerDiscoveryTask: Task<Void, Never>?
     @ObservationIgnored private var castRoutesTask: Task<Void, Never>?
@@ -268,6 +270,7 @@ final class TvController {
 
     func selectTv(_ tv: PairedTv) {
         guard tv != pairing.tvs.last, pairing.tvs.contains(tv) else { return }
+        manualTvChoice = true
         pairing.tvs = pairing.tvs.filter { $0.pin != tv.pin } + [tv]
         tvs = pairing.tvs
         tvName = pairing.tvName
@@ -295,6 +298,8 @@ final class TvController {
 
     /// The app came to the front or left it: Cast devices are looked for only while it is on screen.
     func setCastVisible(_ visible: Bool) {
+        // Back in the app: the remote may again point at whichever TV is playing, even after a pick by hand.
+        if visible && !castVisible { manualTvChoice = false }
         castVisible = visible
         if visible { startFollowing(immediate: true) }
         if pairing.castConnect, castSender == nil, CastSender.configured {
@@ -630,14 +635,29 @@ final class TvController {
                     }
                 }
                 if candidates.isEmpty { break }
+                var online: [(id: String, online: Bool)] = []
+                var playingId: String?
                 for deviceId in candidates {
                     guard !Task.isCancelled, self.appVisible, !self.castPlaybackOwned else { break }
                     guard let report = await self.catalog().tvPlayback(token: token, deviceId: deviceId) else { continue }
-                    if self.applyTvPlaybackReport(report, deviceId: deviceId) { break }
+                    online.append((deviceId, report.online))
+                    if self.applyTvPlaybackReport(report, deviceId: deviceId) { playingId = deviceId; break }
+                }
+                if !Task.isCancelled, self.appVisible, !self.castPlaybackOwned,
+                   let target = tvToSelect(selectedId: self.pairing.tvs.last?.deviceId, playingId: playingId, online: online, manualChoice: self.manualTvChoice) {
+                    self.pointRemote(at: target)
                 }
             }
             if !Task.isCancelled { self?.followTask = nil }
         }
+    }
+
+    /// Makes `deviceId` the TV the remote and its commands go to, without disturbing what is playing.
+    private func pointRemote(at deviceId: String) {
+        guard let tv = pairing.tvs.first(where: { $0.deviceId == deviceId }), tv != pairing.tvs.last else { return }
+        pairing.tvs = pairing.tvs.filter { $0.pin != tv.pin } + [tv]
+        tvs = pairing.tvs
+        tvName = pairing.tvName
     }
 
     // MARK: Approvals (private titles, profile lock)

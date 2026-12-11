@@ -1126,4 +1126,5 @@
     <string name="telegram_other_account_signed_out">"Dieses Telefon war bei Telegram als %1$s angemeldet, aber dieses Cablegram-Konto nutzt %2$s. Cablegram hat %1$s auf diesem Telefon abgemeldet. Verbinde hier %2$s, um Videos hinzuzufügen und Fernseher freizugeben."</string>
     <string name="telegram_unused_account_signed_out">"Dieses Telefon war bei Telegram als %1$s angemeldet. Dieses Telegram-Konto wird von diesem Cablegram-Konto nicht genutzt. Cablegram hat es auf diesem Telefon abgemeldet."</string>
     <string name="telegram_replaced_account">"Telegram %1$s ersetzt jetzt %2$s für dieses Cablegram-Konto. Videos aus dem Mediathek-Kanal von %2$s sind nicht mehr verfügbar, und Fernseher, die mit %2$s angemeldet sind, melden sich ab."</string>
+    <string name="ui_open_remote" formatted="false">"Fernbedienung öffnen"</string>
 </resources>

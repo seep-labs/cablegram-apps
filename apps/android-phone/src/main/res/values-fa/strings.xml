@@ -1126,4 +1126,5 @@
     <string name="telegram_other_account_signed_out">"این گوشی با حساب %1$s وارد تلگرام شده بود، اما این حساب Cablegram از %2$s استفاده می‌کند. Cablegram حساب %1$s را روی این گوشی از تلگرام خارج کرد. برای افزودن ویدیو و تأیید تلویزیون‌ها، %2$s را اینجا متصل کنید."</string>
     <string name="telegram_unused_account_signed_out">"این گوشی با حساب %1$s وارد تلگرام شده بود که این حساب Cablegram از آن استفاده نمی‌کند. Cablegram آن را روی این گوشی از تلگرام خارج کرد."</string>
     <string name="telegram_replaced_account">"حساب تلگرام %1$s اکنون جای %2$s را برای این حساب Cablegram می‌گیرد. ویدیوهای کانال کتابخانهٔ %2$s دیگر در دسترس نیستند و تلویزیون‌هایی که با %2$s وارد شده‌اند خارج می‌شوند."</string>
+    <string name="ui_open_remote" formatted="false">"باز کردن کنترل از راه دور"</string>
 </resources>

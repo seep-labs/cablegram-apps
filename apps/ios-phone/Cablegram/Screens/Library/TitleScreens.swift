@@ -220,13 +220,37 @@ struct DetailOverlay: View {
                 if let left = remainingDuration(item) { Text(L("ui_left_bc8cab", left)).font(.system(.caption)).foregroundStyle(Color.phoneMuted) }
             }
         }
-        Button { viewModel.tv.playOnTv(item) } label: {
+        if viewModel.paired, let tv = viewModel.tv, tv.nowPlaying?.id == item.id {
+            // Already on the TV: control it here instead of offering to start it again.
+            Text(verbatim: L(tv.paused ? "ui_paused_on_a7fb4a" : "ui_playing_on_d56a8e") + tv.nowPlayingTvName)
+                .font(PhoneFont.titleMedium).foregroundStyle(Color.phoneAccent).accessibilityIdentifier(MaestroIds.detailNowPlaying)
             HStack(spacing: 8) {
-                Image(systemName: "play.fill")
-                Text(key: sourceUnavailable ? "ui_source_unavailable_a3feb8" : viewModel.paired ? "ui_play_on_tv_f47dcd" : "ui_connect_a_tv_to_play_c4ff0b")
+                Button { tv.togglePlayPause() } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: tv.paused ? "play.fill" : "pause.fill")
+                        Text(key: tv.paused ? "ui_resume_playback_b19825" : "ui_pause_playback_65a4a8").lineLimit(1)
+                    }
+                }
+                .buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier(MaestroIds.detailPauseTv)
+                if viewModel.legacyRemote {
+                    Button { viewModel.closeItem(); viewModel.selectTab(.remote) } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "tv")
+                            Text(key: "ui_open_remote").lineLimit(1)
+                        }
+                    }
+                    .buttonStyle(OutlinedButtonStyle()).accessibilityIdentifier(MaestroIds.detailOpenRemote)
+                }
             }
+        } else {
+            Button { viewModel.tv.playOnTv(item) } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "play.fill")
+                    Text(key: sourceUnavailable ? "ui_source_unavailable_a3feb8" : viewModel.paired ? "ui_play_on_tv_f47dcd" : "ui_connect_a_tv_to_play_c4ff0b")
+                }
+            }
+            .buttonStyle(PrimaryButtonStyle()).disabled(sourceUnavailable || viewModel.busy).accessibilityIdentifier(MaestroIds.detailPlayTv)
         }
-        .buttonStyle(PrimaryButtonStyle()).disabled(sourceUnavailable || viewModel.busy).accessibilityIdentifier(MaestroIds.detailPlayTv)
         if let status = viewModel.tv.remoteStatus { Text(status).font(.system(.caption)).foregroundStyle(Color.phoneMuted) }
         if sourceUnavailable {
             Text(key: item.householdOnly ? "ui_this_title_is_in_your_household_library_but_its_file_i_7fef21" : "ui_reconnect_the_original_storage_or_restore_the_file_on__42719e")
