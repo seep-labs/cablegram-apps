@@ -75,3 +75,15 @@ fun matchPlayingItem(items: List<LibraryItem>, videoId: String?, originId: Strin
             (originId != null && (item.id == originId || item.catalogItemId == originId))
     }
 }
+
+/**
+ * Which paired TV the remote should point at after a round of playback reports, or null to keep [selectedId].
+ * A TV that is playing wins; with nothing playing, an offline selection gives way to the first online TV in
+ * [online] (in poll order). A TV the person picked by hand ([manualChoice]) is never overridden.
+ */
+fun tvToSelect(selectedId: String?, playingId: String?, online: Map<String, Boolean>, manualChoice: Boolean): String? {
+    if (manualChoice) return null
+    if (playingId != null) return playingId.takeIf { it != selectedId }
+    if (selectedId != null && online[selectedId] != false) return null
+    return online.entries.firstOrNull { it.value && it.key != selectedId }?.key
+}

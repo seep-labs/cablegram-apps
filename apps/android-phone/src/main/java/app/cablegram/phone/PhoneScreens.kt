@@ -1576,7 +1576,26 @@ private fun DetailOverlay(viewModel: PhoneViewModel, item: LibraryItem) {
                     Text(remainingLabel(item, resources = ui), color = VlcMuted, style = MaterialTheme.typography.bodySmall)
                 }
             }
-            Button(onClick = { viewModel.playOnTv(item) }, enabled = !sourceUnavailable && !viewModel.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).maestro(MaestroIds.DETAIL_PLAY_TV)) {
+            if (viewModel.paired && viewModel.nowPlaying?.id == item.id) {
+                // Already on the TV: control it here instead of offering to start it again.
+                Text(
+                    (if (viewModel.paused) ui.getString(R.string.ui_paused_on_a7fb4a) else ui.getString(R.string.ui_playing_on_d56a8e)) + viewModel.nowPlayingTvName,
+                    color = VlcOrange, style = MaterialTheme.typography.labelLarge, modifier = Modifier.maestro(MaestroIds.DETAIL_NOW_PLAYING),
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = viewModel::togglePlayPause, modifier = Modifier.weight(1f).heightIn(min = 54.dp).maestro(MaestroIds.DETAIL_PAUSE_TV)) {
+                        Icon(if (viewModel.paused) Icons.Default.PlayArrow else Icons.Default.Pause, null); Spacer(Modifier.width(8.dp))
+                        Text(if (viewModel.paused) ui.getString(R.string.ui_resume_playback_b19825) else ui.getString(R.string.ui_pause_playback_65a4a8), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (viewModel.legacyRemote) OutlinedButton(
+                        onClick = { viewModel.tab = PhoneTab.Remote; viewModel.closeItem() },
+                        modifier = Modifier.weight(1f).heightIn(min = 54.dp).maestro(MaestroIds.DETAIL_OPEN_REMOTE),
+                    ) {
+                        Icon(Icons.Default.Tv, null); Spacer(Modifier.width(8.dp))
+                        Text(ui.getString(R.string.ui_open_remote), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            } else Button(onClick = { viewModel.playOnTv(item) }, enabled = !sourceUnavailable && !viewModel.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).maestro(MaestroIds.DETAIL_PLAY_TV)) {
                 Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(8.dp))
                 Text(if (sourceUnavailable) ui.getString(R.string.ui_source_unavailable_a3feb8) else if (viewModel.paired) ui.getString(R.string.ui_play_on_tv_f47dcd) else ui.getString(R.string.ui_connect_a_tv_to_play_c4ff0b))
             }

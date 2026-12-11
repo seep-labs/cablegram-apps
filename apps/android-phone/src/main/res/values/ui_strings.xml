@@ -1089,4 +1089,5 @@
     <string name="telegram_other_account_signed_out">"This phone was signed in to Telegram as %1$s, but this Cablegram account uses %2$s. Cablegram signed %1$s out on this phone. Connect %2$s here to add videos and approve TVs."</string>
     <string name="telegram_unused_account_signed_out">"This phone was signed in to Telegram as %1$s, which this Cablegram account doesn\'t use. Cablegram signed it out on this phone."</string>
     <string name="telegram_replaced_account">"Telegram %1$s now replaces %2$s for this Cablegram account. Videos from the %2$s library channel aren\'t available any more, and TVs signed in to %2$s sign out."</string>
+    <string name="ui_open_remote" formatted="false">"Open remote"</string>
 </resources>

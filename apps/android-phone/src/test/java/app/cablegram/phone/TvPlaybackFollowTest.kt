@@ -85,4 +85,24 @@ class TvPlaybackFollowTest {
         assertEquals(remote, matchPlayingItem(items, videoId = "cat-2", originId = "other-phone-id"))
         assertEquals(null, matchPlayingItem(items, videoId = "missing", originId = "missing"))
     }
+
+    @Test
+    fun `the remote points at the TV that is playing`() {
+        assertEquals("b", tvToSelect("a", playingId = "b", online = mapOf("a" to true, "b" to true), manualChoice = false))
+        assertEquals(null, tvToSelect("a", playingId = "a", online = mapOf("a" to true), manualChoice = false))
+    }
+
+    @Test
+    fun `with nothing playing an offline selection gives way to an online TV`() {
+        assertEquals("c", tvToSelect("a", playingId = null, online = mapOf("a" to false, "b" to false, "c" to true), manualChoice = false))
+        assertEquals(null, tvToSelect("a", playingId = null, online = mapOf("a" to true, "b" to true), manualChoice = false))
+        assertEquals(null, tvToSelect("a", playingId = null, online = mapOf("a" to false, "b" to false), manualChoice = false))
+        // No report for the selected TV (an older server): keep it.
+        assertEquals(null, tvToSelect("a", playingId = null, online = mapOf("b" to true), manualChoice = false))
+    }
+
+    @Test
+    fun `a TV picked by hand is kept`() {
+        assertEquals(null, tvToSelect("a", playingId = "b", online = mapOf("a" to false, "b" to true), manualChoice = true))
+    }
 }

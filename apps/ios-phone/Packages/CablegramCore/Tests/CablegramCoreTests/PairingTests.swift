@@ -357,3 +357,21 @@ private final class VirtualTime: @unchecked Sendable {
         #expect(playedSecondsForFeedback(startPositionMs: nil, maxPositionMs: 0, confirmedAt: nil, now: start) == 0, "no confirmed start")
     }
 }
+
+@Suite struct RemoteTvChoiceTests {
+    @Test func theRemotePointsAtTheTVThatIsPlaying() {
+        #expect(tvToSelect(selectedId: "a", playingId: "b", online: [("a", true), ("b", true)], manualChoice: false) == "b")
+        #expect(tvToSelect(selectedId: "a", playingId: "a", online: [("a", true)], manualChoice: false) == nil)
+    }
+
+    @Test func withNothingPlayingAnOfflineSelectionGivesWayToAnOnlineTV() {
+        #expect(tvToSelect(selectedId: "a", playingId: nil, online: [("a", false), ("b", false), ("c", true)], manualChoice: false) == "c")
+        #expect(tvToSelect(selectedId: "a", playingId: nil, online: [("a", true), ("b", true)], manualChoice: false) == nil)
+        #expect(tvToSelect(selectedId: "a", playingId: nil, online: [("a", false), ("b", false)], manualChoice: false) == nil)
+        #expect(tvToSelect(selectedId: "a", playingId: nil, online: [("b", true)], manualChoice: false) == nil, "no report for the selection: keep it")
+    }
+
+    @Test func aTVPickedByHandIsKept() {
+        #expect(tvToSelect(selectedId: "a", playingId: "b", online: [("a", false), ("b", true)], manualChoice: true) == nil)
+    }
+}
