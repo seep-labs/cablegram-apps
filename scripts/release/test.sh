@@ -100,6 +100,33 @@ expect_fail "checksums fail on an unexpected artifact" "unexpected artifact" "$h
 fill
 expect_fail "checksums fail for another tag" "missing expected artifact" "$here/checksums.sh" v2.0.0 "$sums"
 
+# Play release notes: <app>/release-notes/<version>/whatsnew-<language>, required for final tags.
+notes() { "$here/play-notes.sh" "$work/app" "$1"; }
+rm -rf "$work/app"; mkdir -p "$work/app/release-notes/1.2.0"
+echo "Bug fixes" > "$work/app/release-notes/1.2.0/whatsnew-en-US"
+[[ "$(notes v1.2.0 2>/dev/null)" == "$work/app/release-notes/1.2.0" ]] && ok "finds the notes of a final tag" || bad "finds the notes of a final tag"
+[[ "$(notes v1.2.0-rc3 2>/dev/null)" == "$work/app/release-notes/1.2.0" ]] && ok "a release candidate uses the notes of its version" || bad "a release candidate uses the notes of its version"
+expect_fail "a final tag fails without notes" "missing Play release notes" notes v1.3.0
+[[ -z "$(notes v1.3.0-rc1 2>/dev/null)" ]] && notes v1.3.0-rc1 >/dev/null 2>&1 && ok "a release candidate may have no notes" || bad "a release candidate may have no notes"
+python3 -c 'print("ك" * 500)' > "$work/app/release-notes/1.2.0/whatsnew-ar"
+expect_pass "500 characters fit, counted as characters" notes v1.2.0
+python3 -c 'print("x" * 501)' > "$work/app/release-notes/1.2.0/whatsnew-ar"
+expect_fail "fails over 500 characters" "too long" notes v1.2.0
+: > "$work/app/release-notes/1.2.0/whatsnew-ar"
+expect_fail "fails on empty notes" "empty Play release notes" notes v1.2.0
+rm "$work/app/release-notes/1.2.0/whatsnew-ar"; echo x > "$work/app/release-notes/1.2.0/notes.txt"
+expect_fail "fails on a misnamed file" "unexpected file" notes v1.2.0
+rm "$work/app/release-notes/1.2.0/notes.txt" "$work/app/release-notes/1.2.0/whatsnew-en-US"; echo Fix > "$work/app/release-notes/1.2.0/whatsnew-de-DE"
+expect_fail "fails without English notes" "has no whatsnew-en-US" notes v1.2.0
+# Every notes folder in the repository must pass, so a mistake shows up in the pull request, not at release time.
+for app in android-phone android-tv; do
+  for d in "$root/apps/$app/release-notes"/*/; do
+    [[ -d "$d" ]] || continue
+    v=$(basename "$d")
+    expect_pass "$app notes for $v are valid" "$here/play-notes.sh" "$root/apps/$app" "v$v"
+  done
+done
+
 # The scripts and the Gradle split configuration must agree on the ABIs.
 default_abis=$(sed -n 's/^ABIS=\${ABIS:-"\(.*\)"}$/\1/p' "$here/package-artifacts.sh")
 checks_abis=$(sed -n 's/^ABIS=\${ABIS:-"\(.*\)"}$/\1/p' "$here/checksums.sh")
