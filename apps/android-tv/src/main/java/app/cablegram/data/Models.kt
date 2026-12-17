@@ -142,6 +142,8 @@ data class Profile(
     @JsonNames("avatar_url")
     @SerialName("avatarUrl") val avatarUrl: String? = null,
     @SerialName("ui_language") val uiLanguage: String = "en",
+    /** How this profile's subtitles look (#241); null or absent means the defaults. See [app.cablegram.player.SubtitleStyle]. */
+    @SerialName("subtitle_style") val subtitleStyle: JsonElement? = null,
 ) {
     fun resolvedAvatarUrl(apiBaseUrl: String = BuildConfig.API_BASE_URL): String? {
         val url = avatarUrl?.trim().orEmpty()

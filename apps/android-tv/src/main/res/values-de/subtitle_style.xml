@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Player Settings: the profile's subtitle look (#241). -->
+<resources>
+    <string name="subtitle_style_heading">Untertitel-Darstellung</string>
+    <string name="subtitle_style_size">Größe</string>
+    <string name="subtitle_style_color">Farbe</string>
+    <string name="subtitle_style_background">Hintergrund</string>
+    <string name="subtitle_style_edge">Rand</string>
+    <string name="subtitle_style_bold">Fett</string>
+    <string name="subtitle_style_small">Klein</string>
+    <string name="subtitle_style_medium">Mittel</string>
+    <string name="subtitle_style_large">Groß</string>
+    <string name="subtitle_style_x_large">Sehr groß</string>
+    <string name="subtitle_style_white">Weiß</string>
+    <string name="subtitle_style_yellow">Gelb</string>
+    <string name="subtitle_style_cyan">Cyan</string>
+    <string name="subtitle_style_green">Grün</string>
+    <string name="subtitle_style_none">Keiner</string>
+    <string name="subtitle_style_translucent">Halbtransparent</string>
+    <string name="subtitle_style_solid">Deckend</string>
+    <string name="subtitle_style_outline">Kontur</string>
+    <string name="subtitle_style_shadow">Schlagschatten</string>
+    <string name="subtitle_style_on">An</string>
+    <string name="subtitle_style_off">Aus</string>
+</resources>

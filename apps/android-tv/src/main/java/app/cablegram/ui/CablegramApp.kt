@@ -377,6 +377,8 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                     subtitleRefreshVersion = viewModel.subtitleRefreshVersion,
                     onReloadSubtitles = { viewModel.fetchPlayingSubtitles(screen.video.id) },
                     onBack = viewModel::closePlayer,
+                    subtitleStyle = viewModel.subtitleStyle,
+                    onSubtitleStyleChange = viewModel::changeSubtitleStyle,
                 )
                 is ScreenState.TelegramPassword -> TelegramPasswordScreen(
                     status = viewModel.telegram.status.collectAsState().value,

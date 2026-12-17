@@ -825,6 +825,46 @@ class CablegramViewModel @JvmOverloads constructor(
     val activeProfileAvatarUrl: String?
         get() = profiles.firstOrNull { it.id == activeProfileId }?.resolvedAvatarUrl()
 
+    /** The open profile's subtitle look (#241): changed here, on the phone or on another TV. */
+    val subtitleStyle: app.cablegram.player.SubtitleStyle
+        get() = app.cablegram.player.SubtitleStyle.from(profiles.firstOrNull { it.id == activeProfileId }?.subtitleStyle)
+
+    private val subtitleStyleStore by lazy { app.cablegram.player.SubtitleStyleStore(getApplication()) }
+    private var subtitleStyleEditedAt = 0L
+    private var subtitleStyleSave: Job? = null
+
+    /** Shows the new look at once and saves it shortly after the last step, so stepping through values sends one request. */
+    fun changeSubtitleStyle(style: app.cablegram.player.SubtitleStyle) {
+        val profileId = activeProfileId ?: return
+        profiles = profiles.map { if (it.id == profileId) it.copy(subtitleStyle = style.toJson()) else it }
+        subtitleStyleEditedAt = android.os.SystemClock.elapsedRealtime()
+        rememberEngineSubtitleStyle()
+        val currentToken = token ?: return
+        if (isDemoMode) return
+        subtitleStyleSave?.cancel()
+        subtitleStyleSave = viewModelScope.launch {
+            delay(700)
+            runCatching { api.saveSubtitleStyle(profileId, style, currentToken) }
+                .onFailure { if (it is CancellationException) throw it; PairLog.w("Could not save the subtitle style", it) }
+        }
+    }
+
+    /** LibVLC takes the embedded-subtitle look only when it starts, so the next launch uses the open profile's. */
+    private fun rememberEngineSubtitleStyle() {
+        val raw = profiles.firstOrNull { it.id == activeProfileId }?.subtitleStyle
+        subtitleStyleStore.save(if (raw is kotlinx.serialization.json.JsonObject) app.cablegram.player.SubtitleStyle.from(raw) else null)
+    }
+
+    /** A look changed on the phone or another TV; a hint answering this TV's own change of a moment ago is ignored. */
+    private suspend fun refreshSubtitleStyles(accountToken: String) {
+        if (android.os.SystemClock.elapsedRealtime() - subtitleStyleEditedAt < 4_000) return
+        val fresh = runCatching { api.getProfiles(accountToken).profiles }
+            .onFailure { if (it is CancellationException) throw it }.getOrNull() ?: return
+        val byId = fresh.associateBy { it.id }
+        profiles = profiles.map { profile -> byId[profile.id]?.let { profile.copy(subtitleStyle = it.subtitleStyle) } ?: profile }
+        rememberEngineSubtitleStyle()
+    }
+
     val uiLanguage: String
         get() {
             val beforeSelection = screen is ScreenState.ProfilePicker || screen is ScreenState.Pairing ||
@@ -1599,6 +1639,7 @@ class CablegramViewModel @JvmOverloads constructor(
             suspend fun open() {
                 waitingSwitch = null
                 activeProfileId = profile.id
+                rememberEngineSubtitleStyle()
                 if (currentSessionId != null) authStore.setActiveSessionId(currentSessionId)
                 api.attachProfile(profile.id, currentToken)
                 noteUserActivity()
@@ -1936,6 +1977,11 @@ class CablegramViewModel @JvmOverloads constructor(
             }
             "profileSwitch" -> switchWake.trySend(Unit)
             "profiles" -> {
+                // With a profile open, only its subtitle look matters here (the picker reloads the list when it shows).
+                if (screen !is ScreenState.ProfilePicker) {
+                    if (account.token == token && activeProfileId != null && !isDemoMode) viewModelScope.launch { refreshSubtitleStyles(account.token) }
+                    return
+                }
                 // Only the idle picker shows the profile list; refreshing it must not disturb a PIN or an approval in progress.
                 val picker = screen as? ScreenState.ProfilePicker ?: return
                 if (picker.pending || picker.pinPromptFor != null || picker.awaitingPhoneFor != null || isDemoMode) return
