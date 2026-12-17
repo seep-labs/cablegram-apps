@@ -1,12 +1,17 @@
 // The player's remote-control state machine: a port of the Android TV app's PlaybackHud.kt, so D-pad behaviour in the
 // player is the same on every TV. Audio and subtitle delay rows are left out: an HTML <video> cannot shift either.
+import type { SubtitleStyleField } from "./subtitles";
 
 export type DpadKey = "up" | "down" | "left" | "right" | "ok" | "back";
 export type ControlsFocus = "rewind" | "playPause" | "fastForward" | "timeline" | "audioSubtitles" | "playerSettings";
 export type MenuSection = "audio" | "subtitles";
 export type OverlayMenu = "closed" | "audioSubtitles" | "playerSettings";
-export type SettingsRow = "speed" | "aspect";
-export const SETTINGS_ROWS: SettingsRow[] = ["speed", "aspect"];
+export type SettingsRow = "speed" | "aspect" | "subSize" | "subColor" | "subBackground" | "subEdge" | "subBold";
+export const SETTINGS_ROWS: SettingsRow[] = ["speed", "aspect", "subSize", "subColor", "subBackground", "subEdge", "subBold"];
+/** The subtitle-look rows and the style field each one steps. */
+export const SUBTITLE_STYLE_ROWS: Partial<Record<SettingsRow, SubtitleStyleField>> = {
+  subSize: "size", subColor: "color", subBackground: "background", subEdge: "edge", subBold: "bold",
+};
 
 export const ASPECTS = ["Fit", "Fill", "Crop", "16:9", "4:3", "Zoom"] as const;
 export type Aspect = (typeof ASPECTS)[number];
@@ -32,7 +37,9 @@ export type HudEffect =
   | { type: "exit" } | { type: "play" } | { type: "pause" }
   | { type: "seekBy"; deltaMs: number } | { type: "seekTo"; positionMs: number }
   | { type: "audio"; id: string } | { type: "subtitle"; id: string | null }
-  | { type: "speed"; rate: number } | { type: "aspect"; mode: Aspect };
+  | { type: "speed"; rate: number } | { type: "aspect"; mode: Aspect }
+  /** Steps one field of the profile's subtitle look; the player saves it for the phone and the other TVs. */
+  | { type: "subtitleStyle"; field: SubtitleStyleField; delta: number };
 
 export interface HudState {
   controlsVisible: boolean; overlay: OverlayMenu; focus: ControlsFocus; menuSection: MenuSection; menuIndex: number;
@@ -200,9 +207,15 @@ function reduceSettings(state: HudState, key: DpadKey, ctx: HudContext): Result 
     case "down": return [{ ...state, settingsRow: SETTINGS_ROWS[Math.min(SETTINGS_ROWS.length - 1, i + 1)] }, []];
     case "left": case "right": {
       const d = key === "left" ? -1 : 1;
+      const field = SUBTITLE_STYLE_ROWS[state.settingsRow];
+      if (field) return [state, [{ type: "subtitleStyle", field, delta: d }]];
       return [state, [state.settingsRow === "speed" ? { type: "speed", rate: nextSpeed(ctx.speed, d) } : { type: "aspect", mode: nextAspect(ctx.aspect, d) }]];
     }
-    case "ok": return [state, []];
+    // OK steps a subtitle-look row forward, as a click does.
+    case "ok": {
+      const field = SUBTITLE_STYLE_ROWS[state.settingsRow];
+      return [state, field ? [{ type: "subtitleStyle", field, delta: 1 }] : []];
+    }
   }
 }
 

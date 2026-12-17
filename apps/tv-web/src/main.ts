@@ -5,7 +5,7 @@ import { ApiError, createApi, preflight, relayMessage } from "./api";
 import { API_BASE, LOADING_CLIP_URL, WEB_APP_BASE } from "./config";
 import {
   ASPECTS, AUTO_HIDE_MS, formatSpeed, formatTime, hideControls, initialHud, menuOpen, menuOptions, reduceHud, SCRUB_COMMIT_MS,
-  SEEK_FLASH_MS, SEEK_STEP_MS, SPEEDS, timelineActive,
+  SEEK_FLASH_MS, SEEK_STEP_MS, SPEEDS, SUBTITLE_STYLE_ROWS, timelineActive,
 } from "./hud";
 import type { Aspect, DpadKey, HudContext, HudEffect, HudState, HudTrack, SettingsRow } from "./hud";
 import {
@@ -28,7 +28,10 @@ import { DiscoveryController, DiscoveryStore } from "./telegram-discovery";
 import { formatFloodWaitMinutes, mapTelegramError, runQrSignInLoop, verifyTelegramUserIdMatch } from "./telegram-standalone";
 import { renderTelegramSection } from "./telegram-section";
 import type { EngineHandle } from "./engine-adapter";
-import { cueText, parseVtt, saveChoice, savedChoice, startWithSmart } from "./subtitles";
+import {
+  applySubtitleStyle, cueText, cycleSubtitleStyle, parseVtt, saveChoice, savedChoice, startWithSmart, subtitleStyleValue,
+} from "./subtitles";
+import type { SubtitleStyle } from "./subtitles";
 import type { Cue, SmartSubtitle } from "./subtitles";
 import * as store from "./session";
 import { startLive } from "./live";
@@ -970,6 +973,8 @@ let liveWasDown = false;
 let switchNudge: (() => void) | null = null;
 /** Active player's live subtitle reloader, cleared when leaving the player. */
 let reloadSubtitles: (() => void) | null = null;
+/** Active player's hook for a subtitle look changed elsewhere (the phone or another TV), cleared when leaving it. */
+let restyleSubtitles: ((style: SubtitleStyle) => void) | null = null;
 const playbackReporter = createPlaybackReporter((report) => api.reportPlayback(report));
 let refreshing = false;
 let refreshAgain = false;
@@ -1090,7 +1095,10 @@ async function refreshProfilesQuietly() {
   const entry = current;
   if (entry) {
     const same = entries.filter((x) => x.profile.id === entry.profile.id && x.account.sessionId === entry.account.sessionId)[0];
-    if (same) entry.profile = same.profile;
+    if (same) {
+      entry.profile = same.profile;
+      restyleSubtitles?.(same.profile.subtitleStyle);
+    }
     else if (!playerOnShow()) { current = null; videos = []; picker(); return; } // that profile was deleted
   }
   if (root.querySelector(".picker")) {
@@ -2324,6 +2332,25 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
     subtitleBox.style.display = text ? "" : "none";
   };
   subtitleBox.style.display = "none";
+  // The profile's subtitle look. Changed here it is saved for the phone and the other TVs; changed there it arrives with
+  // the "profiles" live hint. A hint answering this TV's own recent change is ignored, so stepping never jumps back.
+  let subtitleStyle = p.subtitleStyle;
+  let styleEditedAt = 0;
+  let styleSaveTimer = 0;
+  applySubtitleStyle(subLine, subtitleStyle);
+  const setSubtitleStyle = (style: SubtitleStyle) => {
+    subtitleStyle = style;
+    applySubtitleStyle(subLine, style);
+    p.subtitleStyle = style;
+    if (current && current.profile.id === p.id) current.profile.subtitleStyle = style;
+  };
+  const editSubtitleStyle = (style: SubtitleStyle) => {
+    setSubtitleStyle(style);
+    styleEditedAt = Date.now();
+    clearTimeout(styleSaveTimer);
+    styleSaveTimer = window.setTimeout(() => { styleSaveTimer = 0; void api.saveSubtitleStyle(p.id, subtitleStyle).catch(() => {}); }, 700);
+  };
+  restyleSubtitles = (style) => { if (Date.now() - styleEditedAt > 4_000) setSubtitleStyle(style); };
   // After a seek a slow source can take a minute: say so until the picture moves again, instead of a frozen frame.
   const seekingCard = h("div", "start-card centered", undefined, [h("div", "start-title", "Getting the picture ready…")]);
   seekingCard.style.display = "none";
@@ -2489,7 +2516,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
         });
         return el;
       };
-      const panel = h("div", "menu-panel", undefined, [
+      const panel = h("div", "menu-panel settings", undefined, [
         h("div", "menu-title", "Player Settings"),
         h("div", "menu-sub", "Left / Right or Click to adjust"),
         row("speed", "Playback Speed", formatSpeed(speed), hud.settingsRow === "speed", () => {
@@ -2500,7 +2527,12 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
           const idx = ASPECTS.indexOf(aspect);
           apply([{ type: "aspect", mode: ASPECTS[(idx + 1) % ASPECTS.length] }]);
         }),
-      ]);
+        h("div", "menu-heading", "Subtitle look"),
+      ].concat(([["subSize", "Size"], ["subColor", "Color"], ["subBackground", "Background"], ["subEdge", "Edge"], ["subBold", "Bold"]] as [SettingsRow, string][])
+        .map(([key, title]) => {
+          const field = SUBTITLE_STYLE_ROWS[key]!;
+          return row(key, title, subtitleStyleValue(subtitleStyle, field), hud.settingsRow === key, () => apply([{ type: "subtitleStyle", field, delta: 1 }]));
+        })));
       panel.addEventListener("click", (e) => e.stopPropagation());
       menu.appendChild(panel);
     }
@@ -2530,6 +2562,9 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
     clearTimeout(hideTimer); clearTimeout(flashTimer); clearTimeout(scrubTimer);
     window.removeEventListener("pagehide", onPageHide);
     if (reloadSubtitles === onSubtitleHint) reloadSubtitles = null;
+    restyleSubtitles = null;
+    // Leaving straight after a change still saves it.
+    if (styleSaveTimer) { clearTimeout(styleSaveTimer); void api.saveSubtitleStyle(p.id, subtitleStyle).catch(() => {}); }
     playbackReporter.stopped();
   });
 
@@ -2560,6 +2595,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
         case "seekTo": video.currentTime = e.positionMs / 1000; break;
         case "speed": speed = e.rate; video.playbackRate = e.rate; break;
         case "aspect": aspect = e.mode; applyAspect(); break;
+        case "subtitleStyle": editSubtitleStyle(cycleSubtitleStyle(subtitleStyle, e.field, e.delta)); break;
         case "audio": {
           if (engine) { if (e.id) engine.selectAudio(e.id); break; }
           const list = v.audioTracks;
