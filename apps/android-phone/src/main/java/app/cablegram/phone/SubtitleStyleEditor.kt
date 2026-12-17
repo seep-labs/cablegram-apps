@@ -17,6 +17,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -84,7 +85,11 @@ internal fun SubtitleStyleDialog(viewModel: PhoneViewModel, startProfileId: Stri
                 Choices(SubtitleStyle.Edge.entries, style.edge, { edgeName(it) }, "edge") { change(style.copy(edge = it)) }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.subtitle_style_bold), Modifier.weight(1f))
-                    Switch(checked = style.bold, onCheckedChange = { change(style.copy(bold = it)) }, modifier = Modifier.maestro("subtitle_style_bold"))
+                    Switch(
+                        checked = style.bold, onCheckedChange = { change(style.copy(bold = it)) }, modifier = Modifier.maestro("subtitle_style_bold"),
+                        // The dialog's panel is the default "off" track color, so off needs its own colors to be seen.
+                        colors = SwitchDefaults.colors(uncheckedThumbColor = VlcMuted, uncheckedTrackColor = Color(0xFF15171C), uncheckedBorderColor = VlcMuted),
+                    )
                 }
                 Text(stringResource(R.string.subtitle_style_note), color = VlcMuted, style = MaterialTheme.typography.bodySmall)
             }

@@ -41,7 +41,7 @@ fun SubtitleOverlay(text: () -> String, style: SubtitleStyle, raised: Boolean, m
             delay(100)
         }
     }
-    val bottom by animateDpAsState(if (raised) 190.dp else 44.dp, label = "subtitle-bottom")
+    val bottom by animateDpAsState(if (raised) 240.dp else 44.dp, label = "subtitle-bottom")
     Box(modifier.fillMaxSize().padding(start = 80.dp, end = 80.dp, bottom = bottom), contentAlignment = Alignment.BottomCenter) {
         if (shown.isNotEmpty()) StyledSubtitle(shown, style)
     }
