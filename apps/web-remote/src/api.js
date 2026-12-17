@@ -233,6 +233,11 @@ export function createApi({ base, storage = globalThis.localStorage, fetch: fetc
     /** Profile lock: TVs waiting for a phone to allow a profile. */
     pendingProfileRequests: async () => (await send("/api/profiles/switch-requests/pending")).items || [],
     answerProfileRequest: (id, allow) => send(`/api/profiles/switch-requests/${encodeURIComponent(id)}/${allow ? "approve" : "deny"}`, { method: "POST", body: {} }),
+    /** The account's profiles, with each one's subtitle look on the TVs (`subtitle_style`, null for the defaults). */
+    profiles: async () => (await send("/api/profiles")).profiles || [],
+    /** Sets a profile's subtitle look; null goes back to the defaults. The server tells the TVs to redraw (#241). */
+    setSubtitleStyle: (profileId, style) =>
+      send(`/api/profiles/${encodeURIComponent(profileId)}/subtitle-style`, { method: "PATCH", body: { subtitle_style: style } }),
     /** Whether TVs must ask before opening a profile. */
     profileLock: async () => (await send("/api/me")).household?.profile_lock === true,
     setProfileLock: async (on) => (await send("/api/household", { method: "PATCH", body: { profile_lock: on } })).household?.profile_lock === true,

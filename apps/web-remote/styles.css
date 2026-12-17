@@ -146,4 +146,5 @@ input[type=range] { padding: 0; min-height: 36px; margin: 0; border: 0; backgrou
 
 /* CAB-67: shared-TV idle time */
 .idle { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; color: var(--text); }
+.idle.check-row { flex-direction: row; align-items: center; gap: 10px; }
 .idle select { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--raised); border-radius: 12px; padding: 10px 12px; min-height: 44px; }
