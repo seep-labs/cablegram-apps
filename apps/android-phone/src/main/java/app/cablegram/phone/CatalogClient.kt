@@ -347,6 +347,16 @@ class CatalogClient(
             .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrDefault(false)
     }
 
+    /** The profile's subtitle look on the TVs; null goes back to the defaults. The server tells the TVs to redraw. */
+    suspend fun setProfileSubtitleStyle(token: String, profileId: String, style: SubtitleStyle?): Boolean = withContext(Dispatchers.IO) {
+        val body = buildJsonObject { put("subtitle_style", style?.toJson() ?: JsonNull) }
+            .toString().toRequestBody("application/json".toMediaType())
+        val request = Request.Builder().url("${baseUrl.trimEnd('/')}/api/profiles/$profileId/subtitle-style")
+            .header("Authorization", "Bearer $token").patch(body).build()
+        runCatching { client.newCall(request).execute().use { it.isSuccessful } }
+            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrDefault(false)
+    }
+
     suspend fun profiles(token: String): List<HouseholdProfile>? = withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url("${baseUrl.trimEnd('/')}/api/profiles")
