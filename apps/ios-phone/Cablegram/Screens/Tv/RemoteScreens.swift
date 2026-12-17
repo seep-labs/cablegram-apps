@@ -7,6 +7,7 @@ struct RemoteScreen: View {
     @State private var choosingTv = false
     @State private var volume = 0.5
     @State private var dragging = false
+    @State private var styling = false
 
     var body: some View {
         let tv = viewModel.tv!
@@ -55,6 +56,10 @@ struct RemoteScreen: View {
                         Slider(value: $volume, in: 0...1) { editing in dragging = editing; if !editing { tv.remoteVolume(Int(volume * 100)) } }.tint(.phoneAccent)
                         Text(L("ui_drag_to_set_the_volume_to_448bd2", "\(Int(volume * 100))")).font(.system(.caption)).foregroundStyle(Color.phoneMuted)
                     }
+                    // How subtitles look on the TV (#241): saved with the profile, every TV follows.
+                    Button { styling = true } label: { HStack { Image(systemName: "captions.bubble"); Text(key: "subtitle_style_title") } }
+                        .buttonStyle(OutlinedButtonStyle()).accessibilityIdentifier("remote_subtitle_style")
+                        .sheet(isPresented: $styling) { SubtitleStyleSheet(viewModel: viewModel, profileId: nil) }
                     if let status = tv.remoteStatus { StatusNote(message: status).accessibilityIdentifier("remote_status") }
                     Text(key: viewModel.isCustomServer ? "ui_commands_go_through_your_server_keep_the_tv_connec_9e2c9b" : "ui_commands_use_your_household_connection_keep_the_tv_con_b044c4").font(.system(.caption)).foregroundStyle(Color.phoneMuted).padding(.bottom, 16)
                 }

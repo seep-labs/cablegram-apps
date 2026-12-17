@@ -9,9 +9,12 @@ public struct HouseholdProfile: Codable, Sendable, Equatable, Identifiable {
     public var uiLanguage: String
     /// The language this profile chose for itself; nil follows the phone.
     public var uiLanguageOverride: String?
+    /// How this profile's subtitles look on the TVs (#241); nil means the defaults.
+    public var subtitleStyle: SubtitleStyle?
 
-    public init(id: String, name: String, sortOrder: Int = 0, pinSet: Bool = false, uiLanguage: String = "en", uiLanguageOverride: String? = nil) {
+    public init(id: String, name: String, sortOrder: Int = 0, pinSet: Bool = false, uiLanguage: String = "en", uiLanguageOverride: String? = nil, subtitleStyle: SubtitleStyle? = nil) {
         self.id = id; self.name = name; self.sortOrder = sortOrder; self.pinSet = pinSet; self.uiLanguage = uiLanguage; self.uiLanguageOverride = uiLanguageOverride
+        self.subtitleStyle = subtitleStyle
     }
 
     public init(from decoder: Decoder) throws {
@@ -22,10 +25,12 @@ public struct HouseholdProfile: Codable, Sendable, Equatable, Identifiable {
         pinSet = try c.decodeIfPresent(Bool.self, forKey: .pinSet) ?? false
         uiLanguage = try c.decodeIfPresent(String.self, forKey: .uiLanguage) ?? "en"
         uiLanguageOverride = try c.decodeIfPresent(String.self, forKey: .uiLanguageOverride)
+        subtitleStyle = try? c.decodeIfPresent(SubtitleStyle.self, forKey: .subtitleStyle)
     }
 
     enum CodingKeys: String, CodingKey {
         case id, name, sortOrder = "sort_order", pinSet = "pin_set", uiLanguage = "ui_language", uiLanguageOverride = "ui_language_override"
+        case subtitleStyle = "subtitle_style"
     }
 }
 
