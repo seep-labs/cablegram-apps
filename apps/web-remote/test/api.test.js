@@ -234,3 +234,22 @@ test("device sign-in: server capabilities, setup code claim, join requests and s
   await api.answerJoinRequest("jr-2", true);
   assert.equal(fetch.calls[5].url, "https://self.example.com/api/auth/join-requests/jr-2/approve");
 });
+
+test("a profile's subtitle look is read with the profiles and patched, or reset with null", async () => {
+  const style = { size: "large", color: "yellow", background: "solid", edge: "shadow", bold: true };
+  const fetch = fakeFetch(
+    [200, { access_token: "a", refresh_token: "r" }],
+    [200, { profiles: [{ id: "p 1", name: "Me", subtitle_style: style }] }],
+    [200, { subtitle_style: style }],
+    [200, { subtitle_style: null }],
+  );
+  const api = createApi({ base: BASE, storage: memoryStorage(), fetch });
+  await api.verifyCode("a@b.co", "123456");
+  assert.deepEqual((await api.profiles())[0].subtitle_style, style);
+  await api.setSubtitleStyle("p 1", style);
+  assert.equal(fetch.calls[2].url, `${BASE}/api/profiles/p%201/subtitle-style`);
+  assert.equal(fetch.calls[2].method, "PATCH");
+  assert.deepEqual(fetch.calls[2].body, { subtitle_style: style });
+  await api.setSubtitleStyle("p 1", null);
+  assert.deepEqual(fetch.calls[3].body, { subtitle_style: null });
+});

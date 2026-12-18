@@ -67,3 +67,91 @@ export function startWithSmart(smart: SmartSubtitle | undefined, saved: Subtitle
   if (!saved || saved.smartId !== smart.id) return true;
   return !saved.off;
 }
+
+// ---- How subtitles look: one style per profile, kept on the server (PATCH api/profiles/:id/subtitle-style) so the
+// phone and every TV share it. The same values and defaults as the Android TV app and the phones.
+
+export const SUBTITLE_SIZES = ["small", "medium", "large", "x_large"] as const;
+export const SUBTITLE_COLORS = ["white", "yellow", "cyan", "green"] as const;
+export const SUBTITLE_BACKGROUNDS = ["none", "translucent", "solid"] as const;
+export const SUBTITLE_EDGES = ["none", "outline", "shadow"] as const;
+
+export interface SubtitleStyle {
+  size: (typeof SUBTITLE_SIZES)[number];
+  color: (typeof SUBTITLE_COLORS)[number];
+  background: (typeof SUBTITLE_BACKGROUNDS)[number];
+  edge: (typeof SUBTITLE_EDGES)[number];
+  bold: boolean;
+}
+
+/** The look before styles existed: white, outlined, on a light box. */
+export const DEFAULT_SUBTITLE_STYLE: SubtitleStyle = { size: "medium", color: "white", background: "translucent", edge: "outline", bold: false };
+
+export const SUBTITLE_STYLE_LABELS: Record<string, string> = {
+  small: "Small", medium: "Medium", large: "Large", x_large: "Extra large",
+  white: "White", yellow: "Yellow", cyan: "Cyan", green: "Green",
+  none: "None", translucent: "Semi-transparent", solid: "Solid",
+  outline: "Outline", shadow: "Drop shadow",
+};
+
+function pick<T extends string>(options: readonly T[], value: unknown, fallback: T): T {
+  return options.indexOf(value as T) >= 0 ? (value as T) : fallback;
+}
+
+/** From the server's `subtitle_style`: null or missing means the defaults, and an unknown value that field's default. */
+export function parseSubtitleStyle(raw: unknown): SubtitleStyle {
+  const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const d = DEFAULT_SUBTITLE_STYLE;
+  return {
+    size: pick(SUBTITLE_SIZES, o.size, d.size),
+    color: pick(SUBTITLE_COLORS, o.color, d.color),
+    background: pick(SUBTITLE_BACKGROUNDS, o.background, d.background),
+    edge: pick(SUBTITLE_EDGES, o.edge, d.edge),
+    bold: typeof o.bold === "boolean" ? o.bold : d.bold,
+  };
+}
+
+export function sameSubtitleStyle(a: SubtitleStyle, b: SubtitleStyle): boolean {
+  return a.size === b.size && a.color === b.color && a.background === b.background && a.edge === b.edge && a.bold === b.bold;
+}
+
+export type SubtitleStyleField = keyof SubtitleStyle;
+
+/** The next value of one field, wrapping around; the player's settings rows step through them with Left / Right. */
+export function cycleSubtitleStyle(style: SubtitleStyle, field: SubtitleStyleField, delta: number): SubtitleStyle {
+  if (field === "bold") return { ...style, bold: !style.bold };
+  const options: readonly string[] = field === "size" ? SUBTITLE_SIZES : field === "color" ? SUBTITLE_COLORS
+    : field === "background" ? SUBTITLE_BACKGROUNDS : SUBTITLE_EDGES;
+  const i = options.indexOf(style[field]);
+  const next = options[(i + delta + options.length) % options.length];
+  return { ...style, [field]: next } as SubtitleStyle;
+}
+
+export function subtitleStyleValue(style: SubtitleStyle, field: SubtitleStyleField): string {
+  return field === "bold" ? (style.bold ? "On" : "Off") : SUBTITLE_STYLE_LABELS[style[field]];
+}
+
+const FONT_PX: Record<SubtitleStyle["size"], number> = { small: 40, medium: 52, large: 66, x_large: 80 };
+const COLOR_CSS: Record<SubtitleStyle["color"], string> = { white: "#fff", yellow: "#ffe94d", cyan: "#5ff4ff", green: "#7dff7a" };
+const BACKGROUND_CSS: Record<SubtitleStyle["background"], string> = { none: "transparent", translucent: "rgba(0,0,0,.35)", solid: "#000" };
+const EDGE_CSS: Record<SubtitleStyle["edge"], string> = {
+  none: "none",
+  outline: "0 0 4px #000, 2px 2px 2px #000, -2px -2px 2px #000, 2px -2px 2px #000, -2px 2px 2px #000",
+  shadow: "3px 3px 4px rgba(0,0,0,.9)",
+};
+
+/** The CSS for one subtitle line (the box around the text and the text itself). */
+export function subtitleStyleCss(style: SubtitleStyle): Record<string, string> {
+  return {
+    fontSize: `${FONT_PX[style.size]}px`,
+    color: COLOR_CSS[style.color],
+    background: BACKGROUND_CSS[style.background],
+    textShadow: EDGE_CSS[style.edge],
+    fontWeight: style.bold ? "700" : "500",
+  };
+}
+
+export function applySubtitleStyle(el: HTMLElement, style: SubtitleStyle) {
+  const css = subtitleStyleCss(style);
+  for (const key in css) (el.style as unknown as Record<string, string>)[key] = css[key];
+}

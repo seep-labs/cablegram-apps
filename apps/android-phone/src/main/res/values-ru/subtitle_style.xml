@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The profile's subtitle look on the TVs (#241). -->
+<resources>
+    <string name="subtitle_style_title">Вид субтитров</string>
+    <string name="subtitle_style_profile">Профиль</string>
+    <string name="subtitle_style_size">Размер</string>
+    <string name="subtitle_style_color">Цвет</string>
+    <string name="subtitle_style_background">Фон</string>
+    <string name="subtitle_style_edge">Контур</string>
+    <string name="subtitle_style_bold">Жирный</string>
+    <string name="subtitle_style_small">Маленький</string>
+    <string name="subtitle_style_medium">Средний</string>
+    <string name="subtitle_style_large">Крупный</string>
+    <string name="subtitle_style_x_large">Очень крупный</string>
+    <string name="subtitle_style_white">Белый</string>
+    <string name="subtitle_style_yellow">Жёлтый</string>
+    <string name="subtitle_style_cyan">Голубой</string>
+    <string name="subtitle_style_green">Зелёный</string>
+    <string name="subtitle_style_none">Нет</string>
+    <string name="subtitle_style_translucent">Полупрозрачный</string>
+    <string name="subtitle_style_solid">Сплошной</string>
+    <string name="subtitle_style_outline">Обводка</string>
+    <string name="subtitle_style_shadow">Тень</string>
+    <string name="subtitle_style_sample">Так субтитры выглядят на вашем телевизоре</string>
+    <string name="subtitle_style_note">Сохраняется в профиле, поэтому действует на всех телевизорах. На Android TV субтитры внутри видеофайла получат новый вид после перезапуска приложения.</string>
+    <string name="subtitle_style_reset">Сбросить</string>
+    <string name="subtitle_style_done">Готово</string>
+    <string name="subtitle_style_loading">Загрузка профилей…</string>
+    <string name="subtitle_style_save_failed">Не удалось сохранить вид субтитров. Проверьте подключение и попробуйте снова.</string>
+</resources>

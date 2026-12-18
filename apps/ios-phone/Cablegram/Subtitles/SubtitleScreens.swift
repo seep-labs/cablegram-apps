@@ -7,6 +7,7 @@ struct SubtitleFlow: View {
     let item: LibraryItem
     let onClose: () -> Void
     @State private var model: SubtitleFlowModel?
+    @State private var styling = false
 
     var body: some View {
         Group {
@@ -43,9 +44,15 @@ struct SubtitleFlow: View {
                     VStack(alignment: .leading, spacing: 16) {
                         Text(key: "ui_subtitles_0ee695").font(PhoneFont.headlineSmall).foregroundStyle(.white)
                         Text(item.title).foregroundStyle(Color.phoneMuted)
-                        if !isSetup(model.stage) {
-                            Button { model.showSetup() } label: { Text(key: "ui_subtitle_accounts_9602a0") }.buttonStyle(AccentTextButtonStyle())
+                        HStack(spacing: 16) {
+                            if !isSetup(model.stage) {
+                                Button { model.showSetup() } label: { Text(key: "ui_subtitle_accounts_9602a0") }.buttonStyle(AccentTextButtonStyle())
+                            }
+                            // How subtitles look on the TV (#241): saved with the profile, every TV follows.
+                            Button { styling = true } label: { Text(key: "subtitle_style_title") }
+                                .buttonStyle(AccentTextButtonStyle()).accessibilityIdentifier("subtitles_style")
                         }
+                        .sheet(isPresented: $styling) { SubtitleStyleSheet(viewModel: viewModel, profileId: nil) }
                         stage(model)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

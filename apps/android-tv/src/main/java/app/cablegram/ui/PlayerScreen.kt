@@ -34,6 +34,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -70,6 +72,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Text
+import app.cablegram.player.SubtitleStyle
 import app.cablegram.MainActivity
 import app.cablegram.R
 import app.cablegram.data.PlaybackResponse
@@ -130,6 +133,9 @@ fun PlayerScreen(
     onReloadSubtitles: suspend () -> List<app.cablegram.data.SubtitleTrack>? = { null },
     onBack: () -> Unit,
     errorVideoUrl: String? = null,
+    /** The profile's subtitle look (#241): Cablegram subtitles are drawn in it, and Player Settings changes it. */
+    subtitleStyle: SubtitleStyle = SubtitleStyle.DEFAULT,
+    onSubtitleStyleChange: (SubtitleStyle) -> Unit = {},
 ) {
     val ui = androidx.compose.ui.platform.LocalContext.current.resources
     val context = LocalContext.current
@@ -190,6 +196,7 @@ fun PlayerScreen(
         mutableStateOf<Long?>(if (resume <= 0) 0L else if (remoteTitleCommandId != null) resume else null)
     }
     val focus = remember { FocusRequester() }
+    val currentSubtitleStyle by androidx.compose.runtime.rememberUpdatedState(subtitleStyle)
     /** The live shift the phone sends while lining subtitles up (`subtitle_delay`), added to the viewer's own delay. */
     var phoneSubtitleShiftMs by remember { mutableStateOf(0L) }
 
@@ -372,6 +379,7 @@ fun PlayerScreen(
                         playbackPrefs.savePlayerSettings(it)
                     }
                 }
+                is HudEffect.StepSubtitleStyle -> onSubtitleStyleChange(currentSubtitleStyle.step(effect.field, effect.delta))
             }
         }
     }
@@ -863,6 +871,7 @@ fun PlayerScreen(
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         player.VideoSurface(Modifier.fillMaxSize(), start != null)
+        SubtitleOverlay(text = player::overlaySubtitleText, style = subtitleStyle, raised = hud.controlsVisible)
         if (start != null) {
             // Keep the player clean during playback. The brand, route, and live quality
             // information are visible only while playback is starting or the user is interacting.
@@ -1010,6 +1019,7 @@ fun PlayerScreen(
                 PlayerSettingsMenu(
                     settings = playerSettings,
                     focusedRow = hud.settingsRow,
+                    subtitleStyle = subtitleStyle,
                 )
             }
         }
@@ -1404,7 +1414,7 @@ private fun AudioSubtitleMenu(ctx: PlaybackHudContext, section: MenuSection, ind
 }
 
 @Composable
-private fun PlayerSettingsMenu(settings: PlayerSettingsPreference, focusedRow: SettingsRow) {
+private fun PlayerSettingsMenu(settings: PlayerSettingsPreference, focusedRow: SettingsRow, subtitleStyle: SubtitleStyle) {
     val ui = androidx.compose.ui.platform.LocalContext.current.resources
     Box(
         Modifier
@@ -1413,11 +1423,14 @@ private fun PlayerSettingsMenu(settings: PlayerSettingsPreference, focusedRow: S
             .padding(horizontal = 48.dp, vertical = 32.dp),
         contentAlignment = Alignment.Center,
     ) {
+        // Nine rows do not fit a TV screen: the panel scrolls, keeping the focused row in view.
+        val scroll = androidx.compose.foundation.rememberScrollState()
         Column(
             modifier = Modifier
                 .widthIn(min = 420.dp, max = 640.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(Panel)
+                .verticalScroll(scroll)
                 .padding(28.dp),
         ) {
             Text(ui.getString(R.string.ui_player_settings_d9f938), color = Paper, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -1453,14 +1466,32 @@ private fun PlayerSettingsMenu(settings: PlayerSettingsPreference, focusedRow: S
                 value = PlayerSettings.formatDelay(settings.subtitleDelayMs),
                 focused = focusedRow == SettingsRow.SUBTITLE_DELAY,
             )
+            Text(
+                ui.getString(R.string.subtitle_style_heading),
+                color = Muted,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
+            )
+            SettingsRow.entries.filter { it.subtitleField != null }.forEach { row ->
+                val field = row.subtitleField!!
+                SettingRow(
+                    title = ui.getString(subtitleStyleFieldName(field)),
+                    value = ui.getString(subtitleStyleValueName(subtitleStyle, field)),
+                    focused = focusedRow == row,
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun SettingRow(title: String, value: String, focused: Boolean) {
+    val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    LaunchedEffect(focused) { if (focused) bring.bringIntoView() }
     Row(
         modifier = Modifier
+            .bringIntoViewRequester(bring)
             .fillMaxWidth()
             .padding(bottom = 8.dp)
             .clip(RoundedCornerShape(8.dp))

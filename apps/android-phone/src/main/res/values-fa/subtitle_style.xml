@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The profile's subtitle look on the TVs (#241). -->
+<resources>
+    <string name="subtitle_style_title">ظاهر زیرنویس</string>
+    <string name="subtitle_style_profile">نمایه</string>
+    <string name="subtitle_style_size">اندازه</string>
+    <string name="subtitle_style_color">رنگ</string>
+    <string name="subtitle_style_background">پس‌زمینه</string>
+    <string name="subtitle_style_edge">حاشیه</string>
+    <string name="subtitle_style_bold">پررنگ</string>
+    <string name="subtitle_style_small">کوچک</string>
+    <string name="subtitle_style_medium">متوسط</string>
+    <string name="subtitle_style_large">بزرگ</string>
+    <string name="subtitle_style_x_large">خیلی بزرگ</string>
+    <string name="subtitle_style_white">سفید</string>
+    <string name="subtitle_style_yellow">زرد</string>
+    <string name="subtitle_style_cyan">فیروزه‌ای</string>
+    <string name="subtitle_style_green">سبز</string>
+    <string name="subtitle_style_none">هیچ</string>
+    <string name="subtitle_style_translucent">نیمه‌شفاف</string>
+    <string name="subtitle_style_solid">یکدست</string>
+    <string name="subtitle_style_outline">خط دور</string>
+    <string name="subtitle_style_shadow">سایه</string>
+    <string name="subtitle_style_sample">زیرنویس روی تلویزیون شما این‌طور دیده می‌شود</string>
+    <string name="subtitle_style_note">با نمایه ذخیره می‌شود و همهٔ تلویزیون‌ها آن را نشان می‌دهند. در Android TV زیرنویس‌های داخل فایل ویدیو پس از راه‌اندازی دوبارهٔ برنامه با ظاهر جدید نمایش داده می‌شوند.</string>
+    <string name="subtitle_style_reset">بازگشت به پیش‌فرض</string>
+    <string name="subtitle_style_done">تمام</string>
+    <string name="subtitle_style_loading">در حال بارگیری نمایه‌ها…</string>
+    <string name="subtitle_style_save_failed">ظاهر زیرنویس ذخیره نشد. اتصال خود را بررسی کنید و دوباره امتحان کنید.</string>
+</resources>

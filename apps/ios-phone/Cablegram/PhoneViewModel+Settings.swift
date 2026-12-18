@@ -42,6 +42,22 @@ extension PhoneViewModel {
         }
     }
 
+    /// Shows the new subtitle look at once and saves it shortly after the last tap, so quick changes send one request;
+    /// the TVs redraw when the server tells them. Nil goes back to the defaults.
+    func updateProfileSubtitleStyle(_ profile: HouseholdProfile, _ style: SubtitleStyle?) {
+        guard let token = pairing.accountToken else { return }
+        if let i = profiles.firstIndex(where: { $0.id == profile.id }) { profiles[i].subtitleStyle = style }
+        subtitleStyleSave?.cancel()
+        subtitleStyleSave = Task {
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            guard !Task.isCancelled else { return }
+            if await !catalog().setProfileSubtitleStyle(token: token, profileId: profile.id, style: style) {
+                status = L("subtitle_style_save_failed")
+                if let list = await catalog().profiles(token: token) { profiles = list }
+            }
+        }
+    }
+
     func deleteProfile(_ profile: HouseholdProfile) {
         guard let token = pairing.accountToken else { return }
         Task {

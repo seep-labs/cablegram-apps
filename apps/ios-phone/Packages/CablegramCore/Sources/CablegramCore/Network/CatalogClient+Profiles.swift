@@ -14,6 +14,11 @@ extension CatalogClient {
         await send("PATCH", "/api/profiles/\(profileId)/language", token: token, json: ["ui_language": languageTag ?? NSNull()]).isSuccess
     }
 
+    /// Sets how a profile's subtitles look on the TVs; nil goes back to the defaults. The server tells the TVs to redraw.
+    public func setProfileSubtitleStyle(token: String, profileId: String, style: SubtitleStyle?) async -> Bool {
+        await send("PATCH", "/api/profiles/\(profileId)/subtitle-style", token: token, json: ["subtitle_style": style?.json ?? NSNull()]).isSuccess
+    }
+
     /// Deletes a household profile with its progress and My List. The HTTP status (nil offline).
     public func deleteProfile(token: String, profileId: String) async -> Int? {
         await send("DELETE", "/api/profiles/\(profileId)", token: token).status

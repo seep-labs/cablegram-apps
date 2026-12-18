@@ -1101,6 +1101,7 @@ private fun SettingsScreen(viewModel: PhoneViewModel) {
     var showLegal by remember { mutableStateOf(false) }
     var profileToDelete by remember { mutableStateOf<HouseholdProfile?>(null) }
     var languageProfile by remember { mutableStateOf<HouseholdProfile?>(null) }
+    var subtitleStyleProfile by remember { mutableStateOf<String?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     var crashReportingEnabled by remember { mutableStateOf(DiagnosticsPreferences.isCrashReportingEnabled(context)) }
     var reportProblemOpen by remember { mutableStateOf(false) }
@@ -1219,6 +1220,9 @@ private fun SettingsScreen(viewModel: PhoneViewModel) {
                                 java.util.Locale.forLanguageTag(phoneUiLanguage(listOf(tag), ui.getStringArray(R.array.ui_languages).toSet())).let { it.getDisplayLanguage(it) }
                             } ?: ui.getString(R.string.ui_follow_phone_language_5b74c6)
                             Text(ui.getString(R.string.ui_language_a4fe65) + ": " + language)
+                        }
+                        TextButton(onClick = { subtitleStyleProfile = profile.id }, modifier = Modifier.maestro("profile_subtitle_style_${profile.id}")) {
+                            Text(stringResource(R.string.subtitle_style_title))
                         }
                     }
                     if (profile.sortOrder != 0) {
@@ -1394,6 +1398,7 @@ private fun SettingsScreen(viewModel: PhoneViewModel) {
             dismissButton = { TextButton(onClick = { languageProfile = null }) { Text(ui.getString(R.string.ui_cancel_19766e)) } },
         )
     }
+    subtitleStyleProfile?.let { id -> SubtitleStyleDialog(viewModel, id) { subtitleStyleProfile = null } }
     profileToDelete?.let { profile ->
         AlertDialog(
             modifier = Modifier.maestroRoot(),
