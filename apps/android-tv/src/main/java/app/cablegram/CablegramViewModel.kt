@@ -1668,6 +1668,14 @@ class CablegramViewModel @JvmOverloads constructor(
         }
     }
 
+    /**
+     * "New PIN" on the pairing screen. Not [retry]: with profiles on this TV, retry reloads them and so
+     * left the pairing screen for the profile picker instead of showing a new code.
+     */
+    fun newPin() {
+        viewModelScope.launch { createPairingSession() }
+    }
+
     fun startProfilePairing() {
         librarySyncJob?.cancel()
         stopCommandDelivery()

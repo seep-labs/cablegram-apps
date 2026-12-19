@@ -218,7 +218,7 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                         PairingScreen(
                             screen.session,
                             screen.nameRequired,
-                            viewModel::retry,
+                            viewModel::newPin,
                             viewModel::cancelProfilePairing,
                             canCancel = viewModel.hasProfiles,
                             tvLanIp = viewModel.tvLanIp,
