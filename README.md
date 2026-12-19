@@ -146,6 +146,11 @@ with checksums. See [VERIFY.md](VERIFY.md) to check a download or an installed a
 After the GitHub release is created, the same signed bundles are uploaded to the Google Play **internal
 testing** tracks for the phone and TV apps, including release candidate tags.
 
+Each upload carries the Play "What's new" text from `apps/<app>/release-notes/<version>/whatsnew-<language>`
+(for example `apps/android-phone/release-notes/0.5.1/whatsnew-en-US`, at most 500 characters per language). Add
+the notes for both apps before tagging: a final tag without English notes fails, while a release candidate
+(`v0.5.1-rc1`) may go without them. Play keeps the notes when a release is promoted to production.
+
 The upload runs as a Google Cloud service account whose JSON key is the `PLAY_SERVICE_ACCOUNT_JSON` repository
 secret. In Play Console (Users and permissions), give that account these permissions on each of the two apps, not at
 the account level: *View app information*, *Release apps to testing tracks*, and *Manage testing tracks and edit
