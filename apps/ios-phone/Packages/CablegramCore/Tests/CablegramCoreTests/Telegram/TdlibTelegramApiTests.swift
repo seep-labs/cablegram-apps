@@ -78,6 +78,10 @@ private func videoMessage(id: Int64 = 5, chat: Int64 = -1001, caption: String = 
         #expect(states == [.waitPhoneNumber, .waitCode(TgCodeInfo(phone: "+31612345678", sentBy: .telegramApp, nextBy: .sms, resendAfterSeconds: 60)), .waitPassword(hint: "pet"), .waitOtherDevice(link: "tg://login?token=abc")])
         #expect(TdlibTelegramApi.authState(TdObject(["@type": "authorizationStateWaitRegistration"])) == .unsupported(name: "WaitRegistration"))
         #expect(TdlibTelegramApi.authState(TdObject(["@type": "authorizationStateClosing"])) == .closed)
+        // #252: TDLib's connection state, for telling the device from Telegram in problem reports.
+        #expect(TdlibTelegramApi.connection(TdObject(["@type": "connectionStateWaitingForNetwork"])) == .waitingForNetwork)
+        #expect(TdlibTelegramApi.connection(TdObject(["@type": "connectionStateConnecting"])) == .connecting)
+        #expect(TdlibTelegramApi.connection(TdObject(["@type": "connectionStateReady"])) == .ready)
     }
 
     @Test func protectedMessagesOfferNoVideo() async throws {

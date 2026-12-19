@@ -124,6 +124,7 @@ final class FakeTelegramApi: TelegramApi, @unchecked Sendable {
     var newMessages: AsyncStream<TgMessage> { newBroadcaster.stream() }
     var deletedMessages: AsyncStream<TgDeletedMessages> { deletedBroadcaster.stream() }
     var editedMessages: AsyncStream<TgMessage> { editedBroadcaster.stream() }
+    var connection: TgConnection = .unknown
 
     func emitAuth(_ auth: TgAuthState) { write(\.lastAuth, auth); authBroadcaster.send(auth) }
     func emitNew(_ message: TgMessage) { newBroadcaster.send(message) }

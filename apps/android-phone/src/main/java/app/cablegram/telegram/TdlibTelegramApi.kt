@@ -1,6 +1,12 @@
 package app.cablegram.telegram
 
 import dev.g000sha256.tdl.dto.ChatAdministratorRights
+import dev.g000sha256.tdl.dto.ConnectionState
+import dev.g000sha256.tdl.dto.ConnectionStateConnecting
+import dev.g000sha256.tdl.dto.ConnectionStateConnectingToProxy
+import dev.g000sha256.tdl.dto.ConnectionStateReady
+import dev.g000sha256.tdl.dto.ConnectionStateUpdating
+import dev.g000sha256.tdl.dto.ConnectionStateWaitingForNetwork
 import dev.g000sha256.tdl.dto.ChatMemberStatusAdministrator
 import dev.g000sha256.tdl.dto.ChatTypePrivate
 import dev.g000sha256.tdl.dto.MessageSenderUser
@@ -73,7 +79,15 @@ import kotlinx.coroutines.flow.merge
 // Shared by apps/android-phone and apps/android-tv (spec 004). Keep both copies identical.
 
 /** [TelegramApi] over TDLib (`dev.g000sha256:tdl-coroutines-android`). */
+/** The last connection state a TDLib client in this process reported, for diagnostics (#252). */
+object TelegramConnectionWatch {
+    @Volatile var latest: TgConnection = TgConnection.Unknown
+        internal set
+}
+
 class TdlibTelegramApi(private val client: TdlClient = TdlClient.create()) : TelegramApi {
+    @Volatile private var connectionNow = TgConnection.Unknown
+    override val connection: TgConnection get() = connectionNow
 
     private val knownFolders = MutableStateFlow<List<ChatFolderInfo>?>(null)
     private val folderOrganizer = CablegramFolderOrganizer(object : CablegramFolderStore {
@@ -95,6 +109,12 @@ class TdlibTelegramApi(private val client: TdlClient = TdlClient.create()) : Tel
         // Subscribe before TDLib parameters are supplied so initial folder metadata cannot be missed.
         launch { client.chatFoldersUpdates.collect { knownFolders.value = it.chatFolders.toList() } }
         launch { client.authorizationStateUpdates.collect { send(toAuthState(it.authorizationState)) } }
+        launch {
+            client.connectionStateUpdates.collect {
+                connectionNow = toConnection(it.state)
+                TelegramConnectionWatch.latest = connectionNow
+            }
+        }
         yield()
         (client.getAuthorizationState() as? TdlResult.Success)?.let { send(toAuthState(it.result)) }
     }.distinctUntilChanged()
@@ -455,6 +475,15 @@ class TdlibTelegramApi(private val client: TdlClient = TdlClient.create()) : Tel
     }
 
     private companion object {
+        fun toConnection(state: ConnectionState) = when (state) {
+            is ConnectionStateWaitingForNetwork -> TgConnection.WaitingForNetwork
+            is ConnectionStateConnectingToProxy -> TgConnection.ConnectingToProxy
+            is ConnectionStateConnecting -> TgConnection.Connecting
+            is ConnectionStateUpdating -> TgConnection.Updating
+            is ConnectionStateReady -> TgConnection.Ready
+            else -> TgConnection.Unknown
+        }
+
         const val DOWNLOAD_PRIORITY = 32
         const val UPLOAD_LIMIT = 2000L * 1024 * 1024
         const val PREMIUM_UPLOAD_LIMIT = 4000L * 1024 * 1024

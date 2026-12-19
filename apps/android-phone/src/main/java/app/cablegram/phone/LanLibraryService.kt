@@ -93,9 +93,14 @@ class LanLibraryService : Service() {
                 val commands = CommandQueue(this)
                 val telegram = if (PhoneTelegram.configured) {
                     val removed = RemovedTelegramSources(client, store)
-                    PhoneTelegramMedia(this, isRemoved = removed::contains) {
-                        store.accountToken?.let { client.telegramLink(it)?.chatId }
-                    }
+                    PhoneTelegramMedia(
+                        this,
+                        isRemoved = removed::contains,
+                        chatId = { store.accountToken?.let { client.telegramLink(it)?.chatId } },
+                        onProblem = { stage, connection, error ->
+                            app.cablegram.phone.diagnostics.TelegramStreamProblems.report(this, stage, connection, error)
+                        },
+                    )
                 } else null
                 val links = LanStreamLinks()
                 fun listener(hostname: String?, port: Int) = LanLibraryServer(

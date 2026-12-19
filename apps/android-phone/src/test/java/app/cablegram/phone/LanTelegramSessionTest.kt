@@ -20,6 +20,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -115,10 +116,53 @@ class LanTelegramSessionTest {
             delay(300)
             api.authStates.emit(TgAuthState.Ready)
         }
-        // No library channel in this fake, so nothing resolves; asking for the channel proves the wait ended in Ready.
-        assertNull(media.resolve("abcd1234efgh"))
+        // No library channel in this fake: asking for it proves the wait ended in Ready, and an unknown channel is
+        // "couldn't check", not "not there" (#252).
+        assertThrows(TelegramLookupUnavailable::class.java) { media.resolve("abcd1234efgh") }
         assertTrue(chatAsked.get())
         assertFalse(media.signedOut)
+    }
+
+    @Test
+    fun `a lookup that can't be done answers 503 telegram_unavailable, not 404`() {
+        runBlocking { api.authStates.emit(TgAuthState.Ready) }
+        awaitState { it is TelegramState.Ready }
+        // #252: the control plane didn't give the library channel; the TV must not hear "this video is gone".
+        assertEquals(503 to """{"error":"telegram_unavailable"}""", get(serve(media()), "/telegram/abcd1234efgh"))
+    }
+
+    @Test
+    fun `a session still starting when the wait runs out answers 503 telegram_unavailable`() {
+        assertTrue(session.state.value is TelegramState.Starting)
+        assertEquals(503 to """{"error":"telegram_unavailable"}""", get(serve(media(waitMs = 200)), "/telegram/abcd1234efgh"))
+    }
+
+    @Test
+    fun `a video missing from the library channel answers 404 telegram_not_found`() {
+        runBlocking { api.authStates.emit(TgAuthState.Ready) }
+        awaitState { it is TelegramState.Ready }
+        val media = PhoneTelegramMedia(
+            context = context,
+            isRemoved = { false },
+            sessionProvider = { session },
+            wasLinked = { true },
+            chatId = { 42L },
+        )
+        assertEquals(404 to """{"error":"telegram_not_found"}""", get(serve(media), "/telegram/abcd1234efgh"))
+    }
+
+    @Test
+    fun `a removed video answers 404 telegram_not_found`() {
+        runBlocking { api.authStates.emit(TgAuthState.Ready) }
+        awaitState { it is TelegramState.Ready }
+        val media = PhoneTelegramMedia(
+            context = context,
+            isRemoved = { it == "tgfile:abcd1234efgh" },
+            sessionProvider = { session },
+            wasLinked = { true },
+            chatId = { 42L },
+        )
+        assertEquals(404 to """{"error":"telegram_not_found"}""", get(serve(media), "/telegram/abcd1234efgh"))
     }
 
     @Test

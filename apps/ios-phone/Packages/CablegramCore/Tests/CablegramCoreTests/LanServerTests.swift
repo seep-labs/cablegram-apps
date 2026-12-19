@@ -367,6 +367,23 @@ import Testing
         #expect(await missing.handle(HTTPRequest(method: "GET", target: "/telegram/abcdefgh1234", headers: ["authorization": "Bearer capA"])).status == 404)
     }
 
+    /// #252: the phone couldn't check (control plane or Telegram unreachable), which is not "this video is gone".
+    final class UnavailableTelegramMedia: TelegramMedia {
+        func resolve(uniqueId: String) async -> TelegramFileRef? { nil }
+        func lookup(uniqueId: String) async -> TelegramLookup { .unavailable }
+        func read(fileId: Int, position: Int64, want: Int) async -> Data? { nil }
+        func release(fileId: Int) {}
+    }
+
+    @Test func aLookupThatCantBeDoneIs503AndAMissingVideoHasItsOwnCode() async {
+        let unavailable = await router(telegram: UnavailableTelegramMedia()).handle(HTTPRequest(method: "GET", target: "/telegram/abcdefgh1234", headers: ["authorization": "Bearer capA"]))
+        #expect(unavailable.status == 503)
+        if case let .data(d) = unavailable.body { #expect(String(decoding: d, as: UTF8.self).contains("telegram_unavailable")) } else { Issue.record("no body") }
+        let missing = await router(telegram: FakeTelegramMedia()).handle(HTTPRequest(method: "GET", target: "/telegram/unknownid123", headers: ["authorization": "Bearer capA"]))
+        #expect(missing.status == 404)
+        if case let .data(d) = missing.body { #expect(String(decoding: d, as: UTF8.self).contains("telegram_not_found")) } else { Issue.record("no body") }
+    }
+
     @Test func aTelegramTitleNeedsACapabilityOrALink() async throws {
         let r = router(telegram: FakeTelegramMedia())
         #expect(await r.handle(HTTPRequest(method: "GET", target: "/telegram/abcdefgh1234")).status == 401)

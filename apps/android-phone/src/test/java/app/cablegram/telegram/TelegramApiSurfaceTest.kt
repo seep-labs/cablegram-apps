@@ -36,6 +36,8 @@ class TelegramApiSurfaceTest {
         "sendBotStartMessage", "unblockBot",
         // Updates.
         "getAuthStates", "getFileUpdates", "getNewMessages", "getDeletedMessages", "getEditedMessages",
+        // TDLib's connection state, read only for problem reports (#252): no chat, file or account data.
+        "getConnection",
     )
 
     @Test

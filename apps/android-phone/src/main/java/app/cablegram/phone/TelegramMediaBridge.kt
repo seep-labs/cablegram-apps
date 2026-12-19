@@ -4,6 +4,8 @@ import android.content.Context
 import app.cablegram.telegram.TelegramFileReader
 import app.cablegram.telegram.TelegramSession
 import app.cablegram.telegram.TelegramState
+import app.cablegram.telegram.TgConnection
+import app.cablegram.phone.diagnostics.StreamProblemStage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,6 +20,13 @@ import java.util.concurrent.ConcurrentHashMap
 /** A Telegram video the phone can stream to a TV that holds no Telegram session itself. */
 data class TelegramFileRef(val fileId: Int, val size: Long, val mime: String)
 
+/**
+ * The phone could not check a Telegram video just now: the control plane or Telegram didn't answer, or the session was
+ * still starting. Not the same as "not in the library channel": the TV should try again, not tell the viewer it's gone
+ * (#252).
+ */
+class TelegramLookupUnavailable(message: String, cause: Throwable? = null) : Exception(message, cause)
+
 /** What [LanLibraryServer] needs to serve `/telegram/<file id>` (spec 004 US8). Blocking: the server is threaded. */
 interface TelegramMedia {
     /**
@@ -25,7 +34,10 @@ interface TelegramMedia {
      * (number, code, password). False while the session is still starting; [resolve] waits for that. Never blocks.
      */
     val signedOut: Boolean get() = false
-    /** Resolves Telegram's unique file id (the part after `tgfile:`) to a readable file, or null. */
+    /**
+     * Resolves Telegram's unique file id (the part after `tgfile:`) to a readable file, or null when it isn't in the
+     * library channel (or was removed). Throws [TelegramLookupUnavailable] when that could not be checked.
+     */
     fun resolve(uniqueId: String): TelegramFileRef?
     /** Up to [want] bytes at [position], or null if Telegram delivered nothing in time. */
     fun read(fileId: Int, position: Long, want: Int): ByteArray?
@@ -53,6 +65,8 @@ class PhoneTelegramMedia(
     /** How long a TV's request waits for a session that is still starting (a phone woken by the request). */
     private val readyWaitMs: Long = 20_000,
     private val chatId: suspend () -> Long?,
+    /** A lookup or read failed: reported so we can tell Telegram, the device and Cablegram's server apart (#252). */
+    private val onProblem: (StreamProblemStage, TgConnection, Throwable?) -> Unit = { _, _, _ -> },
 ) : TelegramMedia {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val known = ConcurrentHashMap<String, TelegramFileRef>()
@@ -66,22 +80,41 @@ class PhoneTelegramMedia(
 
     override fun resolve(uniqueId: String): TelegramFileRef? = runBlocking {
         if (!wasLinked()) return@runBlocking null
-        if (isRemoved("tgfile:$uniqueId")) return@runBlocking null
         val session = sessionProvider()
+        val removed = try {
+            isRemoved("tgfile:$uniqueId")
+        } catch (error: TelegramLookupUnavailable) {
+            problem(StreamProblemStage.RemovedList, error)
+            throw error
+        }
+        if (removed) return@runBlocking null
         val settled = withTimeoutOrNull(readyWaitMs) { session.state.first { it !is TelegramState.Starting } }
+            ?: throw TelegramLookupUnavailable("Telegram session still starting").also { problem(StreamProblemStage.SessionStart, it) }
+        // Any other state is a sign-in the user has to do: the server sees [signedOut] and says so.
         if (settled !is TelegramState.Ready) return@runBlocking null
         known[uniqueId]?.let { return@runBlocking it }
-        val channel = chatId() ?: return@runBlocking null
-        app.cablegram.telegram.TelegramLibrarySync.forEachVideo(session.api, channel) { video ->
-            known[video.file.uniqueId] = TelegramFileRef(video.file.id, video.file.size, video.mimeType.ifBlank { "video/mp4" })
-            video.file.uniqueId == uniqueId
+        val channel = chatId()
+            ?: throw TelegramLookupUnavailable("library channel unknown").also { problem(StreamProblemStage.ChannelId, it) }
+        try {
+            app.cablegram.telegram.TelegramLibrarySync.forEachVideo(session.api, channel) { video ->
+                known[video.file.uniqueId] = TelegramFileRef(video.file.id, video.file.size, video.mimeType.ifBlank { "video/mp4" })
+                video.file.uniqueId == uniqueId
+            }
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            throw TelegramLookupUnavailable("library channel unreadable", error).also { problem(StreamProblemStage.ChannelRead, error) }
         }
         known[uniqueId]
     }
 
     override fun read(fileId: Int, position: Long, want: Int): ByteArray? = runBlocking {
         touch(fileId)
-        reader.read(fileId, position, want)
+        reader.read(fileId, position, want).also { if (it == null) problem(StreamProblemStage.FileRead, null) }
+    }
+
+    private fun problem(stage: StreamProblemStage, error: Throwable?) {
+        runCatching { onProblem(stage, sessionProvider().api.connection, error) }
     }
 
     override fun release(fileId: Int) {
@@ -151,8 +184,8 @@ class TelegramRangeStream(
 
 /**
  * The household's hidden and deleted Telegram sources, as the control plane lists them (review fix 6).
- * Refreshed at most once a minute. Until it has been loaded once, every source counts as removed: serving
- * nothing is safer than serving a video the owner hid.
+ * Refreshed at most once a minute; a failed refresh keeps the last list. Until it has been loaded once, nothing is
+ * served: [contains] throws [TelegramLookupUnavailable], so the TV hears "try again" rather than "gone" (#252).
  */
 class RemovedTelegramSources(private val client: CatalogClient, private val tokens: AccountTokens) {
     @Volatile private var keys: Set<String>? = null
@@ -167,7 +200,8 @@ class RemovedTelegramSources(private val client: CatalogClient, private val toke
                 loadedAt = System.currentTimeMillis()
             }
         }
-        return keys?.contains(stableSourceKey) ?: true
+        val loaded = keys ?: throw TelegramLookupUnavailable("removed sources not loaded")
+        return loaded.contains(stableSourceKey)
     }
 
     private companion object {
