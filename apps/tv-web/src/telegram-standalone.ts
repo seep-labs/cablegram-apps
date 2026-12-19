@@ -1,4 +1,12 @@
 // Standalone TV Telegram sign-in state machine & bot start helpers.
+
+/**
+ * Issue #242: Telegram in a TV browser runs over WebSockets to Telegram's web endpoints, and a web page can't open the raw TCP or
+ * SOCKS connections an MTProto or SOCKS5 proxy needs (Telegram's own web apps have no proxy setting for the same reason). So this
+ * TV can't use a Telegram proxy; a phone paired with it can, and plays Telegram videos to it.
+ */
+export const NO_PROXY_NOTE =
+  "Telegram blocked on your network? This TV can't use a Telegram proxy. Pair it with your phone instead: set the proxy in Cablegram on your phone, and your phone plays Telegram videos to this TV.";
 // GramJS calls are behind StandaloneTelegramBackend so unit tests run without Telegram.
 
 export type StandaloneSignInError =

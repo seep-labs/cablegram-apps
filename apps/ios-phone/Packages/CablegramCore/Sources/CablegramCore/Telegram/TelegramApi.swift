@@ -24,6 +24,11 @@ public protocol TelegramApi: Sendable {
     func logOut() async throws
     /// Closes the client and waits until its database is released, without signing out: another client may then open it.
     func close() async
+    /// Connects through `proxy`, or directly when it is nil (issue #242). Replaces any proxy TDLib had; TDLib accepts this before
+    /// `start`, so the first connection already goes through it.
+    func useProxy(_ proxy: TelegramProxy?) async throws
+    /// Milliseconds Telegram takes to answer through `proxy`; throws when it can't be reached. Works before `start`.
+    func pingProxy(_ proxy: TelegramProxy) async throws -> Int64
 
     /// Join one of the fixed Cablegram community channels, only after the owner saves their selection.
     func joinCommunityChannel(_ channel: CablegramChannel) async throws

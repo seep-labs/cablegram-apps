@@ -25,7 +25,7 @@ import type { ByteSource } from "tv-media";
 import type { TelegramRef } from "./telegram-identity";
 import { checkCode, clearSession, moveSession, newTvKeys, openSealed, saveSession, savedSession, takeAllSessions, takeSession } from "./telegram-link";
 import { DiscoveryController, DiscoveryStore } from "./telegram-discovery";
-import { formatFloodWaitMinutes, mapTelegramError, runQrSignInLoop, verifyTelegramUserIdMatch } from "./telegram-standalone";
+import { NO_PROXY_NOTE, formatFloodWaitMinutes, mapTelegramError, runQrSignInLoop, verifyTelegramUserIdMatch } from "./telegram-standalone";
 import { renderTelegramSection } from "./telegram-section";
 import type { EngineHandle } from "./engine-adapter";
 import { cueText, parseVtt, saveChoice, savedChoice, startWithSmart } from "./subtitles";
@@ -368,6 +368,7 @@ async function telegramQrSignInScreen(
       brandMark(),
       h("div", "screen-title", "Sign in with Telegram"),
       statusEl,
+      h("div", "settings-text small", NO_PROXY_NOTE),
       h("div", "row-buttons", undefined, [
         button("Use phone number instead", () => {
           cancelled = true;
@@ -392,7 +393,7 @@ async function telegramQrSignInScreen(
       ? formatFloodWaitMinutes(mapped.floodSeconds)
       : String((e as Error)?.message ?? "").includes("QR_EXPIRED_5M")
         ? "QR code expired. Try again."
-        : "Telegram sign-in failed.";
+        : `Telegram sign-in failed. ${NO_PROXY_NOTE}`;
     void backend.disconnect();
     errorScreen("Sign in with Telegram", msg, [
       button("Try again", () => pair(canCancel), "raised", true),

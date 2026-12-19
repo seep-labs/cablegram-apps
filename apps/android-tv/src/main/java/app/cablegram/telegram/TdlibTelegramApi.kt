@@ -11,6 +11,10 @@ import dev.g000sha256.tdl.dto.TextEntityTypeTextUrl
 import dev.g000sha256.tdl.dto.ChatFolder
 import dev.g000sha256.tdl.dto.ChatListArchive
 import dev.g000sha256.tdl.dto.ChatFolderInfo
+import dev.g000sha256.tdl.dto.Proxy
+import dev.g000sha256.tdl.dto.ProxyTypeHttp
+import dev.g000sha256.tdl.dto.ProxyTypeMtproto
+import dev.g000sha256.tdl.dto.ProxyTypeSocks5
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.firstOrNull
 import dev.g000sha256.tdl.TdlClient
@@ -126,6 +130,10 @@ class TdlibTelegramApi(private val client: TdlClient = TdlClient.create()) : Tel
             parameters.systemVersion,
             parameters.applicationVersion,
         ).ok()
+        // Only now: TDLib may hold other requests until it has its parameters, and waiting on one here would keep Telegram from ever
+        // starting. TDLib connects lazily and reconnects when a proxy is added, so a blocked network still gets through on the proxy.
+        TelegramProxies.attach(this)
+        withTimeoutOrNull(PROXY_TIMEOUT_MS) { runCatching { useProxy(TelegramProxies.active) } }
     }
 
     override suspend fun requestQrLogin() { client.requestQrCodeAuthentication(LongArray(0)).ok() }
@@ -135,7 +143,21 @@ class TdlibTelegramApi(private val client: TdlClient = TdlClient.create()) : Tel
     override suspend fun checkPassword(password: String) { client.checkAuthenticationPassword(password).ok() }
     override suspend fun confirmQrLogin(link: String) { client.confirmQrCodeAuthentication(link).ok() }
     override suspend fun logOut() { client.logOut().ok() }
+    override suspend fun useProxy(proxy: TelegramProxy?) {
+        val wanted = proxy?.takeIf { it.enabled }?.let(::toTdProxy)
+        val existing = client.getProxies().ok().proxies
+        if (wanted == null && existing.isEmpty()) return
+        if (wanted != null && existing.size == 1 && existing[0].isEnabled && existing[0].proxy == wanted) return
+        existing.forEach { client.removeProxy(it.id).ok() }
+        if (wanted != null) client.addProxy(wanted, true, "").ok()
+    }
+
+    override suspend fun pingProxy(proxy: TelegramProxy): Long =
+        withTimeoutOrNull(PROXY_TIMEOUT_MS) { (client.pingProxy(toTdProxy(proxy)).ok().seconds * 1000).toLong() }
+            ?: throw IllegalStateException("no answer through the proxy")
+
     override suspend fun close() {
+        TelegramProxies.detach(this)
         withTimeoutOrNull(CLOSE_TIMEOUT_MS) {
             coroutineScope {
                 // Subscribe before asking, so the Closed update can't be missed.
@@ -459,6 +481,17 @@ class TdlibTelegramApi(private val client: TdlClient = TdlClient.create()) : Tel
         const val UPLOAD_LIMIT = 2000L * 1024 * 1024
         const val PREMIUM_UPLOAD_LIMIT = 4000L * 1024 * 1024
         const val CLOSE_TIMEOUT_MS = 10_000L
+        const val PROXY_TIMEOUT_MS = 10_000L
+
+        fun toTdProxy(proxy: TelegramProxy) = Proxy(
+            proxy.server.trim(),
+            proxy.port,
+            when (proxy.type) {
+                TelegramProxy.Type.MTPROTO -> ProxyTypeMtproto(proxy.secret.trim())
+                TelegramProxy.Type.SOCKS5 -> ProxyTypeSocks5(proxy.username, proxy.password)
+                TelegramProxy.Type.HTTP -> ProxyTypeHttp(proxy.username, proxy.password, false)
+            },
+        )
 
         fun toFile(file: File) = TgFile(
             id = file.id,

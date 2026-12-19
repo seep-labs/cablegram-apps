@@ -25,6 +25,8 @@ import Testing
         "passwordState", "activeSessions", "terminateSession",
         // The Cablegram bot only: /start for TV sign-in and the profile lock, and unblocking it first.
         "sendBotStartMessage", "unblockBot",
+        // The owner's own proxy for connecting where Telegram is blocked (issue #242): set it, and time it.
+        "useProxy", "pingProxy",
         // Updates (Kotlin getters `getAuthStates`, ... are properties here).
         "authStates", "fileUpdates", "newMessages", "deletedMessages", "editedMessages",
     ]

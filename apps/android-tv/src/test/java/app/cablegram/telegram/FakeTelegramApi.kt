@@ -42,6 +42,10 @@ class FakeTelegramApi : TelegramApi {
     }
     override suspend fun logOut() = record("logOut")
     override suspend fun close() = record("close")
+    val proxiesUsed = mutableListOf<TelegramProxy?>()
+    override suspend fun useProxy(proxy: TelegramProxy?) { proxiesUsed += proxy }
+    var pingMillis: Long = 120
+    override suspend fun pingProxy(proxy: TelegramProxy): Long = pingMillis
     override suspend fun joinCommunityChannel(channel: CablegramChannel) = record("joinCommunityChannel:${channel.username}")
     var recommendedBots = emptyList<RecommendedLibraryBot>()
     override suspend fun recommendedLibraryBots(): List<RecommendedLibraryBot> {

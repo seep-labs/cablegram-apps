@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telegram proxy (#242). -->
+<resources>
+    <string name="proxy_title">Прокси для Telegram</string>
+    <string name="proxy_intro">Если Telegram заблокирован в вашей сети, Cablegram может подключаться к нему через прокси. Прокси хранится только на этом телефоне.</string>
+    <string name="proxy_entry">Нет подключения? Используйте прокси</string>
+    <string name="proxy_via">Через прокси %1$s</string>
+    <string name="proxy_paste_link">Вставить ссылку на прокси</string>
+    <string name="proxy_link_hint">Сначала скопируйте ссылку t.me/proxy или tg://proxy или введите данные ниже.</string>
+    <string name="proxy_no_link">В буфере обмена нет ссылки на прокси.</string>
+    <string name="proxy_mtproto">MTProto</string>
+    <string name="proxy_socks5">SOCKS5</string>
+    <string name="proxy_http">HTTP</string>
+    <string name="proxy_server">Сервер</string>
+    <string name="proxy_port">Порт</string>
+    <string name="proxy_secret">Секрет</string>
+    <string name="proxy_username">Имя пользователя (необязательно)</string>
+    <string name="proxy_password">Пароль (необязательно)</string>
+    <string name="proxy_bad_server">Введите имя или IP-адрес сервера.</string>
+    <string name="proxy_bad_port">Введите порт от 1 до 65535.</string>
+    <string name="proxy_bad_secret">Введите секрет из ссылки на прокси: не меньше 32 букв и цифр.</string>
+    <string name="proxy_test">Проверить</string>
+    <string name="proxy_testing">Проверка…</string>
+    <string name="proxy_test_ok">Telegram ответил за %1$d мс.</string>
+    <string name="proxy_test_failed">Не удалось подключиться к Telegram через этот прокси.</string>
+    <string name="proxy_save">Сохранить и использовать</string>
+    <string name="proxy_use">Использовать этот прокси</string>
+    <string name="proxy_in_use">Telegram подключается через %1$s.</string>
+    <string name="proxy_off">Telegram подключается напрямую.</string>
+    <string name="proxy_edit">Изменить</string>
+    <string name="proxy_remove">Удалить</string>
+    <string name="proxy_cancel">Отмена</string>
+    <string name="proxy_save_failed">Сохранено, но Telegram не принял прокси. Проверьте данные.</string>
+    <string name="proxy_send_to_tv">Отправить на телевизор</string>
+    <string name="proxy_send_steps">На телевизоре откройте Настройки, затем Прокси для Telegram, затем Получить с телефона. Отсканируйте показанный код.</string>
+    <string name="proxy_not_a_tv_code">Это не код прокси с телевизора Cablegram.</string>
+    <string name="proxy_unknown_tv">Этот телевизор не вошёл в ваш аккаунт Cablegram.</string>
+    <string name="proxy_the_tv">телевизор</string>
+    <string name="proxy_sending">Отправка…</string>
+    <string name="proxy_sent">Отправлено на %1$s. Подтвердите на телевизоре.</string>
+    <string name="proxy_send_failed">Не удалось отправить. Проверьте подключение и попробуйте ещё раз.</string>
+</resources>

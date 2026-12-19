@@ -406,6 +406,11 @@ fun CablegramApp(viewModel: CablegramViewModel) {
         }
     }
     TelegramPhoneLoginPrompt(viewModel)
+    // Issue #242: over every screen, so it can be set before pairing or Telegram sign-in.
+    if (app.cablegram.TvProxyRequests.panelOpen) {
+        TelegramProxyPanel(deviceId = viewModel.ownDeviceId(), onClose = { app.cablegram.TvProxyRequests.panelOpen = false })
+    }
+    ReceivedProxyDialog()
 }
 
 @Composable

@@ -34,6 +34,8 @@ class TelegramApiSurfaceTest {
         "passwordState", "activeSessions", "terminateSession",
         // Cablegram bot sign-in & profile lock link.
         "sendBotStartMessage", "unblockBot",
+        // The owner's own proxy for connecting where Telegram is blocked (issue #242): set it, and time it.
+        "useProxy", "pingProxy",
         // Updates.
         "getAuthStates", "getFileUpdates", "getNewMessages", "getDeletedMessages", "getEditedMessages",
     )

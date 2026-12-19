@@ -142,6 +142,19 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
 
     /** Settings' "Subtitle accounts" page; hoisted so the welcome tour can open it. */
     var subtitleAccountsOpen by mutableStateOf(false)
+    /** Settings → Telegram proxy (issue #242), over whatever is open; [telegramProxyPrefill] comes from a proxy link. */
+    var telegramProxyOpen by mutableStateOf(false)
+    var telegramProxyPrefill by mutableStateOf<app.cablegram.telegram.TelegramProxy?>(null)
+
+    fun openTelegramProxy(prefill: app.cablegram.telegram.TelegramProxy? = null) {
+        telegramProxyPrefill = prefill
+        telegramProxyOpen = true
+    }
+
+    fun closeTelegramProxy() {
+        telegramProxyOpen = false
+        telegramProxyPrefill = null
+    }
 
     /** One-time prompt shown after the first film finishes or stops playing. */
     var feedbackPromptOpen by mutableStateOf(false)

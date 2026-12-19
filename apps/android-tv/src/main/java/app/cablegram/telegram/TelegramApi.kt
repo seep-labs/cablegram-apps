@@ -28,6 +28,13 @@ interface TelegramApi {
     suspend fun logOut()
     /** Closes the client and waits until its database is released, without signing out: another client may then open it. */
     suspend fun close()
+    /**
+     * Connects through [proxy], or directly when it is null (issue #242). Replaces any proxy TDLib had; TDLib accepts this before
+     * [start], so the first connection already goes through it.
+     */
+    suspend fun useProxy(proxy: TelegramProxy?)
+    /** Milliseconds Telegram takes to answer through [proxy]; throws when it can't be reached. Works before [start]. */
+    suspend fun pingProxy(proxy: TelegramProxy): Long
 
     /** Join one of the fixed Cablegram community channels, only after the owner saves their selection. */
     suspend fun joinCommunityChannel(channel: CablegramChannel)

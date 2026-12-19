@@ -344,6 +344,9 @@ class CablegramViewModel @JvmOverloads constructor(
     }
 
     /** Read identity only from a token already stored by this TV, never from incoming Cast data. */
+    /** This TV's id in the active Cablegram account: how a phone addresses it (the proxy QR carries it). */
+    fun ownDeviceId(): String? = deviceIdOf(token)
+
     private fun deviceIdOf(accountToken: String?): String? = runCatching {
         val payload = java.util.Base64.getUrlDecoder().decode(accountToken?.split('.')?.getOrNull(1) ?: return null)
         (Json.parseToJsonElement(String(payload, Charsets.UTF_8)) as JsonObject)["device_id"]?.jsonPrimitive?.content
@@ -2043,6 +2046,13 @@ class CablegramViewModel @JvmOverloads constructor(
 
     private fun handleCommand(command: TvCommand, account: AccountCredential) {
         command.validationError()?.let { finishCommand(command.id, it); return }
+        // Answered whatever the screen: the proxy panel can be open over any of them, and the viewer confirms it there.
+        if (command.command == app.cablegram.telegram.ProxyTransfer.COMMAND) {
+            fun arg(key: String) = (command.payload[key] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
+            val opened = TvProxyRequests.receive(arg(app.cablegram.telegram.ProxyTransfer.ARG_REQUEST), arg(app.cablegram.telegram.ProxyTransfer.ARG_SEALED))
+            finishCommand(command.id, if (opened) null else "no_proxy_request")
+            return
+        }
         if (!screen.acceptsCommandPolling() || isDemoMode) {
             finishCommand(command.id, "screen_unavailable")
             return

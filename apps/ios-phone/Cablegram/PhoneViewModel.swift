@@ -15,6 +15,8 @@ final class PhoneViewModel {
     var tab: PhoneTab = .library
     var status: String?
     var busy = false
+    /// Settings → Telegram proxy (issue #242).
+    var telegramProxyOpen = false
 
     private(set) var needsAccount: Bool
     private(set) var termsRequired = false
