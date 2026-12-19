@@ -73,4 +73,29 @@ class PlaybackStateReporterTest {
         scope.runCurrent()
         assertEquals(listOf("playing", "stopped"), reports)
     }
+
+    @Test
+    fun `refresh resends a paused report only after the refresh interval`() {
+        reporter.paused("v1", "o1", 2_000, volume = 40)
+        scope.runCurrent()
+        reporter.refresh()
+        scope.runCurrent()
+        assertEquals(1, sent.size)
+        now += PlaybackStateReporter.REFRESH_MS
+        reporter.refresh()
+        scope.runCurrent()
+        assertEquals(listOf("paused", "paused"), sent.map { it.state })
+        assertEquals(listOf(101L, 102L), sent.map { it.seq })
+        assertEquals(sent[0].copy(seq = 102L), sent[1])
+    }
+
+    @Test
+    fun `refresh never resends stopped and does nothing before any report`() {
+        reporter.refresh()
+        reporter.stopped()
+        now += PlaybackStateReporter.REFRESH_MS
+        reporter.refresh()
+        scope.runCurrent()
+        assertEquals(listOf("stopped"), sent.map { it.state })
+    }
 }

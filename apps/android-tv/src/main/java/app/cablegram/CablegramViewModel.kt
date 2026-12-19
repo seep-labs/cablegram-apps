@@ -1951,8 +1951,16 @@ class CablegramViewModel @JvmOverloads constructor(
         return runCatching { api.fetchSmartSubtitles(videoId, currentToken) }.getOrNull()
     }
 
+    /** Re-sends the player's last report while a title is open, so the server's copy stays fresh (#249). */
+    fun refreshPlaybackReport() {
+        if (screen is ScreenState.Player) playbackReporter.refresh()
+    }
+
     private fun startCommandPolling() {
         if (isDemoMode || commandJob?.isActive == true) return
+        // Nothing plays when the TV starts taking commands: replace whatever "paused" the server kept from before (a
+        // restart, a player left with Home). Sent once; the reporter skips a repeated "stopped".
+        if (screen !is ScreenState.Player) playbackReporter.stopped()
         commandJob = viewModelScope.launch {
             while (true) {
                 val storedAccounts = authStore.getAccounts()

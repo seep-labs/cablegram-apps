@@ -39,6 +39,19 @@ class PlaybackStateReporter(
     fun paused(videoId: String, originId: String?, positionMs: Long, volume: Int? = null) = report("paused", videoId, originId, positionMs, volume)
     fun stopped() = report("stopped", null, null, null)
 
+    /**
+     * Sends the last report again (with a new sequence) once [refreshMs] has passed, so the server's copy stays fresh
+     * while a title sits paused: the phone treats an old playing or paused report as a player that is gone (#249).
+     */
+    fun refresh() {
+        val previous = last ?: return
+        if (previous.state == "stopped" || nowMs() - lastQueuedAt < refreshMs) return
+        val next = previous.copy(seq = ++seq)
+        last = next
+        lastQueuedAt = nowMs()
+        pending.trySend(next)
+    }
+
     private fun report(state: String, videoId: String?, originId: String?, positionMs: Long?, volume: Int? = null) {
         val previous = last
         val changed = previous == null || previous.state != state || previous.videoId != videoId

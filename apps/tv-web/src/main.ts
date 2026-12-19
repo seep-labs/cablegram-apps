@@ -33,7 +33,7 @@ import type { Cue, SmartSubtitle } from "./subtitles";
 import * as store from "./session";
 import { startLive } from "./live";
 import type { Live, LiveChange } from "./live";
-import { createPlaybackReporter } from "./playback-reporter";
+import { createPlaybackReporter, PLAYBACK_REFRESH_MS } from "./playback-reporter";
 import type { Account } from "./session";
 import type { DeviceSession, Playback, Profile, SwitchRequest, Title } from "./types";
 
@@ -982,6 +982,8 @@ function ensureLive(account: Account) {
   stopLive();
   liveSession = account.sessionId;
   const token = account.token;
+  // Nothing plays when the TV starts taking commands: replace whatever "paused" the server kept from before.
+  if (!playerOnShow()) playbackReporter.stopped();
   live = startLive({
     ticket: () => api.socketTicket(token),
     socketUrl: (ticket) => api.socketUrl(ticket),
@@ -2331,6 +2333,8 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   show([wrap], null);
   // After show(): it clears the timers of the screen it replaces.
   every(200, drawSubtitle);
+  // Keeps the server's report fresh while the title is open, paused included (#249).
+  every(PLAYBACK_REFRESH_MS, () => { if (!document.hidden) playbackReporter.refresh(); });
   const originId = t.sources.find((s) => s.originIdentity)?.originIdentity ?? null;
   const currentVolume = () => (video.muted ? undefined : Math.round(Math.max(0, Math.min(1, video.volume)) * 100));
   const onPageHide = () => playbackReporter.stopped();

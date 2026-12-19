@@ -3246,6 +3246,8 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
             try {
                 val outcome = sendCommand(command)?.outcome ?: return@launch
                 if (outcome.applies()) paused = command == "pause"
+                // The TV has no player open: nothing plays, so stop showing controls for it (#249).
+                else if (outcome.nothingPlaying()) clearNowPlaying()
             } finally {
                 toggleInFlight = false
             }
@@ -3255,13 +3257,21 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     fun stopCast() {
         viewModelScope.launch {
             val outcome = sendCommand("stop")?.outcome ?: return@launch
-            // "not_applicable": the TV had nothing to stop (the title already ended there), so nothing plays either way.
-            if (!outcome.applies() && (outcome as? Outcome.Rejected)?.reason != "not_applicable") return@launch
-            val wasPlaying = nowPlaying != null
-            nowPlaying = null
-            paused = false
-            if (wasPlaying) finishPlaybackTracking()
+            // The TV had nothing to stop (the title already ended there), so nothing plays either way.
+            if (!outcome.applies() && !outcome.nothingPlaying()) return@launch
+            clearNowPlaying()
         }
+    }
+
+    /** The TV answered that it has no player open. */
+    private fun Outcome.nothingPlaying() = (this as? Outcome.Rejected)?.reason in NOTHING_PLAYING_REASONS
+
+    private fun clearNowPlaying() {
+        val wasPlaying = nowPlaying != null
+        nowPlaying = null
+        paused = false
+        playingTvDeviceId = null
+        if (wasPlaying) finishPlaybackTracking()
     }
 
     fun selectTv(tv: PairedTv) {
@@ -3573,7 +3583,8 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     }
 
     private suspend fun ensurePlayable(item: LibraryItem): LibraryItem? {
-        if (item.sourceKind == "web") return store.get(item.id) ?: item
+        // The TV plays web and Telegram titles itself; there is no file on this phone to prepare (#248).
+        if (item.sourceKind == "web" || item.sourceKind == "telegram") return store.get(item.id) ?: item
         if (store.hasLocalBytes(item) || store.openPfd(item) != null) return store.get(item.id) ?: item
         if (!transfersAllowed()) {
             status = transferBlockReason()

@@ -29,15 +29,21 @@ const val TV_FOLLOW_POLL_MS = 3_000L
 const val TV_IDLE_FOLLOW_POLL_MS = 6_000L
 /** For this long after the phone's own command, a TV report made before it is not trusted (CAB-57). */
 const val OWN_COMMAND_SHIELD_MS = 10_000L
-/** A "playing" TV refreshes its report every 15 s; one this old has stopped reporting. */
+/**
+ * A TV with a title open refreshes its report every 15 s, paused or playing; one this old means the player is gone
+ * (closed with Home, the screensaver, sleep or a crash) without a "stopped" report (#249).
+ */
 const val TV_PLAYING_STALE_MS = 45_000L
+/** A TV's answers to play, pause or stop that mean it has no player open, so nothing plays there (#249). */
+val NOTHING_PLAYING_REASONS = setOf("not_applicable", "not_handled", "player_closed")
+
 /** The TV's command channel has been closed this long: it is off or the app was closed. */
 const val TV_GONE_MS = 20_000L
 
 /**
  * CAB-57: the phone's remote follows the TV instead of the last command it sent. [sinceOwnCommandMs] is how long ago
  * this phone's last command was answered: shortly after it, a report older than that may predate the command's effect.
- * Later the TV's newest report wins, even an old one: a stopped or paused TV does not report again.
+ * Later the TV's newest report wins. A stopped TV does not report again; a playing or paused one refreshes its report.
  */
 fun followTv(
     report: TvPlayback,
@@ -58,7 +64,7 @@ fun followTv(
                     nowPlayingId == report.originId ||
                     (nowPlayingCatalogId != null && nowPlayingCatalogId == report.videoId)
                 )
-            if (report.state == "playing" && age > TV_PLAYING_STALE_MS) TvFollow.Stopped
+            if (age > TV_PLAYING_STALE_MS) TvFollow.Stopped
             else if (sameTitle) TvFollow.Playing(paused)
             else if (report.videoId != null || report.originId != null) TvFollow.Other(report.videoId, report.originId, paused)
             else TvFollow.Playing(paused)
