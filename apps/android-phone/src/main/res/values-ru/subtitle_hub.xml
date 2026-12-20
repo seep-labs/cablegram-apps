@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Subtitles screen: subtitle, timing and look of one title in one place. -->
+<resources>
+    <string name="subtitle_hub_title">Субтитры</string>
+    <string name="subtitle_hub_row_summary">Найти, синхронизировать или изменить вид</string>
+    <string name="subtitle_hub_subtitle">Субтитры</string>
+    <string name="subtitle_hub_on_tv">На %1$s: %2$s</string>
+    <string name="subtitle_hub_off">Выкл.</string>
+    <string name="subtitle_hub_saved">Сохранено: %1$s</string>
+    <string name="subtitle_hub_none_saved">Для этого фильма ещё нет сохранённых субтитров Cablegram.</string>
+    <string name="subtitle_hub_find_another">Найти другие</string>
+    <string name="subtitle_hub_timing">Синхронизация</string>
+    <string name="subtitle_hub_timing_off">На телевизоре субтитры выключены. Выберите их выше, чтобы синхронизировать.</string>
+    <string name="subtitle_hub_timing_nothing">Сначала сохраните субтитры или включите фильм на телевизоре, чтобы синхронизировать субтитры из видеофайла.</string>
+    <string name="subtitle_hub_preview">Просмотр на телефоне и исправление дрейфа</string>
+    <string name="subtitle_hub_timing_embedded_hint">Чтобы синхронизировать субтитры из видеофайла, включите фильм на телевизоре и откройте этот экран.</string>
+    <string name="subtitle_hub_look">Вид</string>
+    <string name="subtitle_hub_picture_look">Эти субтитры — изображение в файле, поэтому их вид изменить нельзя. Синхронизацию — можно.</string>
+    <string name="subtitle_hub_change_look">Изменить вид</string>
+    <string name="subtitle_hub_in_file">В файле</string>
+    <string name="subtitle_hub_picture_track">%1$s (изображение)</string>
+    <string name="subtitle_hub_saved_short">Субтитры Cablegram</string>
+    <string name="subtitle_hub_timing_saved">Сохранено. Все телевизоры используют эту синхронизацию.</string>
+    <string name="subtitle_hub_timing_save_failed">Не удалось сохранить синхронизацию. Проверьте подключение и попробуйте снова.</string>
+    <string name="subtitle_hub_timing_live">Изменения сразу видны на %1$s.</string>
+    <string name="subtitle_hub_timing_every_tv">Сохранено для всех телевизоров.</string>
+    <string name="subtitle_hub_reset">Сбросить</string>
+    <string name="subtitle_hub_timing_direction">Плюс показывает субтитры позже, минус — раньше.</string>
+    <string name="subtitle_hub_timing_soon">Изменения появятся на %1$s через мгновение после последнего нажатия.</string>
+</resources>

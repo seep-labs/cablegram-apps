@@ -1991,10 +1991,16 @@ class CablegramViewModel @JvmOverloads constructor(
     }
 
     /** The playing title's Cablegram subtitles, fetched again after a hint or a reload_subtitles command. */
-    suspend fun fetchPlayingSubtitles(videoId: String): List<app.cablegram.data.SubtitleTrack>? {
+    suspend fun fetchPlayingSubtitles(videoId: String): app.cablegram.data.SubtitlePlaybackResponse? {
         val currentToken = token ?: return null
         if (isDemoMode || isDemoVideoId(videoId)) return null
-        return runCatching { api.fetchSmartSubtitles(videoId, currentToken) }.getOrNull()
+        return runCatching { api.fetchSubtitlePlayback(videoId, currentToken) }.getOrNull()
+    }
+
+    /** What the player shows, for the phone's Subtitles screen (sent with the playback report). */
+    fun reportSubtitles(current: app.cablegram.data.ReportedSubtitle?, tracks: List<app.cablegram.data.ReportedSubtitle>?) {
+        (screen as? ScreenState.Player)?.video?.let { playingVideo(it.id) } ?: return
+        playbackReporter.subtitles(current, tracks)
     }
 
     private fun startCommandPolling() {

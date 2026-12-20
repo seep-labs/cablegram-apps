@@ -1329,6 +1329,8 @@ class CatalogClient(
                     ageMs = (body["age_ms"] as? JsonPrimitive)?.longOrNull,
                     online = (body["online"] as? JsonPrimitive)?.booleanOrNull ?: true,
                     volume = (body["volume"] as? JsonPrimitive)?.intOrNull,
+                    subtitle = (body["subtitle"] as? JsonObject)?.let(::tvSubtitle),
+                    subtitleTracks = (body["subtitle_tracks"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonObject)?.let(::tvSubtitle) },
                 )
             }
         }.getOrNull()
@@ -1692,4 +1694,10 @@ private suspend fun okhttp3.Call.await(): okhttp3.Response = suspendCancellableC
         override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) =
             cont.resume(response) { _, value, _ -> value.close() }
     })
+}
+
+internal fun tvSubtitle(o: JsonObject): TvSubtitle? {
+    fun text(key: String) = (o[key] as? JsonPrimitive)?.contentOrNull
+    val kind = text("kind")?.takeIf { it in setOf("cablegram", "embedded", "off") } ?: return null
+    return TvSubtitle(kind, text("id"), text("key"), text("language"), text("label"), (o["text"] as? JsonPrimitive)?.booleanOrNull ?: true, (o["delay_ms"] as? JsonPrimitive)?.longOrNull)
 }

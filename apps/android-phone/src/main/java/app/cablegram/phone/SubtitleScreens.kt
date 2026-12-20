@@ -110,7 +110,6 @@ internal fun SubtitleFlow(viewModel: PhoneViewModel, item: LibraryItem, onClose:
     var analysing by remember { mutableStateOf(false) }
     var fetchedMb by remember { mutableStateOf(0.0) }
     val token = viewModel.accountTokenOrNull()
-    var styling by remember { mutableStateOf(false) }
 
     fun cancelSearch() {
         job?.cancel(); activeInput?.close()
@@ -221,10 +220,7 @@ internal fun SubtitleFlow(viewModel: PhoneViewModel, item: LibraryItem, onClose:
         }
         if (!adjusting) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (stage != SubtitleStage.Setup) TextButton(onClick = { cancelSearch(); stage = SubtitleStage.Setup }) { Text(ui.getString(R.string.ui_subtitle_accounts_9602a0)) }
-            // How subtitles look on the TV (#241): saved with the profile, every TV follows.
-            TextButton(onClick = { styling = true }, modifier = Modifier.maestro("subtitles_style")) { Text(stringResource(R.string.subtitle_style_title)) }
         }
-        if (styling) SubtitleStyleDialog(viewModel, null) { styling = false }
         when (val s = stage) {
             SubtitleStage.Setup -> SubtitleProviderSetup(viewModel, onDone = { search() })
             SubtitleStage.Searching -> {

@@ -111,6 +111,8 @@ object MaestroIds {
     const val DETAIL_SAVE_CLOUD = "detail_save_to_cloud"
     const val DETAIL_FIND_SUBTITLES = "detail_find_subtitles"
     const val SUBTITLES_BACK = "subtitles_back"
+    const val DETAIL_SUBTITLES = "detail_subtitles"
+    const val SUBTITLE_HUB_BACK = "subtitle_hub_back"
     const val SUBTITLES_SEARCHING = "subtitles_searching"
     const val SUBTITLES_USE = "subtitles_use"
     const val SUBTITLES_SEEK = "subtitles_seek"

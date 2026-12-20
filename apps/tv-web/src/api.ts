@@ -299,15 +299,24 @@ export function createApi(opts: { base?: string | (() => string); fetch?: Fetch;
     },
     /** The Cablegram subtitle saved for this title, already synchronized; empty when there is none or the server has no subtitle service. */
     async subtitles(itemId: string): Promise<{ id: string; label: string; content: string }[]> {
-      if (capsCache.get(resolveBase())?.features.subtitles === false) return [];
+      return (await api.subtitlePlayback(itemId)).tracks;
+    },
+    /** The saved subtitles and the timing fixes (milliseconds, by track key) for the tracks inside the file. */
+    async subtitlePlayback(itemId: string): Promise<{ tracks: { id: string; label: string; content: string }[]; embeddedTimings: Record<string, number> }> {
+      if (capsCache.get(resolveBase())?.features.subtitles === false) return { tracks: [], embeddedTimings: {} };
       try {
         const b = await call(`api/subtitles/playback/item/${encodeURIComponent(itemId)}`);
-        return ((b?.subtitles as Json[] | undefined) ?? []).filter((t) => str(t.content)).map((t) => ({
+        const tracks = ((b?.subtitles as Json[] | undefined) ?? []).filter((t) => str(t.content)).map((t) => ({
           id: String(t.trackId), content: t.content as string,
           label: `${str(t.label) ?? str(t.language) ?? "Subtitles"} · Cablegram`,
         }));
+        const embeddedTimings: Record<string, number> = {};
+        for (const t of (b?.embeddedTimings as Json[] | undefined) ?? []) {
+          if (typeof t.track === "string" && typeof t.offsetMs === "number" && isFinite(t.offsetMs)) embeddedTimings[t.track] = t.offsetMs;
+        }
+        return { tracks, embeddedTimings };
       } catch (e) {
-        if (e instanceof ApiError && (e.status === 404 || e.status === 410)) return [];
+        if (e instanceof ApiError && (e.status === 404 || e.status === 410)) return { tracks: [], embeddedTimings: {} };
         throw e;
       }
     },
@@ -436,7 +445,7 @@ export function createApi(opts: { base?: string | (() => string); fetch?: Fetch;
       if (attemptId) body.attempt_id = attemptId;
       return (await call("api/playback/resolve", { method: "POST", body: JSON.stringify(body) }))!;
     },
-    async reportPlayback(report: { state: string; video_id?: string | null; origin_id?: string | null; position_ms?: number; volume?: number; seq: number }): Promise<void> {
+    async reportPlayback(report: { state: string; video_id?: string | null; origin_id?: string | null; position_ms?: number; volume?: number; subtitle?: object; seq: number }): Promise<void> {
       await call("api/control/playback", { method: "PUT", body: JSON.stringify(report) });
     },
     async requestPrivateApproval(mediaItemId: string): Promise<{ attemptId: string; expiresAt: string }> {

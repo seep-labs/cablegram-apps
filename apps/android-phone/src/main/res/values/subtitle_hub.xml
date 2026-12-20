@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Subtitles screen: subtitle, timing and look of one title in one place. -->
+<resources>
+    <string name="subtitle_hub_title">Subtitles</string>
+    <string name="subtitle_hub_row_summary">Find, line up or restyle</string>
+    <string name="subtitle_hub_subtitle">Subtitle</string>
+    <string name="subtitle_hub_on_tv">On %1$s: %2$s</string>
+    <string name="subtitle_hub_off">Off</string>
+    <string name="subtitle_hub_saved">Saved: %1$s</string>
+    <string name="subtitle_hub_none_saved">No Cablegram subtitle saved for this title yet.</string>
+    <string name="subtitle_hub_find_another">Find another</string>
+    <string name="subtitle_hub_timing">Timing</string>
+    <string name="subtitle_hub_timing_off">Subtitles are off on the TV. Pick one above to line it up.</string>
+    <string name="subtitle_hub_timing_nothing">Save a subtitle first, or play the title on your TV to line up subtitles inside the video file.</string>
+    <string name="subtitle_hub_preview">Preview on this phone and fix drift</string>
+    <string name="subtitle_hub_timing_embedded_hint">To line up subtitles inside the video file, play the title on your TV and open this screen.</string>
+    <string name="subtitle_hub_look">Look</string>
+    <string name="subtitle_hub_picture_look">This subtitle is a picture inside the file, so its look can\'t change. Its timing can.</string>
+    <string name="subtitle_hub_change_look">Change look</string>
+    <string name="subtitle_hub_in_file">Inside the file</string>
+    <string name="subtitle_hub_picture_track">%1$s (picture)</string>
+    <string name="subtitle_hub_saved_short">Cablegram subtitle</string>
+    <string name="subtitle_hub_timing_saved">Saved. Every TV uses this timing.</string>
+    <string name="subtitle_hub_timing_save_failed">Couldn\'t save the timing. Check your connection and try again.</string>
+    <string name="subtitle_hub_timing_live">Changes show on %1$s right away.</string>
+    <string name="subtitle_hub_timing_every_tv">Saved for every TV.</string>
+    <string name="subtitle_hub_reset">Reset</string>
+    <string name="subtitle_hub_timing_direction">Plus shows subtitles later, minus shows them earlier.</string>
+    <string name="subtitle_hub_timing_soon">Changes reach %1$s a moment after your last tap.</string>
+</resources>

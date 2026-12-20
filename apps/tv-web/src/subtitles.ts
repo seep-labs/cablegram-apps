@@ -155,3 +155,63 @@ export function applySubtitleStyle(el: HTMLElement, style: SubtitleStyle) {
   const css = subtitleStyleCss(style);
   for (const key in css) (el.style as unknown as Record<string, string>)[key] = css[key];
 }
+
+/** Two-letter code, ISO 639-2 codes (terminology and bibliographic) and English name; Android TV has the same table. */
+const LANGUAGE_TABLE = [
+  "en eng English", "fa fas per Persian", "ar ara Arabic", "de deu ger German", "fr fra fre French",
+  "es spa Spanish", "it ita Italian", "pt por Portuguese", "ru rus Russian", "tr tur Turkish", "nl nld dut Dutch",
+  "sv swe Swedish", "no nor Norwegian", "nb nob Bokmål", "da dan Danish", "fi fin Finnish", "pl pol Polish",
+  "cs ces cze Czech", "sk slk slo Slovak", "hu hun Hungarian", "ro ron rum Romanian", "bg bul Bulgarian",
+  "el ell gre Greek", "he heb Hebrew", "hi hin Hindi", "ur urd Urdu", "bn ben Bengali", "zh zho chi Chinese",
+  "ja jpn Japanese", "ko kor Korean", "th tha Thai", "vi vie Vietnamese", "id ind Indonesian", "ms msa may Malay",
+  "uk ukr Ukrainian", "hr hrv Croatian", "sr srp Serbian", "sl slv Slovenian", "et est Estonian", "lv lav Latvian",
+  "lt lit Lithuanian", "ku kur Kurdish", "ps pus Pashto", "hy hye arm Armenian", "ka kat geo Georgian",
+  "az aze Azerbaijani", "sq sqi alb Albanian", "mk mkd mac Macedonian", "is isl ice Icelandic", "ca cat Catalan",
+  "eu eus baq Basque", "gl glg Galician", "ta tam Tamil", "te tel Telugu", "ml mal Malayalam", "tl tgl Tagalog",
+];
+const LANGUAGE_CODES: Record<string, string> = (() => {
+  const out: Record<string, string> = {};
+  for (const row of LANGUAGE_TABLE) {
+    const parts = row.split(" ");
+    for (const code of parts.slice(0, -1)) out[code] = parts[0];
+    out[parts[parts.length - 1].toLowerCase()] = parts[0];
+  }
+  return out;
+})();
+
+/** A two-letter code where one is known ("eng", "English", "en-US" → "en"), another code as given, otherwise "und". */
+export function subtitleLanguage(raw: string | null | undefined): string {
+  const v = (raw ?? "").trim().toLowerCase();
+  if (!v) return "und";
+  if (LANGUAGE_CODES[v]) return LANGUAGE_CODES[v];
+  const base = v.split(/[-_]/)[0];
+  if (LANGUAGE_CODES[base]) return LANGUAGE_CODES[base];
+  return /^[a-z]{2,3}$/.test(base) && base !== "und" ? base : "und";
+}
+
+/**
+ * The key a timing fix for a track inside the file is saved under: its language and its place among the file's tracks
+ * in that language ("en:1", "en:2", "und:1"). Android TV builds the same keys, so a fix made on one TV is used by all.
+ */
+export function subtitleTrackKeys(languages: Array<string | null | undefined>): string[] {
+  const seen: Record<string, number> = {};
+  return languages.map((raw) => {
+    const code = subtitleLanguage(raw);
+    const n = (seen[code] ?? 0) + 1;
+    seen[code] = n;
+    return `${code}:${Math.min(n, 99)}`;
+  });
+}
+
+/** A browser text track's cues, for the app to draw them in the profile's look and with a timing fix. */
+export function textTrackCues(track: { cues: ArrayLike<{ startTime: number; endTime: number; text?: string }> | null }): Cue[] {
+  const list = track.cues;
+  if (!list) return [];
+  const out: Cue[] = [];
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i];
+    const text = (c.text ?? "").replace(/<[^>]*>/g, "");
+    if (text) out.push({ start: c.startTime, end: c.endTime, text });
+  }
+  return out.sort((a, b) => a.start - b.start);
+}

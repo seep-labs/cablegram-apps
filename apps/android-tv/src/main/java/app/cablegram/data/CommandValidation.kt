@@ -9,12 +9,16 @@ internal fun TvCommand.validationError(now: Long = System.currentTimeMillis()): 
     return when (command) {
         "play" -> if (payload.containsKey("videoId") && primitive("videoId")?.contentOrNull.isNullOrBlank()) "invalid_payload" else null
         "pause", "stop", "select", "next", "previous" -> null
+        // The phone saved or changed this title's subtitle: fetch it again (the catalog hint does the same, when it arrives).
+        "reload_subtitles" -> null
         "move" -> if (primitive("direction")?.contentOrNull in setOf("up", "down", "left", "right")) null else "invalid_payload"
         "seek" -> if ((primitive("seconds")?.intOrNull ?: primitive("value")?.intOrNull) in -86400..86400) null else "invalid_payload"
         "volume" -> if (primitive("level")?.intOrNull in 0..100) null else "invalid_payload"
         "mute" -> if (primitive("muted")?.booleanOrNull != null) null else "invalid_payload"
         // Live subtitle shift from the phone, in milliseconds (positive shows subtitles later).
         "subtitle_delay" -> if (primitive("delay_ms")?.longOrNull in -600_000L..600_000L) null else "invalid_payload"
+        // The phone's Subtitles screen picks a track by the id the TV reported; null turns subtitles off.
+        "subtitle_track" -> if (payload["id"].let { it == null || it is JsonNull || (it is JsonPrimitive && it.isString && it.content.length in 1..100) }) null else "invalid_payload"
         else -> "unsupported_command"
     }
 }

@@ -118,7 +118,7 @@ private fun <T : Enum<T>> Choices(all: List<T>, selected: T, name: @Composable (
 
 /** A frame of "film" with a sample line, drawn the way the TVs draw it (smaller, to fit the phone). */
 @Composable
-private fun SubtitlePreview(style: SubtitleStyle) {
+internal fun SubtitlePreview(style: SubtitleStyle) {
     Box(
         Modifier.fillMaxWidth().heightIn(min = 112.dp)
             .background(Brush.verticalGradient(listOf(Color(0xFF6B8FA8), Color(0xFF3B4A36))), RoundedCornerShape(12.dp))

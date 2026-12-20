@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Subtitles screen: subtitle, timing and look of one title in one place. -->
+<resources>
+    <string name="subtitle_hub_title">Untertitel</string>
+    <string name="subtitle_hub_row_summary">Finden, abstimmen oder gestalten</string>
+    <string name="subtitle_hub_subtitle">Untertitel</string>
+    <string name="subtitle_hub_on_tv">Auf %1$s: %2$s</string>
+    <string name="subtitle_hub_off">Aus</string>
+    <string name="subtitle_hub_saved">Gespeichert: %1$s</string>
+    <string name="subtitle_hub_none_saved">Für diesen Titel ist noch kein Cablegram-Untertitel gespeichert.</string>
+    <string name="subtitle_hub_find_another">Anderen finden</string>
+    <string name="subtitle_hub_timing">Synchronisierung</string>
+    <string name="subtitle_hub_timing_off">Untertitel sind auf dem Fernseher aus. Wähle oben einen, um ihn abzustimmen.</string>
+    <string name="subtitle_hub_timing_nothing">Speichere zuerst einen Untertitel oder spiele den Titel auf dem Fernseher ab, um Untertitel in der Videodatei abzustimmen.</string>
+    <string name="subtitle_hub_preview">Auf diesem Handy ansehen und Abdrift korrigieren</string>
+    <string name="subtitle_hub_timing_embedded_hint">Um Untertitel in der Videodatei abzustimmen, spiele den Titel auf dem Fernseher ab und öffne diese Seite.</string>
+    <string name="subtitle_hub_look">Aussehen</string>
+    <string name="subtitle_hub_picture_look">Dieser Untertitel ist ein Bild in der Datei, daher lässt sich sein Aussehen nicht ändern. Sein Timing schon.</string>
+    <string name="subtitle_hub_change_look">Aussehen ändern</string>
+    <string name="subtitle_hub_in_file">In der Datei</string>
+    <string name="subtitle_hub_picture_track">%1$s (Bild)</string>
+    <string name="subtitle_hub_saved_short">Cablegram-Untertitel</string>
+    <string name="subtitle_hub_timing_saved">Gespeichert. Jeder Fernseher nutzt dieses Timing.</string>
+    <string name="subtitle_hub_timing_save_failed">Das Timing konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="subtitle_hub_timing_live">Änderungen erscheinen sofort auf %1$s.</string>
+    <string name="subtitle_hub_timing_every_tv">Für jeden Fernseher gespeichert.</string>
+    <string name="subtitle_hub_reset">Zurücksetzen</string>
+    <string name="subtitle_hub_timing_direction">Plus zeigt Untertitel später, Minus früher.</string>
+    <string name="subtitle_hub_timing_soon">Änderungen erreichen %1$s kurz nach deinem letzten Tippen.</string>
+</resources>

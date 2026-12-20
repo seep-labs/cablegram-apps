@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Subtitles screen: subtitle, timing and look of one title in one place. -->
+<resources>
+    <string name="subtitle_hub_title">Sottotitoli</string>
+    <string name="subtitle_hub_row_summary">Trova, sincronizza o cambia stile</string>
+    <string name="subtitle_hub_subtitle">Sottotitolo</string>
+    <string name="subtitle_hub_on_tv">Su %1$s: %2$s</string>
+    <string name="subtitle_hub_off">Disattivati</string>
+    <string name="subtitle_hub_saved">Salvato: %1$s</string>
+    <string name="subtitle_hub_none_saved">Non c\'è ancora un sottotitolo Cablegram salvato per questo titolo.</string>
+    <string name="subtitle_hub_find_another">Trovane un altro</string>
+    <string name="subtitle_hub_timing">Sincronizzazione</string>
+    <string name="subtitle_hub_timing_off">I sottotitoli sono disattivati sulla TV. Scegline uno qui sopra per sincronizzarlo.</string>
+    <string name="subtitle_hub_timing_nothing">Salva prima un sottotitolo, oppure riproduci il titolo sulla TV per sincronizzare i sottotitoli del file video.</string>
+    <string name="subtitle_hub_preview">Anteprima su questo telefono e correzione della deriva</string>
+    <string name="subtitle_hub_timing_embedded_hint">Per sincronizzare i sottotitoli del file video, riproduci il titolo sulla TV e apri questa schermata.</string>
+    <string name="subtitle_hub_look">Aspetto</string>
+    <string name="subtitle_hub_picture_look">Questo sottotitolo è un\'immagine nel file, quindi il suo aspetto non si può cambiare. La sincronizzazione sì.</string>
+    <string name="subtitle_hub_change_look">Cambia aspetto</string>
+    <string name="subtitle_hub_in_file">Nel file</string>
+    <string name="subtitle_hub_picture_track">%1$s (immagine)</string>
+    <string name="subtitle_hub_saved_short">Sottotitolo Cablegram</string>
+    <string name="subtitle_hub_timing_saved">Salvato. Tutte le TV usano questa sincronizzazione.</string>
+    <string name="subtitle_hub_timing_save_failed">Impossibile salvare la sincronizzazione. Controlla la connessione e riprova.</string>
+    <string name="subtitle_hub_timing_live">Le modifiche appaiono subito su %1$s.</string>
+    <string name="subtitle_hub_timing_every_tv">Salvato per tutte le TV.</string>
+    <string name="subtitle_hub_reset">Ripristina</string>
+    <string name="subtitle_hub_timing_direction">Più mostra i sottotitoli dopo, meno prima.</string>
+    <string name="subtitle_hub_timing_soon">Le modifiche arrivano su %1$s poco dopo l\'ultimo tocco.</string>
+</resources>

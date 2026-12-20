@@ -30,6 +30,7 @@ import { renderTelegramSection } from "./telegram-section";
 import type { EngineHandle } from "./engine-adapter";
 import {
   applySubtitleStyle, cueText, cycleSubtitleStyle, parseVtt, saveChoice, savedChoice, startWithSmart, subtitleStyleValue,
+  subtitleLanguage, subtitleTrackKeys, textTrackCues,
 } from "./subtitles";
 import type { SubtitleStyle } from "./subtitles";
 import type { Cue, SmartSubtitle } from "./subtitles";
@@ -37,6 +38,7 @@ import * as store from "./session";
 import { startLive } from "./live";
 import type { Live, LiveChange } from "./live";
 import { createPlaybackReporter } from "./playback-reporter";
+import type { ReportedSubtitle } from "./playback-reporter";
 import type { Account } from "./session";
 import type { DeviceSession, Playback, Profile, SwitchRequest, Title } from "./types";
 
@@ -2322,9 +2324,46 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   smartTracks.forEach((s) => { parsed[s.id] = parseVtt(s.content); });
   let smartOn: string | null = startWithSmart(smartTracks[0], savedChoice(t.id)) ? smartTracks[0].id : null;
   let shownText = "";
+  // Timing fixes for the tracks inside the file (ms, by track key), saved from the phone's Subtitles screen.
+  let embeddedTimings: Record<string, number> = {};
+  // A text track the browser found in the file is drawn by the app too (its index), so the look and timing apply to it.
+  let nativeOn: string | null = null;
+  let nativeCues: Cue[] = [];
+  let nativeCueCount = -1;
+  const nativeTrackCues = (): Cue[] => {
+    const tr = nativeOn != null ? video.textTracks[Number(nativeOn)] : undefined;
+    if (!tr) return [];
+    // The browser adds cues as it reads the file; convert again only when the list grew.
+    const count = tr.cues ? tr.cues.length : 0;
+    if (count !== nativeCueCount) { nativeCueCount = count; nativeCues = textTrackCues(tr as unknown as Parameters<typeof textTrackCues>[0]); }
+    return nativeCues;
+  };
+  /** The tracks inside the file in file order: the engine's, or the browser's own text tracks. */
+  const embeddedList = (): Array<{ id: string; language: string | null; label: string }> => {
+    const out: Array<{ id: string; language: string | null; label: string }> = [];
+    if (engine) {
+      const langs = engine.subtitleLanguages();
+      engine.subtitleTracks().forEach((tr, i) => out.push({ id: tr.id ?? "", language: langs[i] ?? null, label: tr.label }));
+    }
+    for (let i = 0; i < video.textTracks.length; i++) {
+      const tr = video.textTracks[i];
+      if (tr.kind === "subtitles" || tr.kind === "captions") out.push({ id: String(i), language: tr.language || null, label: tr.label || tr.language || `Subtitle ${i + 1}` });
+    }
+    return out;
+  };
+  const embeddedKey = (id: string | null): string | null => {
+    if (!id) return null;
+    const list = embeddedList();
+    const i = list.findIndex((x) => x.id === id);
+    return i < 0 ? null : subtitleTrackKeys(list.map((x) => x.language))[i];
+  };
+  const embeddedOffsetMs = (): number => { const key = embeddedKey(embeddedOn ?? nativeOn); return key ? embeddedTimings[key] ?? 0 : 0; };
   const drawSubtitle = () => {
+    // A positive fix shows the subtitle later.
+    const shifted = video.currentTime - embeddedOffsetMs() / 1000;
     const text = smartOn && parsed[smartOn] ? cueText(parsed[smartOn], video.currentTime)
-      : embeddedOn && engine ? cueText(engine.cues(embeddedOn), video.currentTime) : "";
+      : embeddedOn && engine ? cueText(engine.cues(embeddedOn), shifted)
+      : nativeOn ? cueText(nativeTrackCues(), shifted) : "";
     if (text === shownText) return;
     shownText = text;
     subLine.textContent = "";
@@ -2358,13 +2397,40 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   show([wrap], null);
   // After show(): it clears the timers of the screen it replaces.
   every(200, drawSubtitle);
+  // The phone's Subtitles screen follows what is on screen here (the reporter sends only a change).
+  const reportSubtitle = () => {
+    if (exited) return;
+    let current: ReportedSubtitle = { kind: "off" };
+    if (smartOn) {
+      const s = smartTracks.find((x) => x.id === smartOn);
+      current = { kind: "cablegram", id: `smart:${smartOn}`, ...(s ? { label: s.label.slice(0, 120) } : {}), text: true };
+    } else {
+      const id = embeddedOn ?? nativeOn;
+      const list = embeddedList();
+      const i = id ? list.findIndex((x) => x.id === id) : -1;
+      if (i >= 0) {
+        const key = subtitleTrackKeys(list.map((x) => x.language))[i];
+        const lang = subtitleLanguage(list[i].language);
+        current = { kind: "embedded", id: list[i].id.slice(0, 100), key, ...(lang !== "und" ? { language: lang } : {}), label: list[i].label.slice(0, 120), text: true, delay_ms: embeddedTimings[key] ?? 0 };
+      }
+    }
+    playbackReporter.subtitle(current);
+  };
+  every(1_000, reportSubtitle);
   const originId = t.sources.find((s) => s.originIdentity)?.originIdentity ?? null;
   const currentVolume = () => (video.muted ? undefined : Math.round(Math.max(0, Math.min(1, video.volume)) * 100));
   const onPageHide = () => playbackReporter.stopped();
   window.addEventListener("pagehide", onPageHide);
   const refreshSubtitles = async () => {
-    const next = await api.subtitles(t.id).catch(() => null);
-    if (!next || exited || !document.body.contains(wrap)) return;
+    const fetched = await api.subtitlePlayback(t.id).catch(() => null);
+    if (!fetched || exited || !document.body.contains(wrap)) return;
+    if (JSON.stringify(fetched.embeddedTimings) !== JSON.stringify(embeddedTimings)) {
+      embeddedTimings = fetched.embeddedTimings;
+      shownText = "\u0000";
+      drawSubtitle();
+      reportSubtitle();
+    }
+    const next = fetched.tracks;
     const same = next.length === smartTracks.length && next.every((s, i) => s.id === smartTracks[i].id && s.content === smartTracks[i].content && s.label === smartTracks[i].label);
     if (same) return;
     smartTracks = next;
@@ -2373,6 +2439,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
     if (smartTracks[0]) {
       smartOn = smartTracks[0].id;
       embeddedOn = null;
+      nativeOn = null;
       for (let i = 0; i < video.textTracks.length; i++) video.textTracks[i].mode = "disabled";
       saveChoice(t.id, { off: false, smartId: smartTracks[0].id });
     } else if (smartOn) {
@@ -2384,6 +2451,8 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   };
   const onSubtitleHint = () => { void refreshSubtitles(); };
   reloadSubtitles = onSubtitleHint;
+  // The saved timing fixes for tracks inside the file (the saved Cablegram subtitle came with the playback).
+  onSubtitleHint();
 
   const positionMs = () => (isFinite(video.currentTime) ? video.currentTime * 1000 : 0);
   const durationMs = () => (isFinite(video.duration) ? video.duration * 1000 : (t.durationSeconds ?? 0) * 1000);
@@ -2417,6 +2486,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   const selectedSubtitle = (): string | null => {
     if (smartOn) return `smart:${smartOn}`;
     if (embeddedOn) return embeddedOn;
+    if (nativeOn) return nativeOn;
     for (let i = 0; i < video.textTracks.length; i++) if (video.textTracks[i].mode === "showing") return String(i);
     return null;
   };
@@ -2606,7 +2676,10 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
           const id = e.id;
           smartOn = id && id.indexOf("smart:") === 0 ? id.slice(6) : null;
           embeddedOn = id && id.indexOf(EMBEDDED) === 0 ? id : null;
-          for (let i = 0; i < video.textTracks.length; i++) video.textTracks[i].mode = String(i) === id ? "showing" : "disabled";
+          // The browser's own track is read ("hidden") and drawn by the app, in the profile's look and with its timing fix.
+          nativeOn = id && !smartOn && !embeddedOn ? id : null;
+          nativeCueCount = -1;
+          for (let i = 0; i < video.textTracks.length; i++) video.textTracks[i].mode = String(i) === id ? "hidden" : "disabled";
           // Remembered per video, and for which Cablegram subtitle, so a newly added one still shows next time.
           if (smartTracks[0]) saveChoice(t.id, { off: !smartOn, smartId: smartTracks[0].id });
           drawSubtitle();

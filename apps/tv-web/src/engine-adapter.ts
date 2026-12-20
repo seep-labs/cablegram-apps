@@ -60,6 +60,8 @@ export interface EngineHandle {
   selectAudio(id: string): void;
   /** Text subtitles inside the file, ids "emb:<track id>". */
   subtitleTracks(): HudTrack[];
+  /** The same tracks' languages, in the same order, for their timing-fix keys. */
+  subtitleLanguages(): Array<string | null>;
   cues(id: string): Cue[];
   destroy(): void;
 }
@@ -105,6 +107,7 @@ export function openEngine(video: HTMLVideoElement, source: string | ByteSource,
     selectedAudio: () => (player.currentAudio ? EMBEDDED + player.currentAudio.id : null),
     selectAudio: (id) => { void player.selectAudio(Number(id.slice(EMBEDDED.length))).catch(() => undefined); },
     subtitleTracks: () => player.subtitleTracks.map((t: Track, i: number) => ({ id: EMBEDDED + t.id, label: `${trackLabel(t, i)} · in file` })),
+    subtitleLanguages: () => player.subtitleTracks.map((t: Track) => t.language ?? null),
     cues: (id) => cues.get(id) ?? [],
     destroy: () => player.destroy(),
   };

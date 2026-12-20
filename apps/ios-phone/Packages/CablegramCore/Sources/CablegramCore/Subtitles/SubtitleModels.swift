@@ -183,13 +183,45 @@ public struct SavedSubtitle: Codable, Sendable, Equatable {
 
 public struct SavedSubtitleList: Codable, Sendable, Equatable {
     public var subtitles: [SavedSubtitle]
-    public init(subtitles: [SavedSubtitle] = []) { self.subtitles = subtitles }
+    /// Saved timing fixes for the tracks inside the video file.
+    public var embeddedTimings: [EmbeddedTiming]
+    public init(subtitles: [SavedSubtitle] = [], embeddedTimings: [EmbeddedTiming] = []) { self.subtitles = subtitles; self.embeddedTimings = embeddedTimings }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         subtitles = try c.decodeIfPresent([SavedSubtitle].self, forKey: .subtitles) ?? []
+        embeddedTimings = (try? c.decodeIfPresent([EmbeddedTiming].self, forKey: .embeddedTimings)) ?? []
     }
 }
+
+/// A saved timing fix for a track inside the video file, by the key the TV reports for it ("en:1").
+public struct EmbeddedTiming: Codable, Sendable, Equatable {
+    public var track: String
+    public var offsetMs: Int64
+    public init(track: String, offsetMs: Int64) { self.track = track; self.offsetMs = offsetMs }
+}
+
+/// Which subtitle the quick timing on the Subtitles screen changes (Android `TimingTarget`).
+public enum TimingTarget: Sendable, Equatable, Hashable {
+    /// The saved Cablegram subtitle: its offset is saved with /sync, keeping its drift fix (scale).
+    case saved(id: String, scale: Double)
+    /// A track inside the video file, as the TV reported it.
+    case embedded(key: String)
+
+    /// The track inside the file the TV shows, else the saved Cablegram subtitle (when the TV shows it, reports nothing, or nothing
+    /// plays). Nil when there is nothing to adjust.
+    public static func of(playingHere: Bool, tvSubtitle: TvSubtitle?, saved: SavedSubtitleTiming?) -> TimingTarget? {
+        if playingHere, let tv = tvSubtitle {
+            if tv.kind == "embedded" { return tv.key.map { .embedded(key: $0) } }
+            if tv.kind == "off" { return nil }
+        }
+        return saved.map { .saved(id: $0.id, scale: $0.scale) }
+    }
+}
+
+/// The steps of the quick timing buttons, in milliseconds; a step stays within ten minutes either way.
+public let quickTimingSteps: [Int64] = [-1000, -250, 250, 1000]
+public func nextTimingMs(_ current: Int64, _ delta: Int64) -> Int64 { min(max(current + delta, -600_000), 600_000) }
 
 /// A saved subtitle's original cues and the timing it plays with now (`GET /api/subtitles/:id/timing`).
 public struct SavedSubtitleTiming: Codable, Sendable, Equatable {

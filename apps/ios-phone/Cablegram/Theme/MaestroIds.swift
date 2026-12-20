@@ -96,6 +96,8 @@ enum MaestroIds {
     static let detailSaveCloud = "detail_save_to_cloud"
     static let detailFindSubtitles = "detail_find_subtitles"
     static let subtitlesBack = "subtitles_back"
+    static let detailSubtitles = "detail_subtitles"
+    static let subtitleHubBack = "subtitle_hub_back"
     static let subtitlesSearching = "subtitles_searching"
     static let subtitlesUse = "subtitles_use"
     static let subtitlesSeek = "subtitles_seek"

@@ -8,6 +8,8 @@ import Observation
 final class SubtitleController {
     /// Find Subtitles is showing for the open title.
     var flowOpen = false
+    /// The Subtitles screen of the open title: its subtitle, timing and look in one place.
+    var hubOpen = false
     /// Settings' "Subtitle accounts" page; hoisted so the welcome tour can open it.
     var accountsOpen = false
     private(set) var savedSubtitle: String?
@@ -101,7 +103,7 @@ final class SubtitleController {
     }
 
     /// The open title was closed.
-    func titleClosed() { flowOpen = false; savedSubtitle = nil }
+    func titleClosed() { flowOpen = false; hubOpen = false; savedSubtitle = nil }
 
     // MARK: Saved subtitle of the open title
 

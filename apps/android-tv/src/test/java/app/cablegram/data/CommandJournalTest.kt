@@ -79,5 +79,12 @@ class CommandJournalTest {
         assertEquals("invalid_payload", command("move", mapOf("direction" to JsonPrimitive("diagonal"))).validationError(1000))
         assertEquals("expired", command("pause").validationError(30_000))
         assertNull(command("seek", mapOf("seconds" to JsonPrimitive(15))).validationError(1000))
+        assertNull(command("reload_subtitles").validationError(1000))
+        // The phone's Subtitles screen picks a track by the id the TV reported; no id (or null) turns subtitles off.
+        assertNull(command("subtitle_track", mapOf("id" to JsonPrimitive("3"))).validationError(1000))
+        assertNull(command("subtitle_track").validationError(1000))
+        assertNull(command("subtitle_track", mapOf("id" to JsonNull)).validationError(1000))
+        assertEquals("invalid_payload", command("subtitle_track", mapOf("id" to JsonPrimitive(3))).validationError(1000))
+        assertEquals("invalid_payload", command("subtitle_track", mapOf("id" to JsonPrimitive(""))).validationError(1000))
     }
 }

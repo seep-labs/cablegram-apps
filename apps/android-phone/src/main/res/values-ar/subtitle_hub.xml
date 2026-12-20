@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Subtitles screen: subtitle, timing and look of one title in one place. -->
+<resources>
+    <string name="subtitle_hub_title">الترجمة</string>
+    <string name="subtitle_hub_row_summary">البحث أو المزامنة أو تغيير الشكل</string>
+    <string name="subtitle_hub_subtitle">الترجمة</string>
+    <string name="subtitle_hub_on_tv">على %1$s: %2$s</string>
+    <string name="subtitle_hub_off">متوقفة</string>
+    <string name="subtitle_hub_saved">محفوظة: %1$s</string>
+    <string name="subtitle_hub_none_saved">لا توجد ترجمة Cablegram محفوظة لهذا العنوان بعد.</string>
+    <string name="subtitle_hub_find_another">البحث عن ترجمة أخرى</string>
+    <string name="subtitle_hub_timing">التوقيت</string>
+    <string name="subtitle_hub_timing_off">الترجمة متوقفة على التلفاز. اختر واحدة من الأعلى لمزامنتها.</string>
+    <string name="subtitle_hub_timing_nothing">احفظ ترجمة أولًا، أو شغّل العنوان على التلفاز لمزامنة الترجمات الموجودة داخل ملف الفيديو.</string>
+    <string name="subtitle_hub_preview">معاينة على هذا الهاتف وتصحيح الانحراف</string>
+    <string name="subtitle_hub_timing_embedded_hint">لمزامنة الترجمات الموجودة داخل ملف الفيديو، شغّل العنوان على التلفاز وافتح هذه الشاشة.</string>
+    <string name="subtitle_hub_look">الشكل</string>
+    <string name="subtitle_hub_picture_look">هذه الترجمة صورة داخل الملف، لذا لا يمكن تغيير شكلها. يمكن تغيير توقيتها.</string>
+    <string name="subtitle_hub_change_look">تغيير الشكل</string>
+    <string name="subtitle_hub_in_file">داخل الملف</string>
+    <string name="subtitle_hub_picture_track">%1$s (صورة)</string>
+    <string name="subtitle_hub_saved_short">ترجمة Cablegram</string>
+    <string name="subtitle_hub_timing_saved">تم الحفظ. تستخدم كل أجهزة التلفاز هذا التوقيت.</string>
+    <string name="subtitle_hub_timing_save_failed">تعذّر حفظ التوقيت. تحقق من الاتصال وحاول مرة أخرى.</string>
+    <string name="subtitle_hub_timing_live">تظهر التغييرات على %1$s فورًا.</string>
+    <string name="subtitle_hub_timing_every_tv">تم الحفظ لكل أجهزة التلفاز.</string>
+    <string name="subtitle_hub_reset">إعادة الضبط</string>
+    <string name="subtitle_hub_timing_direction">الزائد يُظهر الترجمة لاحقًا، والناقص يُظهرها أبكر.</string>
+    <string name="subtitle_hub_timing_soon">تصل التغييرات إلى %1$s بعد لحظة من آخر نقرة.</string>
+</resources>

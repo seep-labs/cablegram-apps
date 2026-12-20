@@ -463,7 +463,14 @@ data class SubtitleTrack(
 )
 
 @Serializable
-data class SubtitlePlaybackResponse(val subtitles: List<SubtitleTrack> = emptyList())
+data class SubtitlePlaybackResponse(
+    val subtitles: List<SubtitleTrack> = emptyList(),
+    /** Timing fixes for tracks inside the file, by [EmbeddedSubtitleKeys] key. */
+    val embeddedTimings: List<EmbeddedTiming> = emptyList(),
+)
+
+@Serializable
+data class EmbeddedTiming(val track: String, val offsetMs: Long)
 
 @Serializable
 private data class ApiError(

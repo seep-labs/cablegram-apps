@@ -10,9 +10,38 @@ public struct TvPlayback: Sendable, Equatable {
     public var ageMs: Int64?
     public var online: Bool
     public var volume: Int?
+    /// The subtitle on screen there; nil from a TV that does not report it.
+    public var subtitle: TvSubtitle?
+    /// The subtitles it can switch to; nil when it takes no track choice from the phone (LG, Samsung).
+    public var subtitleTracks: [TvSubtitle]?
 
-    public init(state: String, videoId: String? = nil, originId: String? = nil, positionMs: Int64? = nil, ageMs: Int64? = nil, online: Bool, volume: Int? = nil) {
+    public init(state: String, videoId: String? = nil, originId: String? = nil, positionMs: Int64? = nil, ageMs: Int64? = nil, online: Bool, volume: Int? = nil,
+                subtitle: TvSubtitle? = nil, subtitleTracks: [TvSubtitle]? = nil) {
         self.state = state; self.videoId = videoId; self.originId = originId; self.positionMs = positionMs; self.ageMs = ageMs; self.online = online; self.volume = volume
+        self.subtitle = subtitle; self.subtitleTracks = subtitleTracks
+    }
+}
+
+/// A subtitle as the TV reports it: `kind` "cablegram" (a saved subtitle), "embedded" (a track inside the video file, `key` naming its
+/// saved timing fix) or "off". `text` is false for picture subtitles, whose look cannot change (Android `TvSubtitle`).
+public struct TvSubtitle: Sendable, Equatable, Hashable {
+    public var kind: String
+    public var id: String?
+    public var key: String?
+    public var language: String?
+    public var label: String?
+    public var text: Bool
+    public var delayMs: Int64?
+
+    public init(kind: String, id: String? = nil, key: String? = nil, language: String? = nil, label: String? = nil, text: Bool = true, delayMs: Int64? = nil) {
+        self.kind = kind; self.id = id; self.key = key; self.language = language; self.label = label; self.text = text; self.delayMs = delayMs
+    }
+
+    /// Reads one from the playback report; nil for a kind this app does not know.
+    public init?(json o: [String: Any]) {
+        guard let kind = o["kind"] as? String, ["cablegram", "embedded", "off"].contains(kind) else { return nil }
+        self.init(kind: kind, id: o["id"] as? String, key: o["key"] as? String, language: o["language"] as? String, label: o["label"] as? String,
+                  text: o["text"] as? Bool ?? true, delayMs: (o["delay_ms"] as? NSNumber)?.int64Value)
     }
 }
 
