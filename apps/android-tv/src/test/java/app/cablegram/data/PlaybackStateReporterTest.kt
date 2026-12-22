@@ -75,6 +75,24 @@ class PlaybackStateReporterTest {
     }
 
     @Test
+    fun `a subtitle change is sent at once and travels with later reports until stopped`() {
+        val english = ReportedSubtitle("embedded", "3", "en:1", "en", "English", true, delayMs = 0)
+        reporter.subtitles(english, listOf(english.copy(delayMs = null)))
+        scope.runCurrent()
+        assertEquals(0, sent.size) // nothing playing yet: it waits for the first report
+        reporter.playing("v1", null, 1_000)
+        reporter.subtitles(english.copy(delayMs = 500), listOf(english.copy(delayMs = null)))
+        reporter.subtitles(english.copy(delayMs = 500), listOf(english.copy(delayMs = null)))
+        now = PlaybackStateReporter.REFRESH_MS + 1; reporter.playing("v1", null, 16_000)
+        reporter.stopped()
+        scope.runCurrent()
+        assertEquals(listOf(0L, 500L, 500L, null), sent.map { it.subtitle?.delayMs })
+        assertEquals(listOf(101L, 102L, 103L, 104L), sent.map { it.seq })
+        assertEquals(null, sent.last().subtitleTracks)
+        assertEquals(1_000L, sent[1].positionMs)
+    }
+
+    @Test
     fun `refresh resends a paused report only after the refresh interval`() {
         reporter.paused("v1", "o1", 2_000, volume = 40)
         scope.runCurrent()

@@ -10,6 +10,24 @@ data class TvPlayback(
     val ageMs: Long?,
     val online: Boolean,
     val volume: Int? = null,
+    /** The subtitle on screen there; null from a TV that does not report it. */
+    val subtitle: TvSubtitle? = null,
+    /** The subtitles it can switch to; null when it takes no track choice from the phone (LG, Samsung). */
+    val subtitleTracks: List<TvSubtitle>? = null,
+)
+
+/**
+ * A subtitle as the TV reports it: [kind] "cablegram" (a saved subtitle), "embedded" (a track inside the video file,
+ * [key] naming its saved timing fix) or "off". [text] is false for picture subtitles, whose look cannot change.
+ */
+data class TvSubtitle(
+    val kind: String,
+    val id: String? = null,
+    val key: String? = null,
+    val language: String? = null,
+    val label: String? = null,
+    val text: Boolean = true,
+    val delayMs: Long? = null,
 )
 
 /** What the phone's remote should do after reading [TvPlayback]. */

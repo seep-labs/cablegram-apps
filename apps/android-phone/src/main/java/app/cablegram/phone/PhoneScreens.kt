@@ -213,7 +213,13 @@ fun LibraryShell(viewModel: PhoneViewModel) {
             }
             viewModel.shownSeries?.let { SeriesOverlay(viewModel, it) }
             LibrarySelectionLayer(viewModel)
-            viewModel.selected?.let { if (viewModel.subtitleFlowOpen) SubtitleFlow(viewModel, it) { viewModel.subtitleFlowOpen = false } else DetailOverlay(viewModel, it) }
+            viewModel.selected?.let {
+                when {
+                    viewModel.subtitleFlowOpen -> SubtitleFlow(viewModel, it) { viewModel.subtitleFlowOpen = false }
+                    viewModel.subtitleHubOpen -> SubtitleHub(viewModel, it) { viewModel.subtitleHubOpen = false }
+                    else -> DetailOverlay(viewModel, it)
+                }
+            }
             viewModel.deleteTarget?.let { DeleteDialog(viewModel, it) }
             viewModel.removeCloudCopyTarget?.let { RemoveCloudCopyDialog(viewModel, it) }
             if (viewModel.castPickerOpen) AlertDialog(
@@ -1620,12 +1626,8 @@ private fun DetailOverlay(viewModel: PhoneViewModel, item: LibraryItem) {
             }
             item.overview?.takeIf { it.isNotBlank() }?.let { Text(it, color = VlcMuted, style = MaterialTheme.typography.bodyLarge) }
             LaunchedEffect(item.id) { viewModel.refreshSubtitleStatus(item) }
-            if (viewModel.savedSubtitle != null) TextButton(onClick = { viewModel.removeSavedSubtitle(item) }, modifier = Modifier.fillMaxWidth()) { Text(ui.getString(R.string.ui_remove_saved_subtitle_4ed88f)) }
-            if (viewModel.features.subtitles) OutlinedButton(onClick = { viewModel.subtitleFlowOpen = true }, enabled = !sourceUnavailable && viewModel.accountTokenOrNull() != null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).maestro(MaestroIds.DETAIL_FIND_SUBTITLES)) {
-                Text(viewModel.savedSubtitle?.let { ui.getString(R.string.ui_subtitles_find_another_59ba49, it) } ?: ui.getString(R.string.ui_find_subtitles_8a4dbc))
-            }
-            if (viewModel.savedSubtitle != null) SavedSubtitleTimingButton(viewModel, item, enabled = !sourceUnavailable && viewModel.accountTokenOrNull() != null)
-            if (viewModel.features.subtitles) LocalSubtitleAttachmentButton(viewModel, item, enabled = !sourceUnavailable && viewModel.accountTokenOrNull() != null)
+            // Finding, attaching, timing and the look all live behind one Subtitles row.
+            SubtitlesRow(viewModel, item, enabled = !sourceUnavailable && viewModel.accountTokenOrNull() != null)
             SectionCard(ui.getString(R.string.ui_your_copy_c7710a)) {
                 StorageMetric("Location", storageStatusLine(item, resources = ui))
                 item.fileSizeBytes?.let { StorageMetric(ui.getString(R.string.ui_file_size_ff0442), formatBytes(it)) }

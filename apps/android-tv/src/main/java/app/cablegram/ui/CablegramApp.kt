@@ -389,6 +389,7 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                     onRenewPlayback = { viewModel.renewPlayback(screen.video.id) },
                     subtitleRefreshVersion = viewModel.subtitleRefreshVersion,
                     onReloadSubtitles = { viewModel.fetchPlayingSubtitles(screen.video.id) },
+                    onSubtitleReport = viewModel::reportSubtitles,
                     onBack = viewModel::closePlayer,
                     subtitleStyle = viewModel.subtitleStyle,
                     onSubtitleStyleChange = viewModel::changeSubtitleStyle,

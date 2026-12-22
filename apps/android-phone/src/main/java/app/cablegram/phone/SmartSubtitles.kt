@@ -363,7 +363,9 @@ object LocalSubtitleAnalysis {
 }
 
 @Serializable data class SavedSubtitle(val language: String, val trackId: String = "")
-@Serializable data class SavedSubtitleList(val subtitles: List<SavedSubtitle> = emptyList())
+@Serializable data class SavedSubtitleList(val subtitles: List<SavedSubtitle> = emptyList(), val embeddedTimings: List<EmbeddedTiming> = emptyList())
+/** A saved timing fix for a track inside the video file, by the key the TV reports for it ("en:1"). */
+@Serializable data class EmbeddedTiming(val track: String, val offsetMs: Long)
 
 /** A title whose bytes can't be read for subtitle matching; the message is shown to the person as is. */
 class VideoUnavailable(message: String) : Exception(message)

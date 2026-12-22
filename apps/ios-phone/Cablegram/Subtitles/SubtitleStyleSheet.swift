@@ -103,7 +103,7 @@ struct SubtitleStyleSheet: View {
 }
 
 /// A frame of "film" with a sample line, drawn the way the TVs draw it (smaller, to fit the phone).
-private struct SubtitlePreview: View {
+struct SubtitlePreview: View {
     let style: SubtitleStyle
 
     var body: some View {

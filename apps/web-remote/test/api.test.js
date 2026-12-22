@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createApi, REMOTE, ApiError, validateServerUrl } from "../src/api.js";
+import { createApi, REMOTE, ApiError, validateServerUrl, TIMING_STEPS, formatShift, nextTimingMs, timingTarget } from "../src/api.js";
 
 function memoryStorage() {
   const data = new Map();
@@ -252,4 +252,45 @@ test("a profile's subtitle look is read with the profiles and patched, or reset 
   assert.deepEqual(fetch.calls[2].body, { subtitle_style: style });
   await api.setSubtitleStyle("p 1", null);
   assert.deepEqual(fetch.calls[3].body, { subtitle_style: null });
+});
+
+test("subtitle commands: a live shift within ten minutes, and a track choice where no id means off", () => {
+  assert.deepEqual(REMOTE.subtitleDelay("tv", 1250.4), { command: "subtitle_delay", target_device_id: "tv", payload: { delay_ms: 1250 } });
+  assert.equal(REMOTE.subtitleDelay("tv", 9_999_999).payload.delay_ms, 600000);
+  assert.deepEqual(REMOTE.subtitleTrack("tv", 3).payload, { id: "3" });
+  assert.deepEqual(REMOTE.subtitleTrack("tv", null).payload, {});
+});
+
+test("the quick timing follows the track the TV shows, else the saved subtitle", () => {
+  const saved = { id: "s1", scale: 1.001, offset: 1.5 };
+  assert.deepEqual(timingTarget({ kind: "embedded", id: "3", key: "en:1" }, saved), { kind: "embedded", key: "en:1" });
+  assert.deepEqual(timingTarget({ kind: "cablegram", id: "1000" }, saved), { kind: "saved", id: "s1", scale: 1.001 });
+  assert.deepEqual(timingTarget(null, saved), { kind: "saved", id: "s1", scale: 1.001 });
+  assert.equal(timingTarget({ kind: "off" }, saved), null);
+  assert.equal(timingTarget({ kind: "embedded" }, saved), null);
+  assert.deepEqual(TIMING_STEPS, [-1000, -250, 250, 1000]);
+  assert.equal(nextTimingMs(599900, 1000), 600000);
+  assert.equal(formatShift(-500), "−0.50 sec");
+  assert.equal(formatShift(1250), "+1.25 sec");
+});
+
+test("a timing is saved for a track inside the file, or for the saved subtitle with its drift fix", async () => {
+  const fetch = fakeFetch(
+    [200, { access_token: "a", refresh_token: "r" }],
+    [200, { subtitle: { kind: "embedded", key: "en:1" }, subtitle_tracks: [] }],
+    [200, { track: "en:1", offsetMs: 500 }],
+    [200, { id: "s1", offset: 1.5, scale: 1.001 }],
+  );
+  const api = createApi({ base: BASE, storage: memoryStorage(), fetch });
+  await api.verifyCode("a@b.co", "123456");
+  assert.equal((await api.tvPlayback("tv 1")).subtitle.key, "en:1");
+  assert.equal(fetch.calls[1].url, `${BASE}/api/control/playback/tv%201`);
+  await api.saveSubtitleTiming({ kind: "embedded", key: "en:1" }, "item 1", 500);
+  assert.equal(fetch.calls[2].url, `${BASE}/api/subtitles/embedded-timing/item/item%201`);
+  assert.equal(fetch.calls[2].method, "PUT");
+  assert.deepEqual(fetch.calls[2].body, { track: "en:1", offset_ms: 500 });
+  await api.saveSubtitleTiming({ kind: "saved", id: "s1", scale: 1.001 }, "item 1", 1500);
+  assert.equal(fetch.calls[3].url, `${BASE}/api/subtitles/s1/sync`);
+  assert.equal(fetch.calls[3].method, "PATCH");
+  assert.deepEqual(fetch.calls[3].body, { offset: 1.5, scale: 1.001 });
 });

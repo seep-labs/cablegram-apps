@@ -35,6 +35,8 @@ interface CableGramPlayer {
     var volume: Float
     val audioTracks: List<PlayerTrack>
     val subtitleTracks: List<PlayerTrack>
+    /** The subtitle tracks inside the video file, in file order, with their language and whether they are text. */
+    val embeddedSubtitles: List<app.cablegram.data.EmbeddedSubtitleTrack> get() = emptyList()
     val activeSubtitleTrackId: String?
     /** The audio track the engine is playing, so the menu can mark it before anyone chooses one. */
     val activeAudioTrackId: String? get() = null

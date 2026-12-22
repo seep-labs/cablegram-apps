@@ -367,6 +367,8 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     var nowPlaying: LibraryItem?
         get() = nowPlayingState
         private set(value) {
+            // What the TV showed belongs to the title it played.
+            if (value?.id != nowPlayingState?.id) { tvSubtitle = null; tvSubtitleTracks = null }
             nowPlayingState = value
             publishCast()
             // Diagnostics redact the playing title and file name wherever an error message repeats them.
@@ -412,6 +414,13 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     var editingMetadata by mutableStateOf(false)
     // Smart subtitles: the saved subtitle (if any) for the open title, and whether the Find Subtitles flow is showing.
     var subtitleFlowOpen by mutableStateOf(false)
+    /** The Subtitles screen of the open title: its subtitle, timing and look in one place. */
+    var subtitleHubOpen by mutableStateOf(false)
+    /** The subtitle on screen on the TV playing [nowPlaying], and the ones it can switch to (null: no choice from here). */
+    var tvSubtitle by mutableStateOf<TvSubtitle?>(null)
+        private set
+    var tvSubtitleTracks by mutableStateOf<List<TvSubtitle>?>(null)
+        private set
     var savedSubtitle by mutableStateOf<String?>(null)
         private set
     private val subtitleCredentialStore = SubtitleCredentialStore(getApplication())
@@ -2699,6 +2708,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     fun closeItem() {
         selectedId = null
         subtitleFlowOpen = false
+        subtitleHubOpen = false
         savedSubtitle = null
         editingMetadata = false
         deleteTarget = null
@@ -3692,6 +3702,18 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     /** Avoids re-syncing repeatedly if a TV is playing a title that is not in this profile's library. */
     private var unmatchedPlayingKey: String? = null
 
+    private fun takeTvSubtitle(report: TvPlayback) {
+        if (tvSubtitle != report.subtitle) tvSubtitle = report.subtitle
+        if (tvSubtitleTracks != report.subtitleTracks) tvSubtitleTracks = report.subtitleTracks
+    }
+
+    /** Shows another subtitle on the TV playing now, by the id it reported; null turns subtitles off. */
+    fun selectTvSubtitle(id: String?) {
+        enqueue("subtitle_track", arguments = buildJsonObject { put("id", id) })
+        // Shown at once; the TV's next report confirms it.
+        tvSubtitle = tvSubtitleTracks?.firstOrNull { it.id == id } ?: if (id == null) TvSubtitle("off") else tvSubtitle
+    }
+
     private fun applyTvPlaybackReport(deviceId: String, report: TvPlayback): Boolean {
         if (castPlaybackOwned) return false
         val current = nowPlayingState
@@ -3710,6 +3732,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
             }
             is TvFollow.Playing -> {
                 if (current != null) {
+                    takeTvSubtitle(report)
                     playingTvDeviceId = deviceId
                     recordTvPosition(report)
                     if (paused != follow.paused) paused = follow.paused
@@ -3723,6 +3746,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                     playingTvDeviceId = deviceId
                     beginPlaybackTracking(other, confirmedStart = true)
                     recordTvPosition(report)
+                    takeTvSubtitle(report)
                     nowPlaying = other
                     paused = follow.paused
                     true

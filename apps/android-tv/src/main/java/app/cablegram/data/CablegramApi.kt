@@ -11,6 +11,7 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaType
@@ -525,6 +526,8 @@ class CablegramApi(
             report.originId?.let { put("origin_id", it) }
             report.positionMs?.let { put("position_ms", it) }
             report.volume?.let { put("volume", it.coerceIn(0, 100)) }
+            report.subtitle?.let { put("subtitle", it.toJson(withDelay = true)) }
+            report.subtitleTracks?.let { tracks -> put("subtitle_tracks", buildJsonArray { tracks.take(40).forEach { add(it.toJson(withDelay = false)) } }) }
             put("seq", report.seq)
         })
         executeNoContent(authenticatedRequest("api/control/playback", token).put(body.toRequestBody(jsonMediaType)).build())
@@ -642,9 +645,12 @@ class CablegramApi(
     }
 
     /** Saved Cablegram subtitle tracks for [videoId], already synchronized. */
-    suspend fun fetchSmartSubtitles(videoId: String, token: String): List<SubtitleTrack> {
-        if (cachedCapabilities?.features?.subtitles == false) return emptyList()
-        return execute<SubtitlePlaybackResponse>(authenticatedRequest("api/subtitles/playback/item/$videoId", token).get().build()).subtitles
+    suspend fun fetchSmartSubtitles(videoId: String, token: String): List<SubtitleTrack> = fetchSubtitlePlayback(videoId, token).subtitles
+
+    /** The saved Cablegram subtitles and the timing fixes for tracks inside the file. */
+    suspend fun fetchSubtitlePlayback(videoId: String, token: String): SubtitlePlaybackResponse {
+        if (cachedCapabilities?.features?.subtitles == false) return SubtitlePlaybackResponse()
+        return execute(authenticatedRequest("api/subtitles/playback/item/$videoId", token).get().build())
     }
 
     private suspend fun resolvePlayback(
@@ -1637,4 +1643,15 @@ internal fun episodeFromFileName(name: String?): Pair<Int, Int>? {
     val season = (match.groupValues[1].ifEmpty { match.groupValues[3] }).toIntOrNull() ?: return null
     val episode = (match.groupValues[2].ifEmpty { match.groupValues[4] }).toIntOrNull() ?: return null
     return season to episode
+}
+
+/** Only the fields the server accepts, with the bounds it checks (a value it cannot read drops only that field). */
+private fun ReportedSubtitle.toJson(withDelay: Boolean) = buildJsonObject {
+    put("kind", kind)
+    id?.take(100)?.let { put("id", it) }
+    key?.let { put("key", it) }
+    language?.take(20)?.let { put("language", it) }
+    label?.take(120)?.let { put("label", it) }
+    text?.let { put("text", it) }
+    if (withDelay) delayMs?.let { put("delay_ms", it.coerceIn(-1_200_000L, 1_200_000L)) }
 }

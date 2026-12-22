@@ -29,15 +29,15 @@ internal fun savedTimingError(code: String?): String = when (code) {
  * preview, shift buttons, two-point sync and live adjustment on the TV, starting from the timing saved now.
  */
 @Composable
-internal fun SavedSubtitleTimingButton(viewModel: PhoneViewModel, item: LibraryItem, enabled: Boolean) {
+internal fun SavedSubtitleTimingButton(viewModel: PhoneViewModel, item: LibraryItem, enabled: Boolean, label: String? = null, onClosed: () -> Unit = {}) {
     val ui = androidx.compose.ui.platform.LocalContext.current.resources
     var open by remember(item.id) { mutableStateOf(false) }
     OutlinedButton(onClick = { open = true }, enabled = enabled,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).maestro("detail_adjust_subtitle_timing")) {
-        Text(ui.getString(R.string.ui_adjust_subtitle_timing_6be7cc))
+        Text(label ?: ui.getString(R.string.ui_adjust_subtitle_timing_6be7cc))
     }
-    if (open) Dialog(onDismissRequest = { open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        SavedSubtitleTimingScreen(viewModel, item) { open = false }
+    if (open) Dialog(onDismissRequest = { open = false; onClosed() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        SavedSubtitleTimingScreen(viewModel, item) { open = false; onClosed() }
     }
 }
 

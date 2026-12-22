@@ -16,7 +16,13 @@ final class TvController {
     var addingTv = false
     /// The code the owner just entered or scanned, waiting for "Is this your TV?" (spec 004 US8).
     var pendingPair: (pin: String, name: String)?
-    private(set) var nowPlaying: LibraryItem?
+    private(set) var nowPlaying: LibraryItem? {
+        // What the TV showed belongs to the title it played.
+        didSet { if nowPlaying?.id != oldValue?.id { tvSubtitle = nil; tvSubtitleTracks = nil } }
+    }
+    /// The subtitle on screen on the TV playing `nowPlaying`, and the ones it can switch to (nil: no choice from the phone).
+    private(set) var tvSubtitle: TvSubtitle?
+    private(set) var tvSubtitleTracks: [TvSubtitle]?
     private(set) var playingTvDeviceId: String?
     var nowPlayingTvName: String {
         if let id = playingTvDeviceId, let name = tvs.first(where: { $0.deviceId == id })?.name, !name.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -479,6 +485,20 @@ final class TvController {
         Task { _ = await sendCommand("subtitle_delay", arguments: ["delay_ms": min(max(delayMs, -600_000), 600_000)]) }
     }
 
+    /// Shows another subtitle on the TV playing now, by the id it reported; nil turns subtitles off.
+    func selectTvSubtitle(_ id: String?) {
+        // No id means off: the TV reads a missing id as off.
+        let arguments: [String: any Sendable] = id.map { ["id": $0] } ?? [:]
+        Task { _ = await sendCommand("subtitle_track", arguments: arguments) }
+        // Shown at once; the TV's next report confirms it.
+        tvSubtitle = tvSubtitleTracks?.first(where: { $0.id == id }) ?? (id == nil ? TvSubtitle(kind: "off") : tvSubtitle)
+    }
+
+    private func takeTvSubtitle(_ report: TvPlayback) {
+        if tvSubtitle != report.subtitle { tvSubtitle = report.subtitle }
+        if tvSubtitleTracks != report.subtitleTracks { tvSubtitleTracks = report.subtitleTracks }
+    }
+
     /// Tells a playing TV to fetch the newly added, adjusted or removed subtitle right away (best effort, silent).
     func notifySubtitlesChanged(_ item: LibraryItem) {
         guard let current = nowPlaying, paired else { return }
@@ -593,6 +613,7 @@ final class TvController {
             return false
         case .playing(let isPaused):
             if current != nil {
+                takeTvSubtitle(report)
                 playingTvDeviceId = deviceId
                 recordTvPosition(report)
                 if paused != isPaused { paused = isPaused }
@@ -605,6 +626,7 @@ final class TvController {
                 beginPlaybackTracking(other, confirmedStart: true)
                 recordTvPosition(report)
                 nowPlaying = other
+                takeTvSubtitle(report)
                 paused = isPaused
                 return true
             } else {

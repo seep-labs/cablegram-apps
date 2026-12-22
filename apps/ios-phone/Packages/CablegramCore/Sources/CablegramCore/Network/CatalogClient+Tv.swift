@@ -165,7 +165,9 @@ extension CatalogClient {
         func int64(_ key: String) -> Int64? { (body[key] as? NSNumber)?.int64Value }
         return TvPlayback(state: body["state"] as? String ?? "unknown", videoId: body["video_id"] as? String, originId: body["origin_id"] as? String,
                           positionMs: int64("position_ms"), ageMs: int64("age_ms"), online: body["online"] as? Bool ?? true,
-                          volume: (body["volume"] as? NSNumber)?.intValue)
+                          volume: (body["volume"] as? NSNumber)?.intValue,
+                          subtitle: (body["subtitle"] as? [String: Any]).flatMap(TvSubtitle.init(json:)),
+                          subtitleTracks: (body["subtitle_tracks"] as? [[String: Any]]).map { $0.compactMap(TvSubtitle.init(json:)) })
     }
 
     /// What the TV did with a command; nil when the status could not be read right now.

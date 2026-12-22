@@ -30,7 +30,28 @@ export const REMOTE = {
   seek: (tv, seconds) => commandBody("seek", tv, { seconds: Math.max(-86400, Math.min(86400, Math.round(seconds))) }),
   volume: (tv, level) => commandBody("volume", tv, { level: Math.max(0, Math.min(100, Math.round(level))) }),
   mute: (tv, muted) => commandBody("mute", tv, { muted: !!muted }),
+  /** Shifts the playing subtitle from the timing the TV loaded (positive shows it later); at most ten minutes. */
+  subtitleDelay: (tv, ms) => commandBody("subtitle_delay", tv, { delay_ms: Math.max(-600000, Math.min(600000, Math.round(ms))) }),
+  /** Shows another subtitle, by the id the TV reported; null turns subtitles off. */
+  subtitleTrack: (tv, id) => commandBody("subtitle_track", tv, id == null ? {} : { id: String(id) }),
 };
+
+/** The steps of the quick timing buttons, in milliseconds (the same as the apps). */
+export const TIMING_STEPS = [-1000, -250, 250, 1000];
+export const nextTimingMs = (current, delta) => Math.max(-600000, Math.min(600000, current + delta));
+
+/**
+ * What the quick timing changes (the apps' `timingTarget`): the track inside the file the TV shows, else the saved Cablegram
+ * subtitle (when the TV shows it, or reports nothing). Null when there is nothing to adjust.
+ */
+export function timingTarget(tvSubtitle, saved) {
+  if (tvSubtitle?.kind === "embedded") return tvSubtitle.key ? { kind: "embedded", key: tvSubtitle.key } : null;
+  if (tvSubtitle?.kind === "off") return null;
+  return saved ? { kind: "saved", id: saved.id, scale: saved.scale } : null;
+}
+
+/** "+0.50 sec", as the apps show a subtitle shift. */
+export const formatShift = (ms) => `${ms < 0 ? "−" : "+"}${(Math.abs(ms) / 1000).toFixed(2)} sec`;
 
 const SESSION_KEY = "cablegram.session";
 const SERVER_KEY = "cablegram.server";
@@ -238,6 +259,16 @@ export function createApi({ base, storage = globalThis.localStorage, fetch: fetc
     /** Sets a profile's subtitle look; null goes back to the defaults. The server tells the TVs to redraw (#241). */
     setSubtitleStyle: (profileId, style) =>
       send(`/api/profiles/${encodeURIComponent(profileId)}/subtitle-style`, { method: "PATCH", body: { subtitle_style: style } }),
+    /** What the TV's player is doing: the title, and the subtitle on screen with the ones it can switch to. */
+    tvPlayback: (deviceId) => send(`/api/control/playback/${encodeURIComponent(deviceId)}`),
+    /** The saved subtitle of a title and the timing fixes for the tracks inside its file. */
+    subtitlePlayback: (itemId) => send(`/api/subtitles/playback/item/${encodeURIComponent(itemId)}`),
+    /** A saved subtitle's timing now (offset in seconds and its drift fix). */
+    subtitleTiming: (id) => send(`/api/subtitles/${encodeURIComponent(id)}/timing`),
+    /** Saves a timing; the server tells the TVs to reload the subtitle. */
+    saveSubtitleTiming: (target, itemId, ms) => target.kind === "embedded"
+      ? send(`/api/subtitles/embedded-timing/item/${encodeURIComponent(itemId)}`, { method: "PUT", body: { track: target.key, offset_ms: ms } })
+      : send(`/api/subtitles/${encodeURIComponent(target.id)}/sync`, { method: "PATCH", body: { offset: ms / 1000, scale: target.scale } }),
     /** Whether TVs must ask before opening a profile. */
     profileLock: async () => (await send("/api/me")).household?.profile_lock === true,
     setProfileLock: async (on) => (await send("/api/household", { method: "PATCH", body: { profile_lock: on } })).household?.profile_lock === true,

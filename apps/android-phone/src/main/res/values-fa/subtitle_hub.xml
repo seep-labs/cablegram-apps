@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Subtitles screen: subtitle, timing and look of one title in one place. -->
+<resources>
+    <string name="subtitle_hub_title">زیرنویس</string>
+    <string name="subtitle_hub_row_summary">پیدا کردن، هم‌زمان کردن یا تغییر ظاهر</string>
+    <string name="subtitle_hub_subtitle">زیرنویس</string>
+    <string name="subtitle_hub_on_tv">روی %1$s: %2$s</string>
+    <string name="subtitle_hub_off">خاموش</string>
+    <string name="subtitle_hub_saved">ذخیره‌شده: %1$s</string>
+    <string name="subtitle_hub_none_saved">هنوز زیرنویس Cablegram برای این عنوان ذخیره نشده است.</string>
+    <string name="subtitle_hub_find_another">پیدا کردن زیرنویس دیگر</string>
+    <string name="subtitle_hub_timing">زمان‌بندی</string>
+    <string name="subtitle_hub_timing_off">زیرنویس روی تلویزیون خاموش است. برای هم‌زمان کردن، یکی را از بالا انتخاب کنید.</string>
+    <string name="subtitle_hub_timing_nothing">اول یک زیرنویس ذخیره کنید، یا عنوان را روی تلویزیون پخش کنید تا زیرنویس‌های داخل فایل ویدیو را هم‌زمان کنید.</string>
+    <string name="subtitle_hub_preview">پیش‌نمایش روی این گوشی و رفع عقب‌افتادگی</string>
+    <string name="subtitle_hub_timing_embedded_hint">برای هم‌زمان کردن زیرنویس‌های داخل فایل ویدیو، عنوان را روی تلویزیون پخش کنید و این صفحه را باز کنید.</string>
+    <string name="subtitle_hub_look">ظاهر</string>
+    <string name="subtitle_hub_picture_look">این زیرنویس یک تصویر داخل فایل است، پس ظاهرش تغییر نمی‌کند. زمان‌بندی‌اش تغییر می‌کند.</string>
+    <string name="subtitle_hub_change_look">تغییر ظاهر</string>
+    <string name="subtitle_hub_in_file">داخل فایل</string>
+    <string name="subtitle_hub_picture_track">%1$s (تصویری)</string>
+    <string name="subtitle_hub_saved_short">زیرنویس Cablegram</string>
+    <string name="subtitle_hub_timing_saved">ذخیره شد. همه تلویزیون‌ها از این زمان‌بندی استفاده می‌کنند.</string>
+    <string name="subtitle_hub_timing_save_failed">زمان‌بندی ذخیره نشد. اتصال را بررسی کنید و دوباره امتحان کنید.</string>
+    <string name="subtitle_hub_timing_live">تغییرات فوراً روی %1$s دیده می‌شود.</string>
+    <string name="subtitle_hub_timing_every_tv">برای همه تلویزیون‌ها ذخیره شد.</string>
+    <string name="subtitle_hub_reset">بازنشانی</string>
+    <string name="subtitle_hub_timing_direction">مثبت زیرنویس را دیرتر و منفی زودتر نشان می‌دهد.</string>
+    <string name="subtitle_hub_timing_soon">تغییرات کمی بعد از آخرین ضربه روی %1$s اعمال می‌شود.</string>
+    <string name="subtitle_hub_timing_next_line">تغییرات از خط بعدی زیرنویس روی %1$s دیده می‌شود.</string>
+</resources>

@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.videolan.libvlc.LibVLC
 import org.videolan.libvlc.Media
 import org.videolan.libvlc.MediaPlayer
+import org.videolan.libvlc.interfaces.IMedia
 import org.videolan.libvlc.util.VLCVideoLayout
 import app.cablegram.BuildConfig
 
@@ -205,6 +206,7 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
     override var volume: Float get() = mediaPlayer.volume / 100f; set(value) { mediaPlayer.setVolume((value.coerceIn(0f, 1f) * 100).toInt()) }
     override val audioTracks get() = availableAudioTracks
     override val subtitleTracks get() = availableSubtitleTracks
+    override val embeddedSubtitles get() = availableEmbeddedSubtitles
     override val activeSubtitleTrackId: String?
         get() = overlayIndex?.let { (SMART_TRACK_BASE + it).toString() } ?: mediaPlayer.spuTrack.takeIf { it >= 0 }?.toString()
     override val activeAudioTrackId: String?
@@ -475,8 +477,23 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
         availableSubtitleTracks = tracks.map { track ->
             PlayerTrack(track.id, track.name?.trim()?.takeIf { it.isNotEmpty() } ?: "Subtitle ${track.id}")
         } + currentSubtitles.mapIndexed { index, subtitle -> PlayerTrack(SMART_TRACK_BASE + index, subtitle.label) }
+        availableEmbeddedSubtitles = embeddedSubtitleInfo(tracks.map { it.id to (it.name?.trim()?.takeIf(String::isNotEmpty) ?: "Subtitle ${it.id}") })
         runCatching { android.util.Log.d("SubtitleTracks", "spu tracks: ${mediaPlayer.spuTracks?.map { "${it.id}='${it.name}'" }}") }
         eventFlow.tryEmit(PlayerEvent.TracksChanged)
+    }
+
+    @Volatile private var availableEmbeddedSubtitles: List<app.cablegram.data.EmbeddedSubtitleTrack> = emptyList()
+
+    /** Language and codec come from the media's own track list; the player's list has only an id and a name. */
+    private fun embeddedSubtitleInfo(tracks: List<Pair<Int, String>>): List<app.cablegram.data.EmbeddedSubtitleTrack> {
+        val media = mediaPlayer.media ?: return tracks.map { (id, label) -> app.cablegram.data.EmbeddedSubtitleTrack(id, label, null, true) }
+        val info = try {
+            (0 until media.trackCount).mapNotNull { media.getTrack(it) }.filter { it.type == IMedia.Track.Type.Text }.associateBy { it.id }
+        } catch (_: Throwable) { emptyMap() } finally { media.release() }
+        return tracks.map { (id, label) ->
+            val track = info[id]
+            app.cablegram.data.EmbeddedSubtitleTrack(id, label, track?.language?.takeIf(String::isNotBlank), track == null || !(isPictureSubtitleCodec(track.codec.orEmpty()) || isPictureSubtitleCodec(fourccName(track.fourcc))))
+        }
     }
 
     private fun restorePlaybackSettings() {
@@ -577,3 +594,15 @@ private fun debugProp(key: String): String =
 /** The hold ends once pictures are moving (dirty or not), or after [SETTLE_GIVE_UP_MS], when the stall timers take over. */
 internal fun settleHoldOver(elapsedMs: Long, picturesSinceSeek: Int): Boolean =
     elapsedMs >= SETTLE_GIVE_UP_MS || (elapsedMs >= SETTLE_MAX_TOTAL_MS && picturesSinceSeek >= SETTLE_MIN_PICTURES)
+
+/** VLC codec names (fourcc) of subtitles that are pictures: their look is fixed in the file, only their timing changes. */
+internal fun isPictureSubtitleCodec(codec: String): Boolean = codec.trim().lowercase() in PICTURE_SUBTITLE_CODECS
+
+/** Bitmap subtitle formats, by common name and by VLC's fourcc (PGS is "bdpg", SCTE-27 "sc27"). */
+private val PICTURE_SUBTITLE_CODECS = setOf(
+    "pgs", "bdpg", "hdmv_pgs_subtitle", "spu", "dvd_subtitle", "dvbs", "dvb_subtitle", "xsub",
+    "cvd", "ogt", "telx", "scte27", "sc27",
+)
+
+/** VLC's numeric fourcc as its four letters (VLC_FOURCC packs the first letter in the lowest byte). */
+internal fun fourccName(fourcc: Int): String = String(CharArray(4) { ((fourcc shr (8 * it)) and 0xFF).toChar() })

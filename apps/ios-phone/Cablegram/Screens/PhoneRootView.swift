@@ -133,6 +133,8 @@ struct LibraryShell: View {
             if let selected = viewModel.selected {
                 if viewModel.subtitles.flowOpen {
                     SubtitleFlow(viewModel: viewModel, item: selected) { viewModel.subtitles.flowOpen = false }.id(selected.id)
+                } else if viewModel.subtitles.hubOpen {
+                    SubtitleHub(viewModel: viewModel, item: selected) { viewModel.subtitles.hubOpen = false }.id(selected.id)
                 } else {
                     DetailOverlay(viewModel: viewModel, item: selected).id(selected.id).transition(.move(edge: .trailing))
                 }

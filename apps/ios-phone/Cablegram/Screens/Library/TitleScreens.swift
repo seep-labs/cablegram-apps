@@ -196,21 +196,10 @@ struct DetailOverlay: View {
         }
     }
 
-    /// Find, attach, adjust and remove the title's subtitle (Android's buttons under the summary).
+    /// Finding, attaching, timing and the look all live behind one Subtitles row (Android `SubtitlesRow`).
     @ViewBuilder private var subtitleButtons: some View {
-        let signedIn = viewModel.subtitles.accountToken != nil
-        let usable = !sourceUnavailable && signedIn
-        let saved = viewModel.subtitles.savedSubtitle
         Color.clear.frame(height: 0).task(id: item.id) { viewModel.subtitles.refreshStatus(item) }
-        if saved != nil {
-            Button { viewModel.subtitles.removeSaved(item) } label: { Text(key: "ui_remove_saved_subtitle_4ed88f").frame(maxWidth: .infinity) }.buttonStyle(AccentTextButtonStyle())
-        }
-        Button { viewModel.subtitles.flowOpen = true } label: {
-            Text(saved.map { L("ui_subtitles_find_another_59ba49", $0) } ?? L("ui_find_subtitles_8a4dbc"))
-        }
-        .buttonStyle(OutlinedButtonStyle()).disabled(!usable).accessibilityIdentifier(MaestroIds.detailFindSubtitles)
-        if saved != nil { SavedSubtitleTimingButton(viewModel: viewModel, item: item, enabled: usable) }
-        LocalSubtitleAttachmentButton(viewModel: viewModel, item: item, enabled: usable)
+        SubtitlesRow(viewModel: viewModel, enabled: !sourceUnavailable && viewModel.subtitles.accountToken != nil)
     }
 
     @ViewBuilder private var details: some View {
