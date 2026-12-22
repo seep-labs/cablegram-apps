@@ -27,4 +27,5 @@
     <string name="subtitle_hub_reset">Zurücksetzen</string>
     <string name="subtitle_hub_timing_direction">Plus zeigt Untertitel später, Minus früher.</string>
     <string name="subtitle_hub_timing_soon">Änderungen erreichen %1$s kurz nach deinem letzten Tippen.</string>
+    <string name="subtitle_hub_timing_next_line">Änderungen erscheinen auf %1$s ab der nächsten Untertitelzeile.</string>
 </resources>

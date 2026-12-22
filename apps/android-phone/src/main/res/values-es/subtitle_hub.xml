@@ -27,4 +27,5 @@
     <string name="subtitle_hub_reset">Restablecer</string>
     <string name="subtitle_hub_timing_direction">Más muestra los subtítulos más tarde; menos, antes.</string>
     <string name="subtitle_hub_timing_soon">Los cambios llegan a %1$s poco después de tu último toque.</string>
+    <string name="subtitle_hub_timing_next_line">Los cambios se ven en %1$s desde la siguiente línea de subtítulos.</string>
 </resources>

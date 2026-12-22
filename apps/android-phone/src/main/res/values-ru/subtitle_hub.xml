@@ -27,4 +27,5 @@
     <string name="subtitle_hub_reset">Сбросить</string>
     <string name="subtitle_hub_timing_direction">Плюс показывает субтитры позже, минус — раньше.</string>
     <string name="subtitle_hub_timing_soon">Изменения появятся на %1$s через мгновение после последнего нажатия.</string>
+    <string name="subtitle_hub_timing_next_line">Изменения появятся на %1$s со следующей строки субтитров.</string>
 </resources>

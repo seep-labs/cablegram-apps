@@ -12893,6 +12893,53 @@
         }
       }
     },
+    "subtitle_hub_timing_next_line": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تظهر التغييرات على %1$@ بدءًا من سطر الترجمة التالي."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen erscheinen auf %1$@ ab der nächsten Untertitelzeile."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes show on %1$@ from the next subtitle line."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los cambios se ven en %1$@ desde la siguiente línea de subtítulos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تغییرات از خط بعدی زیرنویس روی %1$@ دیده می‌شود."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le modifiche appaiono su %1$@ dalla prossima riga di sottotitoli."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменения появятся на %1$@ со следующей строки субтитров."
+          }
+        }
+      }
+    },
     "subtitle_hub_timing_nothing": {
       "extractionState": "manual",
       "localizations": {

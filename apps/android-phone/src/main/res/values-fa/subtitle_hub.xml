@@ -27,4 +27,5 @@
     <string name="subtitle_hub_reset">بازنشانی</string>
     <string name="subtitle_hub_timing_direction">مثبت زیرنویس را دیرتر و منفی زودتر نشان می‌دهد.</string>
     <string name="subtitle_hub_timing_soon">تغییرات کمی بعد از آخرین ضربه روی %1$s اعمال می‌شود.</string>
+    <string name="subtitle_hub_timing_next_line">تغییرات از خط بعدی زیرنویس روی %1$s دیده می‌شود.</string>
 </resources>

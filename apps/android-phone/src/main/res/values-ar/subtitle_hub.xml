@@ -27,4 +27,5 @@
     <string name="subtitle_hub_reset">إعادة الضبط</string>
     <string name="subtitle_hub_timing_direction">الزائد يُظهر الترجمة لاحقًا، والناقص يُظهرها أبكر.</string>
     <string name="subtitle_hub_timing_soon">تصل التغييرات إلى %1$s بعد لحظة من آخر نقرة.</string>
+    <string name="subtitle_hub_timing_next_line">تظهر التغييرات على %1$s بدءًا من سطر الترجمة التالي.</string>
 </resources>

@@ -27,4 +27,5 @@
     <string name="subtitle_hub_reset">Reset</string>
     <string name="subtitle_hub_timing_direction">Plus shows subtitles later, minus shows them earlier.</string>
     <string name="subtitle_hub_timing_soon">Changes reach %1$s a moment after your last tap.</string>
+    <string name="subtitle_hub_timing_next_line">Changes show on %1$s from the next subtitle line.</string>
 </resources>

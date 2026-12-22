@@ -292,6 +292,8 @@ private fun QuickTiming(viewModel: PhoneViewModel, item: LibraryItem, target: Ti
             when {
                 saving -> ui.getString(R.string.ui_saving_23e392)
                 note != null -> note!!
+                // Android TV draws subtitles from the file with VLC, which has already timed the next line.
+                live && target is TimingTarget.Embedded -> stringResource(R.string.subtitle_hub_timing_next_line, viewModel.nowPlayingTvName)
                 live -> stringResource(R.string.subtitle_hub_timing_live, viewModel.nowPlayingTvName)
                 followsSave -> stringResource(R.string.subtitle_hub_timing_soon, viewModel.nowPlayingTvName)
                 else -> stringResource(R.string.subtitle_hub_timing_every_tv)

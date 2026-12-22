@@ -985,7 +985,7 @@ async function openSubtitles() {
           h("p", { class: "shift" }, formatShift(offset)),
           h("div", { class: "keys seek" }, TIMING_STEPS.map((step) => h("button", { class: "key", onclick: () => move(nextTimingMs(offset, step)) },
             step % 1000 === 0 ? `${step < 0 ? "−" : "+"}${Math.abs(step) / 1000} s` : `${step < 0 ? "−" : "+"}${(Math.abs(step) / 1000).toFixed(2)}`))),
-          h("p", { class: "hint" }, note || `${live ? `Changes show on ${tvName()} right away.` : `Changes reach ${tvName()} a moment after your last tap.`} Plus shows subtitles later, minus earlier.`),
+          h("p", { class: "hint" }, note || `${!live ? `Changes reach ${tvName()} a moment after your last tap.` : target?.kind === "embedded" ? `Changes show on ${tvName()} from the next subtitle line.` : `Changes show on ${tvName()} right away.`} Plus shows subtitles later, minus earlier.`),
           offset !== 0 && h("button", { class: "wide", onclick: () => move(0) }, "Reset"),
         ]
       : h("p", { class: "hint" }, tv?.kind === "off" ? "Subtitles are off on the TV. Pick one above to line it up." : "No subtitle to line up yet. Find one in the Cablegram app."),

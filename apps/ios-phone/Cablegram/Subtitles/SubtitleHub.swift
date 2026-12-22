@@ -235,6 +235,8 @@ private struct QuickTiming: View {
     private var statusText: String {
         if saving { return L("ui_saving_23e392") }
         if let note { return note }
+        // Android TV draws subtitles from the file with VLC, which has already timed the next line.
+        if live, case .embedded = target { return L("subtitle_hub_timing_next_line", viewModel.tv.nowPlayingTvName) }
         if live { return L("subtitle_hub_timing_live", viewModel.tv.nowPlayingTvName) }
         return followsSave ? L("subtitle_hub_timing_soon", viewModel.tv.nowPlayingTvName) : L("subtitle_hub_timing_every_tv")
     }
