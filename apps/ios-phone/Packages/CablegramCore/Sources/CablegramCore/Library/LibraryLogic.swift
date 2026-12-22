@@ -201,6 +201,13 @@ public func needsArtworkChoice(_ item: LibraryItem) -> Bool {
 
 public func catalogMayReplaceArtwork(_ item: LibraryItem) -> Bool { !item.artworkUserSelected }
 
+/// #245: the title shows its library channel post's photo, which a catalog (TMDB) poster doesn't replace.
+public func channelPosterKept(_ item: LibraryItem) -> Bool {
+    item.artworkOrigin == artworkChannel && item.channelPosterMessageId != nil && item.channelPosterShown == item.channelPosterMessageId
+}
+
+public func catalogPosterMayReplace(_ item: LibraryItem) -> Bool { catalogMayReplaceArtwork(item) && !channelPosterKept(item) }
+
 /// The server's copy of a cover a phone uploaded; the phone that shared it keeps drawing its own file.
 public func isHouseholdPosterUrl(_ url: String?) -> Bool {
     guard let url else { return false }
@@ -209,7 +216,8 @@ public func isHouseholdPosterUrl(_ url: String?) -> Bool {
 
 /// CAB-29: only a cover made on this phone (a video frame or the person's image) can be saved to the household.
 public func canSaveArtworkToHousehold(_ item: LibraryItem) -> Bool {
-    !item.isPrivate && !(item.posterPath ?? "").isEmpty && ((item.posterUrl ?? "").isEmpty || isHouseholdPosterUrl(item.posterUrl))
+    // #245: a library channel photo stays on the phone; TVs get it from the phone.
+    !item.isPrivate && item.artworkOrigin != artworkChannel && !(item.posterPath ?? "").isEmpty && ((item.posterUrl ?? "").isEmpty || isHouseholdPosterUrl(item.posterUrl))
 }
 
 public func artworkSavedToHousehold(_ item: LibraryItem) -> Bool {

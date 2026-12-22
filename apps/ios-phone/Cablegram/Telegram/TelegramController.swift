@@ -391,6 +391,13 @@ final class TelegramController {
         wipeLocally()
     }
 
+    /// #245: loads a library channel post's photo through this phone's Telegram; nil when Telegram isn't linked and ready.
+    func channelPhotoLoader() -> (@Sendable (Int64) async -> Data?)? {
+        guard let link, link.linked, let chatId = link.chatId, let session = PhoneTelegram.existing(), case .ready = session.state else { return nil }
+        let api = session.api
+        return { messageId in await api.messagePhoto(chatId: chatId, messageId: messageId) }
+    }
+
     /// Disconnecting signs every TV out first, which can take a while: the button shows it's working.
     private(set) var disconnecting = false
 

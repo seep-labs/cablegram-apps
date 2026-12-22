@@ -142,6 +142,19 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
 
     /** Settings' "Subtitle accounts" page; hoisted so the welcome tour can open it. */
     var subtitleAccountsOpen by mutableStateOf(false)
+    /** Settings → Telegram proxy (issue #242), over whatever is open; [telegramProxyPrefill] comes from a proxy link. */
+    var telegramProxyOpen by mutableStateOf(false)
+    var telegramProxyPrefill by mutableStateOf<app.cablegram.telegram.TelegramProxy?>(null)
+
+    fun openTelegramProxy(prefill: app.cablegram.telegram.TelegramProxy? = null) {
+        telegramProxyPrefill = prefill
+        telegramProxyOpen = true
+    }
+
+    fun closeTelegramProxy() {
+        telegramProxyOpen = false
+        telegramProxyPrefill = null
+    }
 
     /** One-time prompt shown after the first film finishes or stops playing. */
     var feedbackPromptOpen by mutableStateOf(false)
@@ -2287,6 +2300,8 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                     store.markTelegramPrompted(item.id)
                     // Matching is available from item details; sync never interrupts browsing.
                 }
+                // #245: a library channel post's photo is the poster; the catalog poster below only fills in the rest.
+                loadChannelPosters()
                 // Restored titles carry only the catalog poster URL; the library draws local files.
                 store.list().filter { it.posterPath == null && it.posterUrl?.startsWith("https://") == true }.forEach { item ->
                     client.downloadBytes(item.posterUrl!!)?.let { bytes ->
@@ -2700,6 +2715,24 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     /** Optional editing never blocks import or playback. */
     fun findDetailsAndArtwork(item: LibraryItem) {
         artworkEditor.open(item)
+    }
+
+    /**
+     * #245: Telegram titles whose library channel post holds a photo get it as their poster, loaded through this phone's
+     * Telegram. Only when the post changed since it was last drawn; a cover chosen by hand stays.
+     */
+    private suspend fun loadChannelPosters() {
+        val chatId = telegramLink?.takeIf { it.linked }?.chatId ?: return
+        val session = PhoneTelegram.existing() ?: return
+        if (session.state.value !is app.cablegram.telegram.TelegramState.Ready) return
+        store.list()
+            .filter { it.sourceKind == "telegram" && it.channelPosterMessageId != null && it.channelPosterShown != it.channelPosterMessageId }
+            .filter(::catalogMayReplaceArtwork)
+            .forEach { item ->
+                val messageId = item.channelPosterMessageId ?: return@forEach
+                val bytes = runCatching { session.api.messagePhoto(chatId, messageId) }.getOrNull() ?: return@forEach
+                withContext(Dispatchers.IO) { store.writeChannelPoster(item.id, messageId, bytes) }
+            }
     }
 
     /**
@@ -3266,6 +3299,8 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
             try {
                 val outcome = sendCommand(command)?.outcome ?: return@launch
                 if (outcome.applies()) paused = command == "pause"
+                // The TV has no player open: nothing plays, so stop showing controls for it (#249).
+                else if (outcome.nothingPlaying()) clearNowPlaying()
             } finally {
                 toggleInFlight = false
             }
@@ -3275,13 +3310,21 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     fun stopCast() {
         viewModelScope.launch {
             val outcome = sendCommand("stop")?.outcome ?: return@launch
-            // "not_applicable": the TV had nothing to stop (the title already ended there), so nothing plays either way.
-            if (!outcome.applies() && (outcome as? Outcome.Rejected)?.reason != "not_applicable") return@launch
-            val wasPlaying = nowPlaying != null
-            nowPlaying = null
-            paused = false
-            if (wasPlaying) finishPlaybackTracking()
+            // The TV had nothing to stop (the title already ended there), so nothing plays either way.
+            if (!outcome.applies() && !outcome.nothingPlaying()) return@launch
+            clearNowPlaying()
         }
+    }
+
+    /** The TV answered that it has no player open. */
+    private fun Outcome.nothingPlaying() = (this as? Outcome.Rejected)?.reason in NOTHING_PLAYING_REASONS
+
+    private fun clearNowPlaying() {
+        val wasPlaying = nowPlaying != null
+        nowPlaying = null
+        paused = false
+        playingTvDeviceId = null
+        if (wasPlaying) finishPlaybackTracking()
     }
 
     fun selectTv(tv: PairedTv) {
@@ -3593,7 +3636,8 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     }
 
     private suspend fun ensurePlayable(item: LibraryItem): LibraryItem? {
-        if (item.sourceKind == "web") return store.get(item.id) ?: item
+        // The TV plays web and Telegram titles itself; there is no file on this phone to prepare (#248).
+        if (item.sourceKind == "web" || item.sourceKind == "telegram") return store.get(item.id) ?: item
         if (store.hasLocalBytes(item) || store.openPfd(item) != null) return store.get(item.id) ?: item
         if (!transfersAllowed()) {
             status = transferBlockReason()

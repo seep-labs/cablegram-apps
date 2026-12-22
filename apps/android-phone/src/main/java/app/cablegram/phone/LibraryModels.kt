@@ -64,6 +64,9 @@ data class LibraryItem(
     val tmdbId: Int? = null,
     /** A TMDB title the Telegram channel suggests for this video (CAB-60); offered in Edit artwork, never applied by itself. */
     val channelTmdb: ChannelTmdb? = null,
+    /** #245: the library channel message whose photo is this title's poster (from the catalog), and the one drawn now. */
+    val channelPosterMessageId: Long? = null,
+    val channelPosterShown: Long? = null,
     /** Exact identity explicitly reviewed in the editor; background lookup must not replace it. */
     val catalogIdentityUserSelected: Boolean = false,
     val seasonNumber: Int? = null,
@@ -168,6 +171,8 @@ const val ARTWORK_FRAME = "frame"
 const val ARTWORK_USER_IMAGE = "user_image"
 const val ARTWORK_PLACEHOLDER = "placeholder"
 const val ARTWORK_LEGACY = "legacy"
+/** #245: the photo of the title's library channel post, loaded through this phone's Telegram. */
+const val ARTWORK_CHANNEL = "channel"
 const val CABLEGRAM_CLOUD_CAP_BYTES = 5L * 1024 * 1024 * 1024
 
 enum class LibrarySyncState { Idle, Running, Completed, Failed }
@@ -237,7 +242,12 @@ data class RemoteCatalogItem(
     /** The collections this title is in, from the account's catalog. */
     val collections: List<RemoteCollection> = emptyList(),
     @SerialName("channel_tmdb") val channelTmdb: ChannelTmdb? = null,
+    @SerialName("channel_poster") val channelPoster: ChannelPoster? = null,
 )
+
+/** #245: the library channel message whose photo is the title's poster; devices load it through Telegram. */
+@Serializable
+data class ChannelPoster(@SerialName("message_id") val messageId: Long)
 
 /** A TMDB reference found in the Telegram library channel for one video, e.g. a bot's `#movie_1313826`. */
 @Serializable

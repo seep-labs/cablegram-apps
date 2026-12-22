@@ -50,8 +50,9 @@ class TvPlaybackFollowTest {
     fun `a TV that went away or stopped reporting is no longer playing`() {
         assertEquals(TvFollow.Stopped, followTv(report("playing", ageMs = TV_GONE_MS + 1, online = false), "v1", longAgo))
         assertEquals(TvFollow.Stopped, followTv(report("playing", ageMs = TV_PLAYING_STALE_MS + 1), "v1", longAgo))
-        // A paused TV does not refresh its report, so an old pause still stands while the TV is on.
-        assertEquals(TvFollow.Playing(paused = true), followTv(report("paused", ageMs = 600_000), "v1", longAgo))
+        // A paused TV refreshes its report too, so an old pause means the player is gone (#249).
+        assertEquals(TvFollow.Stopped, followTv(report("paused", ageMs = TV_PLAYING_STALE_MS + 1), "v1", longAgo))
+        assertEquals(TvFollow.Playing(paused = true), followTv(report("paused", ageMs = TV_PLAYING_STALE_MS - 1), "v1", longAgo))
         // A short reconnect does not end playback on the phone.
         assertEquals(TvFollow.Playing(paused = false), followTv(report("playing", ageMs = 5_000, online = false), "v1", longAgo))
     }

@@ -424,19 +424,32 @@ final class TvController {
             defer { toggleInFlight = false }
             guard let outcome = await sendCommand(command)?.outcome else { return }
             if outcome.applies { paused = command == "pause" }
+            // The TV has no player open: nothing plays, so stop showing controls for it (#249).
+            else if nothingPlaying(outcome) { endNowPlaying() }
         }
     }
 
     func remoteStop() {
         Task {
             guard let outcome = await sendCommand("stop")?.outcome else { return }
-            // "not_applicable": the TV had nothing to stop (the title already ended there), so nothing plays either way.
-            if !outcome.applies, outcome != .rejected(reason: "not_applicable") { return }
-            let wasPlaying = nowPlaying != nil
-            nowPlaying = nil
-            paused = false
-            if wasPlaying { finishPlaybackTracking() }
+            // The TV had nothing to stop (the title already ended there), so nothing plays either way.
+            if !outcome.applies, !nothingPlaying(outcome) { return }
+            endNowPlaying()
         }
+    }
+
+    /// The TV answered that it has no player open.
+    private func nothingPlaying(_ outcome: Outcome) -> Bool {
+        if case .rejected(let reason) = outcome, let reason { return nothingPlayingReasons.contains(reason) }
+        return false
+    }
+
+    private func endNowPlaying() {
+        let wasPlaying = nowPlaying != nil
+        nowPlaying = nil
+        paused = false
+        playingTvDeviceId = nil
+        if wasPlaying { finishPlaybackTracking() }
     }
 
     func remoteNavigate(_ direction: String) {

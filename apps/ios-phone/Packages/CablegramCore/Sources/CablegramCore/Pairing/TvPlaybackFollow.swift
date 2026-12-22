@@ -33,14 +33,17 @@ public let tvFollowPollMs: Int64 = 3_000
 public let tvIdleFollowPollMs: Int64 = 6_000
 /// For this long after the phone's own command, a TV report made before it is not trusted (CAB-57).
 public let ownCommandShieldMs: Int64 = 10_000
-/// A "playing" TV refreshes its report every 15 s; one this old has stopped reporting.
+/// A TV with a title open refreshes its report every 15 s, paused or playing; one this old means the player is gone
+/// (closed with Home, the screensaver, sleep or a crash) without a "stopped" report (#249).
 public let tvPlayingStaleMs: Int64 = 45_000
+/// A TV's answers to play, pause or stop that mean it has no player open, so nothing plays there (#249).
+public let nothingPlayingReasons: Set<String> = ["not_applicable", "not_handled", "player_closed"]
 /// The TV's command channel has been closed this long: it is off or the app was closed.
 public let tvGoneMs: Int64 = 20_000
 
 /// CAB-57: the phone's remote follows the TV instead of the last command it sent. `sinceOwnCommandMs` is how long ago this phone's
 /// last command was answered: shortly after it, a report older than that may predate the command's effect. Later the TV's newest
-/// report wins, even an old one: a stopped or paused TV does not report again.
+/// report wins. A stopped TV does not report again; a playing or paused one refreshes its report.
 public func followTv(_ report: TvPlayback, nowPlayingId: String?, sinceOwnCommandMs: Int64, nowPlayingCatalogId: String? = nil) -> TvFollow {
     guard let age = report.ageMs, report.state != "unknown" else { return .keep }
     if age >= sinceOwnCommandMs && sinceOwnCommandMs < ownCommandShieldMs { return .keep }
@@ -49,7 +52,7 @@ public func followTv(_ report: TvPlayback, nowPlayingId: String?, sinceOwnComman
     case "stopped": return .stopped
     case "playing", "paused":
         let paused = report.state == "paused"
-        if report.state == "playing" && age > tvPlayingStaleMs { return .stopped }
+        if age > tvPlayingStaleMs { return .stopped }
         let sameTitle = nowPlayingId != nil && (
             nowPlayingId == report.videoId ||
             nowPlayingId == report.originId ||

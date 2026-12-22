@@ -11,6 +11,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
@@ -229,11 +230,13 @@ fun LibraryShell(viewModel: PhoneViewModel) {
             )
             CloudFlow(viewModel)
             if (viewModel.telegramSheetOpen) TelegramConnectSheet(viewModel)
+            if (viewModel.telegramProxyOpen) TelegramProxyScreen(viewModel, viewModel.telegramProxyPrefill, onBack = viewModel::closeTelegramProxy)
             val otherModalOpen = viewModel.deleteTarget != null ||
                 viewModel.removeCloudCopyTarget != null ||
                 viewModel.castPickerOpen ||
                 viewModel.cloudSheet != CloudSheet.None ||
                 viewModel.telegramSheetOpen ||
+                viewModel.telegramProxyOpen ||
                 viewModel.collectionsDialogOpen ||
                 viewModel.pendingPrivacyItem != null ||
                 viewModel.pendingPair != null ||
@@ -1136,6 +1139,7 @@ private fun SettingsScreen(viewModel: PhoneViewModel) {
             }
             if (viewModel.features.subtitles) SettingsNavigationRow(ui.getString(R.string.ui_subtitle_accounts_9602a0), Icons.AutoMirrored.Filled.LibraryBooks, "settings_subtitle_accounts") { viewModel.subtitleAccountsOpen = true }
             if (PhoneTelegram.configured) SettingsNavigationRow(ui.getString(R.string.ui_bot_hub_6dcb6e), Icons.Default.SmartToy, MaestroIds.SETTINGS_BOT_HUB, viewModel::openBotHub)
+            if (PhoneTelegram.configured) SettingsNavigationRow(ui.getString(R.string.proxy_title), Icons.Default.VpnKey, "settings_telegram_proxy") { viewModel.openTelegramProxy() }
         }
         if (page == "account") SectionCard(ui.getString(R.string.ui_account_7e1b0d)) {
             OutlinedTextField(

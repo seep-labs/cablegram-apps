@@ -15,6 +15,10 @@ internal fun TvCommand.validationError(now: Long = System.currentTimeMillis()): 
         "mute" -> if (primitive("muted")?.booleanOrNull != null) null else "invalid_payload"
         // Live subtitle shift from the phone, in milliseconds (positive shows subtitles later).
         "subtitle_delay" -> if (primitive("delay_ms")?.longOrNull in -600_000L..600_000L) null else "invalid_payload"
+        // A Telegram proxy sealed to the key this TV showed (issue #242); [app.cablegram.TvProxyRequests] opens it.
+        app.cablegram.telegram.ProxyTransfer.COMMAND ->
+            if (primitive(app.cablegram.telegram.ProxyTransfer.ARG_REQUEST)?.contentOrNull.isNullOrBlank() ||
+                (primitive(app.cablegram.telegram.ProxyTransfer.ARG_SEALED)?.contentOrNull?.length ?: 0) !in 1..8192) "invalid_payload" else null
         else -> "unsupported_command"
     }
 }

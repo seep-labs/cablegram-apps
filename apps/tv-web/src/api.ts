@@ -52,7 +52,18 @@ export function parseTitle(raw: Json): Title {
     collections: ((raw.collections as Json[] | undefined) ?? [])
       .filter((c) => typeof c?.id === "string" && typeof c?.name === "string")
       .map((c) => ({ id: c.id as string, name: c.name as string })),
+    channelPosterMessageId: isPrivate ? undefined : num((raw.channel_poster as Json | undefined)?.message_id),
   };
+}
+
+/**
+ * #245: a title whose library channel post holds a photo shows the phone's copy of it (`phonePoster` builds that URL), with the
+ * catalog poster as the fallback. This TV has no Telegram of its own for photos, so the phone is the only way to the photo.
+ */
+export function withChannelPosters(titles: Title[], phonePoster: (id: string) => string): Title[] {
+  return titles.map((t) => (t.channelPosterMessageId == null || t.isPrivate
+    ? t
+    : { ...t, posterUrl: phonePoster(t.id), posterFallbackUrl: t.posterUrl }));
 }
 
 /** The relay URL for a phone path; `rt` authorizes this TV at the relay because `<video>` cannot send headers. */

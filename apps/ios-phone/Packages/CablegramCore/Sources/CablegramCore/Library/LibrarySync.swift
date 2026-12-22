@@ -44,6 +44,8 @@ public struct LibrarySync: Sendable {
     public var sources: any SourceInspector
     /// Reports "Syncing <title>" progress (0...1).
     public var progress: @Sendable (String?, Double) -> Void = { _, _ in }
+    /// #245: a library channel post's photo by message id, through this phone's Telegram; nil without a ready session.
+    public var channelPhoto: (@Sendable (Int64) async -> Data?)?
 
     public init(store: LibraryStore, client: CatalogClient, token: String, phoneDeviceId: String?, sources: any SourceInspector = NoSources()) {
         self.store = store
@@ -96,6 +98,7 @@ public struct LibrarySync: Sendable {
         }
         let remotes = try await client.fetchCatalog(token: token, failOnError: true)
         let relinked = await merge(remotes)
+        await loadChannelPosters()
         // Restored titles carry only the catalog poster URL; the library draws local files.
         for item in store.list() where item.posterPath == nil && item.posterUrl?.hasPrefix("https://") == true {
             if let bytes = await client.downloadBytes(url: item.posterUrl!), let relative = store.writeCatalogPoster(item.id, bytes: bytes) {
@@ -110,6 +113,16 @@ public struct LibrarySync: Sendable {
         }
         await reconcileCollections(remotes: remotes)
         if metadataFailed { throw LibrarySyncError(kind: .metadata) }
+    }
+
+    /// #245: Telegram titles whose library channel post holds a photo get it as their poster. Only when the post changed since
+    /// it was last drawn; a cover chosen by hand stays.
+    func loadChannelPosters() async {
+        guard let channelPhoto else { return }
+        for item in store.list() where item.sourceKind == "telegram" && catalogMayReplaceArtwork(item) {
+            guard let messageId = item.channelPosterMessageId, item.channelPosterShown != messageId else { continue }
+            if let bytes = await channelPhoto(messageId), !bytes.isEmpty { store.writeChannelPoster(item.id, messageId: messageId, bytes: bytes) }
+        }
     }
 
     /// Sends the phone's collection changes and takes the account's (see `syncCollections`).

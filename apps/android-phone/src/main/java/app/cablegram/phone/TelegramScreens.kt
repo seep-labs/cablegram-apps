@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -272,7 +273,17 @@ internal fun TelegramConnectSheet(viewModel: PhoneViewModel) {
             .maestro(MaestroIds.TELEGRAM_SHEET),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        TextButton(onClick = viewModel::closeTelegramSheet) { Text(ui.getString(R.string.ui_close_7d9eb7), color = VlcOrange) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = viewModel::closeTelegramSheet) { Text(ui.getString(R.string.ui_close_7d9eb7), color = VlcOrange) }
+            Spacer(Modifier.weight(1f))
+            // Where Telegram is blocked, sign-in never gets a code without one (issue #242).
+            TextButton(onClick = { viewModel.openTelegramProxy() }, modifier = Modifier.maestro("telegram_sheet_proxy")) {
+                Text(
+                    app.cablegram.telegram.TelegramProxies.active?.let { ui.getString(R.string.proxy_via, it.address) } ?: ui.getString(R.string.proxy_entry),
+                    color = VlcMuted, style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
         // A household that is already linked still needs the intro on a phone that has no session of its own.
         val context = LocalContext.current
         if (!started && !PhoneTelegram.wasLinked(context)) BeforeYouConnect(viewModel, onAccountHelp = { accountHelpOpen = true }) else SignInSteps(viewModel)

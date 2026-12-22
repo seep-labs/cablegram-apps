@@ -57,6 +57,7 @@ class PhoneActivity : ComponentActivity() {
             return
         }
         val uri = intent?.data?.toString() ?: return
+        app.cablegram.telegram.TelegramProxy.fromLink(uri)?.let { viewModel.openTelegramProxy(it); return }
         if (parseStorageReturn(uri) != null) {
             viewModel.applyStorageReturn(uri)
             return

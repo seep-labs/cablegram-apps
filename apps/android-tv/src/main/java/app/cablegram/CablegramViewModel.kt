@@ -145,6 +145,21 @@ class CablegramViewModel @JvmOverloads constructor(
     val telegram = TvTelegram(application, api, onLibraryChanged = { refreshLibrary() },
         resources = { runCatching { uiResources() }.getOrElse { application.resources } })
 
+    /** #245: library channel photos used as posters, loaded through this TV's own Telegram (see [ChannelPosterCache]). */
+    private val channelPosters = app.cablegram.data.ChannelPosterCache(
+        dir = java.io.File(application.cacheDir, "channel-posters"),
+        scope = viewModelScope,
+        load = { telegram.channelPosterPhoto(it) },
+        onLoaded = { itemId, uri -> viewModelScope.launch { showChannelPoster(itemId, uri) } },
+    ).also { cache -> api.channelPoster = cache::posterUri }
+
+    /** A photo that finished loading replaces that title's poster at once; an unchanged catalog (304) is not rebuilt. */
+    private fun showChannelPoster(itemId: String, uri: String) {
+        if (cachedVideos.none { it.id == itemId }) return
+        cachedVideos = cachedVideos.map { if (it.id == itemId && !it.isPrivate) it.copy(posterUrl = uri) else it }
+        libraryVideos = libraryVideos.map { if (it.id == itemId && !it.isPrivate) it.copy(posterUrl = uri) else it }
+    }
+
     val serverUrl: String get() = authStore.serverUrl
     val usesDefaultServer: Boolean get() = authStore.usesDefaultServer
     var serverCapabilities by mutableStateOf<app.cablegram.data.ServerCapabilities?>(null)
@@ -245,6 +260,8 @@ class CablegramViewModel @JvmOverloads constructor(
     private var releaseJob: Job? = null
     private var readyPlayer: Pair<String, ScreenState.Player>? = null
     private var lastPlayerPosition: Pair<String, Int>? = null
+    /** The player's last report with its duration, to show the new resume point when the player closes (#254). */
+    private var lastPlayerReport: Triple<String, Int, Int?>? = null
     data class OpeningSignature(val id: String, val url: String)
     var openingSignature by mutableStateOf<OpeningSignature?>(null)
         private set
@@ -344,6 +361,9 @@ class CablegramViewModel @JvmOverloads constructor(
     }
 
     /** Read identity only from a token already stored by this TV, never from incoming Cast data. */
+    /** This TV's id in the active Cablegram account: how a phone addresses it (the proxy QR carries it). */
+    fun ownDeviceId(): String? = deviceIdOf(token)
+
     private fun deviceIdOf(accountToken: String?): String? = runCatching {
         val payload = java.util.Base64.getUrlDecoder().decode(accountToken?.split('.')?.getOrNull(1) ?: return null)
         (Json.parseToJsonElement(String(payload, Charsets.UTF_8)) as JsonObject)["device_id"]?.jsonPrimitive?.content
@@ -1450,6 +1470,11 @@ class CablegramViewModel @JvmOverloads constructor(
         playerCommands.snapshot().filter { it.id != stoppingId }
             .forEach { finishCommand(it.id, "player_closed") }
         playerCommands.clear()
+        val closing = (screen as? ScreenState.Player)?.video?.id
+        lastPlayerReport?.takeIf { it.first == closing }?.let { (videoId, position, duration) ->
+            cachedVideos = cachedVideos.withStoppedAt(videoId, position, duration)
+        }
+        lastPlayerReport = null
         libraryVideos = cachedVideos
         screen = ScreenState.Library
         if (!isDemoMode) startLibrarySync()
@@ -1463,6 +1488,7 @@ class CablegramViewModel @JvmOverloads constructor(
 
     fun reportPlaybackState(videoId: String, positionSeconds: Int, durationSeconds: Int?, isPlaying: Boolean, volume: Int, muted: Boolean, engine: String? = null) {
         lastPlayerPosition = videoId to positionSeconds
+        lastPlayerReport = Triple(videoId, positionSeconds, durationSeconds)
         castApp?.mediaSession?.progress(positionSeconds * 1000L, isPlaying)
         playingVideo(videoId)?.let { video ->
             if (isPlaying) playbackReporter.playing(video.id, video.originIdentity, positionSeconds * 1000L, volume.takeIf { !muted })
@@ -1707,6 +1733,14 @@ class CablegramViewModel @JvmOverloads constructor(
             try { api.createProfile(name, currentToken); loadProfiles() }
             catch (error: Exception) { screen = ScreenState.ProfilePicker(profiles, message = error.userMessage()) }
         }
+    }
+
+    /**
+     * "New PIN" on the pairing screen. Not [retry]: with profiles on this TV, retry reloads them and so
+     * left the pairing screen for the profile picker instead of showing a new code.
+     */
+    fun newPin() {
+        viewModelScope.launch { createPairingSession() }
     }
 
     fun startProfilePairing() {
@@ -1997,8 +2031,16 @@ class CablegramViewModel @JvmOverloads constructor(
         return runCatching { api.fetchSmartSubtitles(videoId, currentToken) }.getOrNull()
     }
 
+    /** Re-sends the player's last report while a title is open, so the server's copy stays fresh (#249). */
+    fun refreshPlaybackReport() {
+        if (screen is ScreenState.Player) playbackReporter.refresh()
+    }
+
     private fun startCommandPolling() {
         if (isDemoMode || commandJob?.isActive == true) return
+        // Nothing plays when the TV starts taking commands: replace whatever "paused" the server kept from before (a
+        // restart, a player left with Home). Sent once; the reporter skips a repeated "stopped".
+        if (screen !is ScreenState.Player) playbackReporter.stopped()
         commandJob = viewModelScope.launch {
             while (true) {
                 val storedAccounts = authStore.getAccounts()
@@ -2089,6 +2131,13 @@ class CablegramViewModel @JvmOverloads constructor(
 
     private fun handleCommand(command: TvCommand, account: AccountCredential) {
         command.validationError()?.let { finishCommand(command.id, it); return }
+        // Answered whatever the screen: the proxy panel can be open over any of them, and the viewer confirms it there.
+        if (command.command == app.cablegram.telegram.ProxyTransfer.COMMAND) {
+            fun arg(key: String) = (command.payload[key] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
+            val opened = TvProxyRequests.receive(arg(app.cablegram.telegram.ProxyTransfer.ARG_REQUEST), arg(app.cablegram.telegram.ProxyTransfer.ARG_SEALED))
+            finishCommand(command.id, if (opened) null else "no_proxy_request")
+            return
+        }
         if (!screen.acceptsCommandPolling() || isDemoMode) {
             finishCommand(command.id, "screen_unavailable")
             return
@@ -2373,6 +2422,7 @@ class CablegramViewModel @JvmOverloads constructor(
     /** No account is left on this TV: drop every account's local data (CAB-37). */
     private fun forgetAllAccountData() {
         progressQueue.clearAll()
+        channelPosters.clear()
         commandJournal.forgetAll()
     }
 

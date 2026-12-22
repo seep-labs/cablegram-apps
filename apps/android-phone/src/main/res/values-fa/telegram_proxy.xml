@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telegram proxy (#242). -->
+<resources>
+    <string name="proxy_title">پروکسی تلگرام</string>
+    <string name="proxy_intro">اگر تلگرام در شبکهٔ شما مسدود است، Cablegram می‌تواند از طریق پروکسی به آن وصل شود. پروکسی فقط روی همین گوشی می‌ماند.</string>
+    <string name="proxy_entry">وصل نمی‌شود؟ از پروکسی استفاده کنید</string>
+    <string name="proxy_via">از طریق پروکسی %1$s</string>
+    <string name="proxy_paste_link">چسباندن لینک پروکسی</string>
+    <string name="proxy_link_hint">اول یک لینک t.me/proxy یا tg://proxy کپی کنید، یا مشخصات را پایین وارد کنید.</string>
+    <string name="proxy_no_link">در کلیپ‌بورد لینک پروکسی نیست.</string>
+    <string name="proxy_mtproto">MTProto</string>
+    <string name="proxy_socks5">SOCKS5</string>
+    <string name="proxy_http">HTTP</string>
+    <string name="proxy_server">سرور</string>
+    <string name="proxy_port">پورت</string>
+    <string name="proxy_secret">کلید (Secret)</string>
+    <string name="proxy_username">نام کاربری (اختیاری)</string>
+    <string name="proxy_password">رمز عبور (اختیاری)</string>
+    <string name="proxy_bad_server">نام یا نشانی IP سرور را وارد کنید.</string>
+    <string name="proxy_bad_port">پورتی از ۱ تا ۶۵۵۳۵ وارد کنید.</string>
+    <string name="proxy_bad_secret">کلید لینک پروکسی را وارد کنید: دست‌کم ۳۲ حرف و رقم.</string>
+    <string name="proxy_test">آزمایش</string>
+    <string name="proxy_testing">در حال آزمایش…</string>
+    <string name="proxy_test_ok">تلگرام در %1$d میلی‌ثانیه پاسخ داد.</string>
+    <string name="proxy_test_failed">از طریق این پروکسی به تلگرام نمی‌رسیم.</string>
+    <string name="proxy_save">ذخیره و استفاده</string>
+    <string name="proxy_use">استفاده از این پروکسی</string>
+    <string name="proxy_in_use">تلگرام از طریق %1$s وصل می‌شود.</string>
+    <string name="proxy_off">تلگرام مستقیم وصل می‌شود.</string>
+    <string name="proxy_edit">ویرایش</string>
+    <string name="proxy_remove">حذف</string>
+    <string name="proxy_cancel">لغو</string>
+    <string name="proxy_save_failed">ذخیره شد، اما تلگرام آن را نپذیرفت. مشخصات را بررسی کنید.</string>
+    <string name="proxy_send_to_tv">ارسال به تلویزیون</string>
+    <string name="proxy_send_steps">روی تلویزیون، تنظیمات، سپس پروکسی تلگرام و سپس دریافت از گوشی را باز کنید. کدی را که نشان می‌دهد اسکن کنید.</string>
+    <string name="proxy_not_a_tv_code">این کد پروکسیِ یک تلویزیون Cablegram نیست.</string>
+    <string name="proxy_unknown_tv">این تلویزیون وارد حساب Cablegram شما نشده است.</string>
+    <string name="proxy_the_tv">تلویزیون</string>
+    <string name="proxy_sending">در حال ارسال…</string>
+    <string name="proxy_sent">به %1$s فرستاده شد. روی تلویزیون تأیید کنید.</string>
+    <string name="proxy_send_failed">ارسال نشد. اتصال را بررسی کنید و دوباره امتحان کنید.</string>
+</resources>
