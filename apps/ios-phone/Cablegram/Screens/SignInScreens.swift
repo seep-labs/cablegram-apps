@@ -17,6 +17,7 @@ struct SignInScreen: View {
         case .code(let email): CodeForm(viewModel: viewModel, email: email)
         case .createAccount(let ticket, let email, let name): CreateAccountForm(viewModel: viewModel, ticket: ticket, email: email, initialName: name)
         case .joinWait(_, let shortCode, _): JoinWaitForm(viewModel: viewModel, shortCode: shortCode)
+        case .telegramWait(_, _, _, let confirming): TelegramWaitForm(viewModel: viewModel, confirming: confirming)
         }
     }
 }
@@ -85,6 +86,19 @@ private struct StartForm: View {
                 .buttonStyle(OutlinedButtonStyle(minHeight: 54))
                 .disabled(signIn.busy)
                 .accessibilityIdentifier("sign_in_google")
+            }
+            if signIn.methods?.telegramBot != nil {
+                Button { viewModel.signInWithTelegram() } label: {
+                    HStack(spacing: 12) {
+                        TelegramMark().frame(width: 20, height: 20)
+                        Text(key: "telegram_sign_in_button")
+                    }
+                }
+                .buttonStyle(OutlinedButtonStyle(minHeight: 54))
+                .disabled(signIn.busy)
+                .accessibilityIdentifier("sign_in_telegram")
+            }
+            if signIn.methods?.google != nil || signIn.methods?.telegramBot != nil {
                 Text(key: "ui_or_717551").foregroundStyle(Color.phoneMuted).frame(maxWidth: .infinity)
             }
             PhoneTextField(label: L("ui_email_address_f2488f"), text: $email, keyboard: .emailAddress, contentType: .emailAddress,
@@ -212,6 +226,51 @@ private struct JoinWaitForm: View {
     }
 }
 
+/// Sign in with Telegram: the bot asks in Telegram; this screen waits for Start, then Allow.
+private struct TelegramWaitForm: View {
+    let viewModel: PhoneViewModel
+    let confirming: Bool
+
+    var body: some View {
+        SignInPage {
+            BrandMark()
+            Spacer().frame(height: 12)
+            ScreenHeading(
+                title: L("telegram_sign_in_wait_title"),
+                subtitle: L(confirming ? "telegram_sign_in_wait_allow" : "telegram_sign_in_wait_start")
+            )
+            ProgressView()
+                .tint(.white)
+                .padding(.vertical, 8)
+                .accessibilityIdentifier("telegram_sign_in_waiting")
+            if let note = viewModel.signIn.message.map({ L($0.key) }) { StatusNote(message: note) }
+            Button { viewModel.reopenTelegramSignIn() } label: { Text(key: "telegram_sign_in_open_again") }
+                .buttonStyle(OutlinedButtonStyle(minHeight: 54))
+                .accessibilityIdentifier("telegram_sign_in_reopen")
+            Button { viewModel.signIn.cancelTelegram() } label: { Text(key: "ui_cancel_19766e") }
+                .buttonStyle(AccentTextButtonStyle())
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("telegram_sign_in_cancel")
+        }
+    }
+}
+
+/// Telegram's paper plane in its blue circle, as Telegram's own login button shows it.
+struct TelegramMark: View {
+    var body: some View {
+        ZStack {
+            Circle().fill(Color(red: 0x2A / 255, green: 0xAB / 255, blue: 0xEE / 255))
+            Image(systemName: "paperplane.fill")
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(.white)
+                .padding(4.5)
+                .offset(x: -0.5, y: 0.5)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 /// The system "Sign in with Apple" button, with a fresh nonce for each sheet.
 private struct AppleSignInButton: View {
     let viewModel: PhoneViewModel
@@ -285,7 +344,9 @@ private struct CreateAccountForm: View {
         let canCreate = agreed && !name.trimmingCharacters(in: .whitespaces).isEmpty && !signIn.busy
         SignInPage {
             BrandMark()
-            ScreenHeading(title: L("ui_create_your_account_9e7093"), subtitle: L("ui_for_f4a63c", email))
+            ScreenHeading(title: L("ui_create_your_account_9e7093"),
+                          // A Telegram sign-up has no email.
+                          subtitle: email.isEmpty ? L("telegram_sign_up_subtitle") : L("ui_for_f4a63c", email))
             PhoneTextField(label: L("ui_your_name_2c6b2e"), text: $name, supporting: L("ui_shown_on_your_phones_and_tvs_b7ea60"), id: "sign_up_name")
                 .onChange(of: name) { _, new in if new.count > 80 { name = String(new.prefix(80)) } }
             AgreeRow(checked: $agreed, lead: L("ui_i_m_18_or_older_and_i_accept_the_9b6ca5"), termsURL: signIn.documents.terms.url, id: "sign_up_agree")

@@ -293,9 +293,35 @@ final class TelegramController {
 
     static let phoneLoginWait: Double = 90
 
+    /// Connecting a Telegram account other than the one the Cablegram account uses: asks first (see `answerReplace`).
+    private(set) var replacePrompt: (newName: String, currentName: String)?
+    @ObservationIgnored private var replaceAnswer: CheckedContinuation<Bool, Never>?
+
+    func answerReplace(_ replace: Bool) {
+        replacePrompt = nil
+        replaceAnswer?.resume(returning: replace)
+        replaceAnswer = nil
+    }
+
     /// Telegram is signed in: open or create the library channel and record the link (no secrets).
     private func finishLink(_ session: TelegramSession, user: TgUser) async {
         guard let token else { return }
+        // The account uses another Telegram (for example the one a TV signed in with): the newest connection wins, which
+        // signs that TV out of Telegram. Ask before replacing; keeping it signs this phone's new session out again.
+        if let current = link, current.linked, let currentId = current.userId, currentId != user.id {
+            let currentName = current.displayName.flatMap { $0.isEmpty ? nil : $0 } ?? "Telegram"
+            let replace = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+                replaceAnswer?.resume(returning: false)
+                replaceAnswer = continuation
+                replacePrompt = (user.displayName, currentName)
+            }
+            if !replace {
+                session.logOut()
+                PhoneTelegram.forget()
+                message = text("telegram_replace_kept", currentName)
+                return
+            }
+        }
         finishing = true
         defer { finishing = false }
         do {

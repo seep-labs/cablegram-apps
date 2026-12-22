@@ -765,6 +765,107 @@ final class PhoneViewModel {
         }
     }
 
+    /// Sign in with Telegram: open the Cablegram bot, then wait for Start and Allow there.
+    func signInWithTelegram() {
+        Task {
+            // No label: the bot says "an iPhone" (iOS gives apps no device name beyond "iPhone").
+            guard let link = await signIn.startTelegram(deviceLabel: nil) else { return }
+            openTelegram(link)
+            signIn.startTelegramPolling()
+        }
+    }
+
+    /// "Open Telegram again" on the waiting screen.
+    func reopenTelegramSignIn() {
+        if case .telegramWait(_, _, let link, _) = signIn.step, let url = URL(string: link) { openTelegram(url) }
+    }
+
+    /// The Telegram app when installed; otherwise the system opens t.me in Safari, which offers Telegram Web.
+    private func openTelegram(_ url: URL) {
+        UIApplication.shared.open(url) { [weak self] opened in
+            if !opened { Task { @MainActor in self?.signIn.message = StatusMessage("telegram_sign_in_no_app") } }
+        }
+    }
+
+    // MARK: An email for an account made with Telegram (it has none)
+
+    /// False when the account has no email (made with Telegram); nil until known.
+    private(set) var accountHasEmail: Bool?
+    /// "Add an email" is suggested once per account on this phone, right after signing in.
+    var addEmailSuggested = false
+    /// Where the add-email code went; nil before it was sent.
+    private(set) var addEmailSentTo: String?
+    private(set) var addEmailMessage: String?
+    private(set) var addEmailBusy = false
+
+    /// Learns whether the account has an email. With `suggestFor` (the account just signed in to), an account without one
+    /// gets the one-time suggestion to add it.
+    func loadAccountEmail(suggestFor: String? = nil) {
+        guard let token = pairing.accountToken else { return }
+        Task {
+            // /api/auth/email answers nil for both "no email" and "offline": /api/me tells them apart.
+            let email = await catalog().accountEmail(token: token)
+            var known = email != nil
+            if !known { known = await catalog().termsAcceptanceRequired(token: token) != nil }
+            guard known, token == pairing.accountToken else { return }
+            accountHasEmail = email != nil
+            if let suggestFor, email == nil {
+                let key = "cablegram.addEmailSuggested.\(suggestFor)"
+                if !UserDefaults.standard.bool(forKey: key) {
+                    UserDefaults.standard.set(true, forKey: key)
+                    addEmailSuggested = true
+                }
+            }
+        }
+    }
+
+    func startAddEmail(_ email: String) {
+        guard let token = pairing.accountToken, !addEmailBusy else { return }
+        let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        Task {
+            addEmailBusy = true
+            addEmailMessage = nil
+            defer { addEmailBusy = false }
+            let answer = await catalog().startAddEmail(token: token, email: address)
+            if answer == 202 { addEmailSentTo = address } else { addEmailMessage = addEmailFailure(answer) }
+        }
+    }
+
+    func verifyAddEmail(_ code: String) {
+        guard let token = pairing.accountToken, let address = addEmailSentTo, !addEmailBusy else { return }
+        Task {
+            addEmailBusy = true
+            addEmailMessage = nil
+            defer { addEmailBusy = false }
+            let answer = await catalog().verifyAddEmail(token: token, email: address, code: code.trimmingCharacters(in: .whitespaces))
+            if (200...299).contains(answer) {
+                accountHasEmail = true
+                addEmailSentTo = nil
+                addEmailSuggested = false
+                status = L("add_email_done", address)
+            } else {
+                addEmailMessage = answer == 400 ? L("ui_that_code_isn_t_right_check_the_email_and_try_again_38ed4a") : addEmailFailure(answer)
+            }
+        }
+    }
+
+    /// Back from the code step to the address.
+    func changeAddEmailAddress() {
+        addEmailSentTo = nil
+        addEmailMessage = nil
+    }
+
+    private func addEmailFailure(_ status: Int) -> String {
+        switch status {
+        case 409: L("add_email_in_use")
+        case 429: L("ui_a_code_was_sent_a_moment_ago_wait_a_minute_before_aski_cc929d")
+        case 503: L("ui_we_couldn_t_send_the_email_try_again_in_a_few_minutes_fb5f5f")
+        case 400: L("ui_check_the_email_address_and_try_again_5e6910")
+        case 0: L("ui_can_t_reach_cablegram_check_your_connection_0f7f38")
+        default: L("ui_something_went_wrong_try_again_in_a_moment_156a12")
+        }
+    }
+
     /// The Apple sheet finished: the identity token goes to the server like Google's.
     func signInWithApple(_ result: Result<AppleIdResult, Error>) {
         switch result {
@@ -809,6 +910,8 @@ final class PhoneViewModel {
         if setAside { status = L("ui_signed_in_the_previous_account_s_library_is_kept_aside_45bf31") }
         checkTerms()
         Task { await syncLibrary() }
+        // An account made with Telegram has no email: suggest adding one, once, so it can be recovered without Telegram.
+        loadAccountEmail(suggestFor: result.householdId ?? "account")
     }
 
     /// A stable per-install id; the server stores only a keyed hash, used to keep the free relay allowance per device.
@@ -908,6 +1011,11 @@ final class PhoneViewModel {
     }
 
     func clearSignedInState() {
+        accountHasEmail = nil
+        addEmailSuggested = false
+        addEmailSentTo = nil
+        addEmailMessage = nil
+        cancelTelegramDeletion()
         // First: the subtitle accounts are keyed by the signed-in account, which `clearAccount` forgets.
         subtitles.signedOut()
         serving.stop()
@@ -929,6 +1037,9 @@ final class PhoneViewModel {
     // MARK: Delete account
 
     func openDeleteAccount() {
+        // Accounts without an email confirm in Telegram instead of with a mailed code.
+        loadAccountEmail()
+        telegramDeletionFailed = false
         accountDeletion.reset()
         deletionCodeSentTo = nil
         deletionCodeFailed = false
@@ -958,6 +1069,50 @@ final class PhoneViewModel {
 
     func deleteAccount(_ code: String) {
         Task { _ = await accountDeletion.submit(code) }
+    }
+
+    /// True while the person confirms deleting the account in Telegram (accounts without an email).
+    private(set) var telegramDeletionWaiting = false
+    private(set) var telegramDeletionFailed = false
+    @ObservationIgnored private var telegramDeletionTask: Task<Void, Never>?
+
+    /// Delete an account that has no email: the Cablegram bot asks Delete account / Cancel (the same flow as the web
+    /// deletion page), then this phone signs out as after a code-confirmed deletion.
+    func deleteAccountWithTelegram() {
+        guard !telegramDeletionWaiting else { return }
+        telegramDeletionFailed = false
+        telegramDeletionTask?.cancel()
+        telegramDeletionTask = Task {
+            guard let started = await catalog().startTelegramDeletion(), let url = URL(string: started.deepLink) else {
+                telegramDeletionFailed = true
+                return
+            }
+            telegramDeletionWaiting = true
+            defer { telegramDeletionWaiting = false }
+            openTelegram(url)
+            while !Task.isCancelled {
+                switch await catalog().pollTelegramDeletion(id: started.id, pollToken: started.pollToken) {
+                case .deleted:
+                    telegramDeletionWaiting = false
+                    await wipeAfterAccountDeletion()
+                    return
+                case .expired:
+                    telegramDeletionFailed = true
+                    return
+                // Cancel in the bot: the account stays, and the screen offers the button again.
+                case .cancelled:
+                    return
+                case .pending, .offline:
+                    try? await Task.sleep(for: .seconds(2))
+                }
+            }
+        }
+    }
+
+    func cancelTelegramDeletion() {
+        telegramDeletionTask?.cancel()
+        telegramDeletionTask = nil
+        telegramDeletionWaiting = false
     }
 
     /// The server deleted the account: sign out completely and forget everything tied to it on this phone.

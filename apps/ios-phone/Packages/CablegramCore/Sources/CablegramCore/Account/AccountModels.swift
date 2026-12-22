@@ -1,16 +1,19 @@
 import Foundation
 
 /// How this server lets people in (spec 007). `google` is nil when the server has no Google client (self-hosted); `apple` is nil
-/// until the server is set up for Sign in with Apple (iPhone only).
+/// until the server is set up for Sign in with Apple (iPhone only); `telegramBot` is nil when the server has no Cablegram bot,
+/// and then Sign in with Telegram is not offered.
 public struct SignInMethods: Codable, Sendable, Equatable {
     public var google: GoogleMethod?
     public var apple: AppleMethod?
     public var emailCode: Bool
+    public var telegramBot: TelegramBotMethod?
 
-    public init(google: GoogleMethod? = nil, apple: AppleMethod? = nil, emailCode: Bool = true) {
+    public init(google: GoogleMethod? = nil, apple: AppleMethod? = nil, emailCode: Bool = true, telegramBot: TelegramBotMethod? = nil) {
         self.google = google
         self.apple = apple
         self.emailCode = emailCode
+        self.telegramBot = telegramBot
     }
 
     public init(from decoder: Decoder) throws {
@@ -18,10 +21,43 @@ public struct SignInMethods: Codable, Sendable, Equatable {
         google = try c.decodeIfPresent(GoogleMethod.self, forKey: .google)
         apple = try c.decodeIfPresent(AppleMethod.self, forKey: .apple)
         emailCode = try c.decodeIfPresent(Bool.self, forKey: .emailCode) ?? true
+        telegramBot = try c.decodeIfPresent(TelegramBotMethod.self, forKey: .telegramBot)
     }
 
-    enum CodingKeys: String, CodingKey { case google, apple, emailCode = "email_code" }
+    enum CodingKeys: String, CodingKey { case google, apple, emailCode = "email_code", telegramBot = "telegram_bot" }
 }
+
+public struct TelegramBotMethod: Codable, Sendable, Equatable {
+    public var username: String
+    public init(username: String) { self.username = username }
+}
+
+/// `POST /api/auth/telegram/start` (and the deletion twin): the bot link to open, and the token to poll with.
+public struct TelegramBotStart: Sendable, Equatable {
+    public var id: String
+    public var deepLink: String
+    public var pollToken: String
+    public init(id: String, deepLink: String, pollToken: String) {
+        self.id = id
+        self.deepLink = deepLink
+        self.pollToken = pollToken
+    }
+}
+
+/// One look at a Telegram sign-in: the person still has to press Start or Allow, or it ended.
+public enum TelegramSignInPoll: Sendable, Equatable {
+    /// `confirming`: Start was pressed, Allow not yet.
+    case waiting(confirming: Bool)
+    case denied
+    /// Ten minutes passed, or the result was already collected.
+    case expired
+    /// No answer from the server: ask again.
+    case offline
+    case done(SignInResult)
+}
+
+/// One look at a deletion confirmed in Telegram; `cancelled` is Cancel in the bot.
+public enum TelegramDeletionPoll: Sendable, Equatable { case pending, deleted, cancelled, expired, offline }
 
 public struct AppleMethod: Codable, Sendable, Equatable {
     public var clientId: String
@@ -434,7 +470,8 @@ public enum PhoneDeviceStatus: Sendable { case registered, missing, unknown }
 /// What a sign-in step returned: an account, or a new person who must first create one.
 public enum SignInResult: Sendable, Equatable {
     case signedIn(PhonePairResponse)
-    /// The email is proven (by code or Google) but has no account: show Create your account.
+    /// The email (by code, Google or Apple) or the Telegram account is proven but has no account: show Create your account.
+    /// `email` is empty for Telegram.
     case signupRequired(ticket: String, email: String, name: String?)
     /// `status` nil: no answer (offline). `error` is the server's error code, e.g. `invalid_code`.
     case failed(SignInFailure)

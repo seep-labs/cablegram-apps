@@ -30,33 +30,37 @@ struct DeleteAccountScreen: View {
                     Bullet(key: "delete_account_kept_phone")
                     // delete_account_tv_sessions joins when a Telegram link exists (phase 7).
                 }
-                if let sentTo {
-                    PhoneTextField(label: L("delete_account_code_label"), text: $code, supporting: L("delete_account_code_hint", sentTo),
-                                   keyboard: .numberPad, contentType: .oneTimeCode, isError: deletion.error == .wrongCode, leftToRight: true,
-                                   id: "delete_account_code")
-                        .disabled(deletion.running)
-                        .onChange(of: code) { _, new in code = String(new.filter(\.isNumber).prefix(6)) }
-                    Button { viewModel.requestDeletionCode() } label: { Text(key: "delete_account_send_new_code").frame(maxWidth: .infinity) }
-                        .buttonStyle(AccentTextButtonStyle()).disabled(viewModel.busy || deletion.running)
-                    if viewModel.deletionCodeFailed { StatusNote(message: L("delete_account_code_failed")) }
+                if viewModel.accountHasEmail == false {
+                    TelegramDeletion(viewModel: viewModel)
                 } else {
-                    Text(key: "delete_account_send_code_hint").font(PhoneFont.bodyMedium).foregroundStyle(Color.phoneMuted)
-                    Button { viewModel.requestDeletionCode() } label: { Text(key: "delete_account_send_code") }
-                        .buttonStyle(OutlinedButtonStyle(minHeight: 52))
-                        .disabled(viewModel.busy || deletion.running)
-                        .accessibilityIdentifier("delete_account_send_code")
-                    if viewModel.deletionCodeFailed { StatusNote(message: L("delete_account_code_failed")) }
-                }
-                if let error = deletion.error { StatusNote(message: L(error.messageKey)) }
-                Button { confirming = true } label: {
-                    HStack(spacing: 10) {
-                        if deletion.running { ProgressView().controlSize(.small) }
-                        Text(key: deletion.running ? "delete_account_deleting" : "delete_account_continue")
+                    if let sentTo {
+                        PhoneTextField(label: L("delete_account_code_label"), text: $code, supporting: L("delete_account_code_hint", sentTo),
+                                       keyboard: .numberPad, contentType: .oneTimeCode, isError: deletion.error == .wrongCode, leftToRight: true,
+                                       id: "delete_account_code")
+                            .disabled(deletion.running)
+                            .onChange(of: code) { _, new in code = String(new.filter(\.isNumber).prefix(6)) }
+                        Button { viewModel.requestDeletionCode() } label: { Text(key: "delete_account_send_new_code").frame(maxWidth: .infinity) }
+                            .buttonStyle(AccentTextButtonStyle()).disabled(viewModel.busy || deletion.running)
+                        if viewModel.deletionCodeFailed { StatusNote(message: L("delete_account_code_failed")) }
+                    } else {
+                        Text(key: "delete_account_send_code_hint").font(PhoneFont.bodyMedium).foregroundStyle(Color.phoneMuted)
+                        Button { viewModel.requestDeletionCode() } label: { Text(key: "delete_account_send_code") }
+                            .buttonStyle(OutlinedButtonStyle(minHeight: 52))
+                            .disabled(viewModel.busy || deletion.running)
+                            .accessibilityIdentifier("delete_account_send_code")
+                        if viewModel.deletionCodeFailed { StatusNote(message: L("delete_account_code_failed")) }
                     }
+                    if let error = deletion.error { StatusNote(message: L(error.messageKey)) }
+                    Button { confirming = true } label: {
+                        HStack(spacing: 10) {
+                            if deletion.running { ProgressView().controlSize(.small) }
+                            Text(key: deletion.running ? "delete_account_deleting" : "delete_account_continue")
+                        }
+                    }
+                    .buttonStyle(PrimaryButtonStyle(destructive: true))
+                    .disabled(sentTo == nil || code.count != 6 || deletion.running)
+                    .accessibilityIdentifier("delete_account_continue")
                 }
-                .buttonStyle(PrimaryButtonStyle(destructive: true))
-                .disabled(sentTo == nil || code.count != 6 || deletion.running)
-                .accessibilityIdentifier("delete_account_continue")
                 Button { viewModel.closeDeleteAccount() } label: { Text(key: "delete_account_cancel").frame(maxWidth: .infinity) }
                     .buttonStyle(AccentTextButtonStyle()).disabled(deletion.running)
                     .accessibilityIdentifier("delete_account_cancel")
@@ -84,5 +88,28 @@ private struct Bullet: View {
             Text("•").foregroundStyle(Color.phoneMuted)
             Text(key: key).font(PhoneFont.bodyMedium).foregroundStyle(Color.phoneMuted)
         }
+    }
+}
+
+/// An account without an email (made with Telegram) confirms its deletion in the Cablegram bot instead of with a code.
+private struct TelegramDeletion: View {
+    let viewModel: PhoneViewModel
+
+    var body: some View {
+        Text(key: "delete_account_telegram_hint").font(PhoneFont.bodyMedium).foregroundStyle(Color.phoneMuted)
+        if viewModel.telegramDeletionWaiting {
+            HStack(spacing: 10) {
+                ProgressView().controlSize(.small)
+                Text(key: "delete_account_telegram_waiting").font(PhoneFont.bodyMedium).foregroundStyle(Color.phoneMuted)
+            }
+            Button { viewModel.cancelTelegramDeletion() } label: { Text(key: "delete_account_cancel").frame(maxWidth: .infinity) }
+                .buttonStyle(AccentTextButtonStyle())
+                .accessibilityIdentifier("delete_account_telegram_cancel")
+        } else {
+            Button { viewModel.deleteAccountWithTelegram() } label: { Text(key: "delete_account_telegram_button") }
+                .buttonStyle(PrimaryButtonStyle(destructive: true))
+                .accessibilityIdentifier("delete_account_telegram")
+        }
+        if viewModel.telegramDeletionFailed { StatusNote(message: L("delete_account_telegram_failed")) }
     }
 }

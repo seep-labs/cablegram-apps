@@ -186,6 +186,93 @@ extension Network {
         #expect(box.accounts.first?.displayName == "Sam")
     }
 
+    // MARK: Sign in with Telegram
+
+    private static let telegramStart = #"{"id":"s1","bot_username":"Bot","deep_link":"https://t.me/Bot?start=ph_x","poll_token":"pt","expires_at":"x"}"#
+
+    @Test func telegramWaitsForStartAndAllowThenSignsIn() async {
+        MockHTTP.enqueue(201, Self.telegramStart)
+        MockHTTP.enqueue(200, #"{"status":"pending"}"#)
+        MockHTTP.enqueue(200, #"{"status":"waiting_confirm"}"#)
+        MockHTTP.enqueue(200, #"{"status":"signed_in","access_token":"a1","refresh_token":"r1","household_id":"h1","display_name":"Home"}"#)
+        let box = Box()
+        let c = controller(box)
+        #expect(await c.startTelegram(deviceLabel: "iPhone 17") == URL(string: "https://t.me/Bot?start=ph_x"))
+        #expect(MockHTTP.requests[0].path == "/api/auth/telegram/start")
+        #expect(MockHTTP.requests[0].body as? [String: String] == ["platform": "ios", "device_label": "iPhone 17"])
+        #expect(c.step == .telegramWait(id: "s1", pollToken: "pt", deepLink: "https://t.me/Bot?start=ph_x", confirming: false))
+        #expect(await c.pollTelegram())
+        #expect(MockHTTP.requests[1].path == "/api/auth/telegram/status/s1")
+        #expect(MockHTTP.requests[1].authorization == "Bearer pt")
+        #expect(await c.pollTelegram())
+        #expect(c.step == .telegramWait(id: "s1", pollToken: "pt", deepLink: "https://t.me/Bot?start=ph_x", confirming: true))
+        #expect(await c.pollTelegram() == false)
+        #expect(box.accounts.first?.token == "a1")
+        #expect(c.step == .start)
+    }
+
+    @Test func aNewTelegramPersonCreatesAnAccountWithoutAnEmail() async {
+        MockHTTP.enqueue(201, Self.telegramStart)
+        MockHTTP.enqueue(200, #"{"status":"signup_required","signup_ticket":"t1","name":"Max"}"#)
+        let c = controller(Box())
+        _ = await c.startTelegram(deviceLabel: nil)
+        #expect(MockHTTP.requests[0].body as? [String: String] == ["platform": "ios"])
+        #expect(await c.pollTelegram() == false)
+        #expect(c.step == .createAccount(ticket: "t1", email: "", name: "Max"))
+    }
+
+    @Test func telegramDeniedExpiredAndUsedEndWithAMessage() async {
+        for (status, body, key) in [(200, #"{"status":"denied"}"#, "telegram_sign_in_denied"),
+                                    (200, #"{"status":"expired"}"#, "ui_that_took_too_long_start_again_8a44f3"),
+                                    (410, #"{"error":"used"}"#, "ui_that_took_too_long_start_again_8a44f3")] {
+            MockHTTP.reset()
+            MockHTTP.enqueue(201, Self.telegramStart)
+            MockHTTP.enqueue(status, body)
+            let box = Box()
+            let c = controller(box)
+            _ = await c.startTelegram(deviceLabel: nil)
+            #expect(await c.pollTelegram() == false)
+            #expect(c.step == .start)
+            #expect(c.message == StatusMessage(key))
+            #expect(box.accounts.isEmpty)
+        }
+    }
+
+    @Test func noBotOnTheServerSaysSo() async {
+        MockHTTP.enqueue(503, #"{"error":"telegram_bot_unavailable"}"#)
+        let c = controller(Box())
+        #expect(await c.startTelegram(deviceLabel: nil) == nil)
+        #expect(c.step == .start)
+        #expect(c.message == StatusMessage("telegram_sign_in_unavailable"))
+    }
+
+    @Test func cancelEndsTheTelegramWait() async {
+        MockHTTP.enqueue(201, Self.telegramStart)
+        let c = controller(Box())
+        _ = await c.startTelegram(deviceLabel: nil)
+        c.cancelTelegram()
+        #expect(c.step == .start)
+        #expect(await c.pollTelegram() == false)
+        #expect(MockHTTP.requests.count == 1, "no poll after Cancel")
+    }
+
+    @Test func methodsExposeTheTelegramBot() throws {
+        let m = try JSONDecoder().decode(SignInMethods.self, from: Data(#"{"email_code":true,"telegram_bot":{"username":"CablegramLoginBot"}}"#.utf8))
+        #expect(m.telegramBot?.username == "CablegramLoginBot")
+    }
+
+    @Test func telegramDeletionReadsEveryStatus() async {
+        MockHTTP.enqueue(201, #"{"id":"d1","deep_link":"https://t.me/Bot?start=del_x","poll_token":"pt","expires_at":"x"}"#)
+        for body in [#"{"status":"pending"}"#, #"{"status":"cancelled"}"#, #"{"status":"deleted"}"#, #"{"status":"expired"}"#] { MockHTTP.enqueue(200, body) }
+        let c = client()
+        let started = await c.startTelegramDeletion()
+        #expect(started == TelegramBotStart(id: "d1", deepLink: "https://t.me/Bot?start=del_x", pollToken: "pt"))
+        var seen: [TelegramDeletionPoll] = []
+        for _ in 0..<4 { seen.append(await c.pollTelegramDeletion(id: "d1", pollToken: "pt")) }
+        #expect(seen == [.pending, .cancelled, .deleted, .expired])
+        #expect(MockHTTP.requests[1].path == "/api/account/delete/telegram-status/d1")
+    }
+
     @Test func googleSendsTokenAndNonceAndANewGooglePersonKeepsTheirName() async {
         MockHTTP.enqueue(200, #"{"status":"signup_required","signup_ticket":"t-2","email":"g@gmail.com","name":"Ana Lima"}"#)
         let c = controller(Box())

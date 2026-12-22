@@ -10,6 +10,8 @@ public enum SignInStep: Equatable, Sendable {
     case createAccount(ticket: String, email: String, name: String)
     /// Device join: waiting for another phone to approve.
     case joinWait(requestId: String, shortCode: String, pollSecret: String)
+    /// Sign in with Telegram: waiting for Start (`confirming` false), then Allow, in the Cablegram bot.
+    case telegramWait(id: String, pollToken: String, deepLink: String, confirming: Bool)
 }
 
 /// A line to show; the key is a String Catalog key.
@@ -43,6 +45,7 @@ public final class SignInController {
     private let client: @Sendable () -> CatalogClient
     private let signedIn: @MainActor (PhonePairResponse) async -> Void
     private var joinPollTask: Task<Void, Never>?
+    private var telegramPollTask: Task<Void, Never>?
 
     public init(client: @escaping @Sendable () -> CatalogClient, signedIn: @escaping @MainActor (PhonePairResponse) async -> Void) {
         self.client = client
@@ -158,6 +161,77 @@ public final class SignInController {
         }
     }
 
+    /// Sign in with Telegram: asks the server for a bot link and returns it for the app to open; nil when it failed
+    /// (`message` says why). The app then calls `startTelegramPolling()` to wait for Start and Allow in Telegram.
+    public func startTelegram(deviceLabel: String?) async -> URL? {
+        if busy { return nil }
+        busy = true
+        message = nil
+        defer { busy = false }
+        switch await client().startTelegramSignIn(deviceLabel: deviceLabel) {
+        case .failure(let failure):
+            message = StatusMessage(failure.error == "telegram_bot_unavailable" ? "telegram_sign_in_unavailable" : failure.messageKey)
+            return nil
+        case .success(let started):
+            step = .telegramWait(id: started.id, pollToken: started.pollToken, deepLink: started.deepLink, confirming: false)
+            return URL(string: started.deepLink)
+        }
+    }
+
+    /// Back in Cablegram from Telegram: look at once instead of waiting for the next round.
+    public func telegramResumed() {
+        if case .telegramWait = step { startTelegramPolling(immediately: true) }
+    }
+
+    public func cancelTelegram() {
+        telegramPollTask?.cancel()
+        telegramPollTask = nil
+        if case .telegramWait = step { step = .start }
+        message = nil
+    }
+
+    /// One look at the Telegram sign-in; true while it should be asked again.
+    @discardableResult
+    public func pollTelegram() async -> Bool {
+        guard case .telegramWait(let id, let pollToken, _, _) = step else { return false }
+        let poll = await client().pollTelegramSignIn(id: id, pollToken: pollToken)
+        // Cancelled, or another sign-in started meanwhile: this answer is stale.
+        guard case .telegramWait(let currentId, let token, let link, let confirming) = step, currentId == id else { return false }
+        switch poll {
+        case .offline:
+            return true
+        case .waiting(let nowConfirming):
+            if nowConfirming != confirming { step = .telegramWait(id: id, pollToken: token, deepLink: link, confirming: nowConfirming) }
+            return true
+        case .denied:
+            step = .start
+            message = StatusMessage("telegram_sign_in_denied")
+            return false
+        case .expired:
+            step = .start
+            message = StatusMessage("ui_that_took_too_long_start_again_8a44f3")
+            return false
+        case .done(let result):
+            step = .start
+            await handle(result)
+            return false
+        }
+    }
+
+    /// Looks every 2 seconds (at once with `immediately`) until the Telegram sign-in ends.
+    public func startTelegramPolling(immediately: Bool = false) {
+        telegramPollTask?.cancel()
+        telegramPollTask = Task { [weak self] in
+            var first = immediately
+            while !Task.isCancelled {
+                if !first { try? await Task.sleep(for: .seconds(2)) }
+                first = false
+                guard let self, !Task.isCancelled else { break }
+                if !(await self.pollTelegram()) { break }
+            }
+        }
+    }
+
     public func requestCode(email: String) async {
         let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
         await run {
@@ -223,11 +297,13 @@ public final class SignInController {
     }
 
     public func back() {
+        cancelTelegram()
         cancelJoin()
     }
 
     /// Signed out, or the account was deleted: start over.
     public func reset() {
+        cancelTelegram()
         cancelJoin()
         busy = false
     }

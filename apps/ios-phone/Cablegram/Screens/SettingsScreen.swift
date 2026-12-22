@@ -56,7 +56,7 @@ struct SettingsScreen: View {
             .padding(20)
         }
         .phoneScreenBackground()
-        .onAppear { accountNameDraft = viewModel.householdName; apiDraft = viewModel.apiBaseUrl; tunnelDraft = viewModel.tunnelUrl }
+        .onAppear { viewModel.loadAccountEmail(); accountNameDraft = viewModel.householdName; apiDraft = viewModel.apiBaseUrl; tunnelDraft = viewModel.tunnelUrl }
         // Leaving the tab closes the open page, as on Android (the screen leaves the composition there).
         .onChange(of: viewModel.tab) { _, tab in if tab != .settings && tab != .storage { page = nil } }
         .onChange(of: viewModel.householdName) { _, new in accountNameDraft = new }
@@ -215,6 +215,7 @@ struct SettingsScreen: View {
                               || accountNameDraft.trimmingCharacters(in: .whitespaces) == viewModel.householdName || viewModel.busy)
                 lockSection
             }
+            AddEmailSection(viewModel: viewModel)
             Button { confirmSignOut = true } label: { Text(key: "ui_sign_out_48f0d3") }
                 .buttonStyle(OutlinedButtonStyle(color: .phoneError))
                 .disabled(viewModel.busy)
