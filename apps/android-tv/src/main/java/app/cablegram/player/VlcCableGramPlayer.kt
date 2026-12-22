@@ -596,7 +596,13 @@ internal fun settleHoldOver(elapsedMs: Long, picturesSinceSeek: Int): Boolean =
     elapsedMs >= SETTLE_GIVE_UP_MS || (elapsedMs >= SETTLE_MAX_TOTAL_MS && picturesSinceSeek >= SETTLE_MIN_PICTURES)
 
 /** VLC codec names (fourcc) of subtitles that are pictures: their look is fixed in the file, only their timing changes. */
-internal fun isPictureSubtitleCodec(codec: String): Boolean = codec.trim().lowercase() in setOf("pgs", "spu", "dvbs", "xsub", "cvd", "ogt", "telx", "scte27")
+internal fun isPictureSubtitleCodec(codec: String): Boolean = codec.trim().lowercase() in PICTURE_SUBTITLE_CODECS
+
+/** Bitmap subtitle formats, by common name and by VLC's fourcc (PGS is "bdpg", SCTE-27 "sc27"). */
+private val PICTURE_SUBTITLE_CODECS = setOf(
+    "pgs", "bdpg", "hdmv_pgs_subtitle", "spu", "dvd_subtitle", "dvbs", "dvb_subtitle", "xsub",
+    "cvd", "ogt", "telx", "scte27", "sc27",
+)
 
 /** VLC's numeric fourcc as its four letters (VLC_FOURCC packs the first letter in the lowest byte). */
 internal fun fourccName(fourcc: Int): String = String(CharArray(4) { ((fourcc shr (8 * it)) and 0xFF).toChar() })

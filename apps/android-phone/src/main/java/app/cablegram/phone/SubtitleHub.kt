@@ -112,8 +112,12 @@ internal fun SubtitleHub(viewModel: PhoneViewModel, item: LibraryItem, onClose: 
     var loaded by remember(item.id) { mutableStateOf(false) }
     // Bumped when the phone preview closes: a fine-tune made there must be the start of the next quick tap.
     var reload by remember(item.id) { mutableStateOf(0) }
+    // The reload whose data has arrived: the timing buttons restart from it, not from the bump, which would start
+    // them from the offset loaded before the preview.
+    var loadedReload by remember(item.id) { mutableStateOf(0) }
     LaunchedEffect(item.id, viewModel.savedSubtitle, reload) {
-        val t = token ?: run { loaded = true; return@LaunchedEffect }
+        val generation = reload
+        val t = token ?: run { loaded = true; loadedReload = generation; return@LaunchedEffect }
         runCatching {
             val list = hubJson.decodeFromString<SavedSubtitleList>(viewModel.subtitleRequest("playback/item/${item.id}", t))
             embeddedTimings = list.embeddedTimings.associate { it.track to it.offsetMs }
@@ -122,6 +126,7 @@ internal fun SubtitleHub(viewModel: PhoneViewModel, item: LibraryItem, onClose: 
             }
         }
         loaded = true
+        loadedReload = generation
     }
     var styling by remember { mutableStateOf(false) }
     BackHandler(onBack = onClose)
@@ -173,7 +178,7 @@ internal fun SubtitleHub(viewModel: PhoneViewModel, item: LibraryItem, onClose: 
                 !loaded -> Text(ui.getString(R.string.ui_opening_the_subtitle_2629bd), color = VlcMuted)
                 target == null && playingHere && tvSubtitle?.kind == "off" -> Text(stringResource(R.string.subtitle_hub_timing_off), color = VlcMuted)
                 target == null -> Text(stringResource(R.string.subtitle_hub_timing_nothing), color = VlcMuted)
-                else -> key(target, reload) {
+                else -> key(target, loadedReload) {
                     val start = when (target) {
                         is TimingTarget.Saved -> Math.round((saved?.offset ?: 0.0) * 1000)
                         is TimingTarget.Embedded -> embeddedTimings[target.key] ?: 0L

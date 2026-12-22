@@ -31,7 +31,10 @@ class EmbeddedSubtitleKeysTest {
         assertTrue(isPictureSubtitleCodec("spu "))
         assertFalse(isPictureSubtitleCodec("subt"))
         assertFalse(isPictureSubtitleCodec("ssa "))
-        // VLC_FOURCC('p','g','s',' ')
-        assertEquals("pgs ", fourccName('p'.code or ('g'.code shl 8) or ('s'.code shl 16) or (' '.code shl 24)))
+        // VLC names PGS (Blu-ray) subtitles VLC_FOURCC('b','d','p','g'); the emulator run reported them as text before.
+        val pgs = fourccName('b'.code or ('d'.code shl 8) or ('p'.code shl 16) or ('g'.code shl 24))
+        assertEquals("bdpg", pgs)
+        assertTrue(isPictureSubtitleCodec(pgs))
+        assertTrue(isPictureSubtitleCodec("hdmv_pgs_subtitle"))
     }
 }

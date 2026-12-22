@@ -35,6 +35,9 @@ struct SubtitleHub: View {
     @State private var loaded = false
     /// Bumped when the phone preview closes: a fine-tune made there must be the start of the next quick tap.
     @State private var reload = 0
+    /// The reload whose data has arrived: the timing buttons restart from it, not from the bump, which would start
+    /// them from the offset loaded before the preview.
+    @State private var loadedReload = 0
     @State private var styling = false
 
     private var playingHere: Bool { viewModel.paired && viewModel.tv.nowPlaying?.id == item.id }
@@ -68,6 +71,8 @@ struct SubtitleHub: View {
     }
 
     private func load() async {
+        let generation = reload
+        defer { loadedReload = generation }
         guard let token = viewModel.subtitles.accountToken else { loaded = true; return }
         if let list = try? JSONDecoder().decode(SavedSubtitleList.self, from: Data(try await viewModel.subtitles.request("playback/item/\(item.id)", token: token).utf8)) {
             embeddedTimings = Dictionary(list.embeddedTimings.map { ($0.track, $0.offsetMs) }, uniquingKeysWith: { _, last in last })
@@ -122,7 +127,7 @@ struct SubtitleHub: View {
                     case .saved: saved?.offset = Double(savedMs) / 1000
                     }
                 }
-                .id("\(target)|\(reload)")
+                .id("\(target)|\(loadedReload)")
             } else {
                 Text(key: playingHere && tvSubtitle?.kind == "off" ? "subtitle_hub_timing_off" : "subtitle_hub_timing_nothing").foregroundStyle(Color.phoneMuted)
             }
