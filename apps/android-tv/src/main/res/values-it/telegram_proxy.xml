@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telegram proxy (#242). -->
+<resources>
+    <string name="proxy_title">Proxy di Telegram</string>
+    <string name="proxy_intro">Se Telegram è bloccato sulla tua rete, Cablegram può raggiungerlo tramite un proxy. Il proxy resta solo su questa TV.</string>
+    <string name="proxy_entry">Non si connette? Usa un proxy</string>
+    <string name="proxy_via">Tramite il proxy %1$s</string>
+    <string name="proxy_none">Nessun proxy. Telegram si connette direttamente.</string>
+    <string name="proxy_in_use">Telegram si connette tramite %1$s.</string>
+    <string name="proxy_saved_off">Il proxy %1$s è salvato ma disattivato.</string>
+    <string name="proxy_turn_on">Attiva</string>
+    <string name="proxy_turn_off">Disattiva</string>
+    <string name="proxy_get_from_phone">Ricevi dal telefono</string>
+    <string name="proxy_enter_details">Inserisci i dati</string>
+    <string name="proxy_edit">Modifica</string>
+    <string name="proxy_remove">Rimuovi</string>
+    <string name="proxy_phone_needs_account">Per ricevere un proxy dal telefono, accedi prima al tuo account Cablegram su questa TV. Puoi anche inserirlo qui.</string>
+    <string name="proxy_test">Prova</string>
+    <string name="proxy_testing">Prova in corso…</string>
+    <string name="proxy_test_ok">Telegram ha risposto in %1$d ms.</string>
+    <string name="proxy_test_failed">Impossibile raggiungere Telegram tramite questo proxy.</string>
+    <string name="proxy_from_phone_steps">Sul telefono apri Cablegram, poi Impostazioni, poi Proxy di Telegram, poi Invia a una TV, e scansiona questo codice.</string>
+    <string name="proxy_from_phone_private">Il proxy è cifrato solo per questa TV: il server di Cablegram lo inoltra ma non può leggerlo.</string>
+    <string name="proxy_qr_description">Codice QR del proxy</string>
+    <string name="proxy_tv_link_hint">Scrivi il link completo del proxy oppure compila ogni campo.</string>
+    <string name="proxy_type_link">Link del proxy</string>
+    <string name="proxy_link_example">Per esempio t.me/proxy?server=…&amp;port=…&amp;secret=…</string>
+    <string name="proxy_not_a_link">Questo non è un link proxy di Telegram.</string>
+    <string name="proxy_type">Tipo</string>
+    <string name="proxy_mtproto">MTProto</string>
+    <string name="proxy_socks5">SOCKS5</string>
+    <string name="proxy_http">HTTP</string>
+    <string name="proxy_server">Server</string>
+    <string name="proxy_port">Porta</string>
+    <string name="proxy_secret">Chiave segreta</string>
+    <string name="proxy_username">Nome utente (facoltativo)</string>
+    <string name="proxy_password">Password (facoltativa)</string>
+    <string name="proxy_bad_server">Inserisci il nome o l\'indirizzo IP del server.</string>
+    <string name="proxy_bad_port">Inserisci una porta da 1 a 65535.</string>
+    <string name="proxy_bad_secret">Inserisci la chiave del link proxy: almeno 32 lettere e cifre.</string>
+    <string name="proxy_save">Salva e usa</string>
+    <string name="proxy_save_failed">Salvato, ma Telegram non l\'ha accettato. Controlla i dati.</string>
+    <string name="proxy_done">Fatto</string>
+    <string name="proxy_received_title">Usare il proxy del telefono?</string>
+    <string name="proxy_received_body">Telegram su questa TV si connetterà tramite %1$s.</string>
+    <string name="proxy_use_it">Usalo</string>
+</resources>

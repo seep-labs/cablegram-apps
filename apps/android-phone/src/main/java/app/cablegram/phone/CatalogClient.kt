@@ -572,6 +572,17 @@ class CatalogClient(
                         put("season_number", hint.season)
                         put("episode_number", hint.episode)
                     }
+                    // #245: the post's own details; the server then needs no TMDB call for this video.
+                    hint.card?.let { card ->
+                        put("card", buildJsonObject {
+                            put("title", card.title)
+                            card.year?.let { put("year", it) }
+                            if (card.genres.isNotEmpty()) put("genres", kotlinx.serialization.json.JsonArray(card.genres.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+                            card.runtimeMinutes?.let { put("runtime_minutes", it) }
+                            card.overview?.let { put("overview", it) }
+                        })
+                    }
+                    hint.posterMessageId?.let { put("poster_message_id", it) }
                 }
             }))
         })

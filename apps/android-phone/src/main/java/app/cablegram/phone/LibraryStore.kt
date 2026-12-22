@@ -227,6 +227,7 @@ class LibraryStore private constructor(private val context: Context) {
             genres = remote.genres,
             tmdbId = remote.tmdbId, seasonNumber = remote.seasonNumber, episodeNumber = remote.episodeNumber,
             channelTmdb = remote.channelTmdb,
+            channelPosterMessageId = remote.channelPoster?.messageId,
             posterUrl = remote.posterUrl ?: existing?.posterUrl,
             sourceAvailable = source.availability != "unavailable",
             telegramFileKey = source.stableSourceKey?.takeIf { it.startsWith("tgfile:") } ?: existing?.telegramFileKey,
@@ -538,17 +539,39 @@ class LibraryStore private constructor(private val context: Context) {
             tmdbId = if (item.catalogIdentityUserSelected) item.tmdbId else metadata.tmdbId ?: item.tmdbId,
             seasonNumber = if (item.catalogIdentityUserSelected) item.seasonNumber else metadata.seasonNumber ?: item.seasonNumber,
             episodeNumber = if (item.catalogIdentityUserSelected) item.episodeNumber else metadata.episodeNumber ?: item.episodeNumber,
-            posterPath = if (!catalogMayReplaceArtwork(item)) item.posterPath else posterFile?.absolutePath ?: item.posterPath,
-            posterUrl = if (!catalogMayReplaceArtwork(item)) item.posterUrl else metadata.posterUrl ?: item.posterUrl,
-            artworkOrigin = if (!catalogMayReplaceArtwork(item)) item.artworkOrigin else ARTWORK_CATALOG,
+            posterPath = if (!catalogPosterMayReplace(item)) item.posterPath else posterFile?.absolutePath ?: item.posterPath,
+            posterUrl = if (!catalogPosterMayReplace(item)) item.posterUrl else metadata.posterUrl ?: item.posterUrl,
+            artworkOrigin = if (!catalogPosterMayReplace(item)) item.artworkOrigin else ARTWORK_CATALOG,
         )
         update(updated)
         return updated
     }
 
-    fun writeCatalogPoster(id: String, bytes: ByteArray): File? {
+    /**
+     * #245: the title's library channel photo becomes its poster, ahead of a catalog poster. A cover chosen by hand
+     * stays. The photo stays on this phone (and goes to this household's TVs over the LAN); it is never uploaded.
+     */
+    @Synchronized
+    fun writeChannelPoster(id: String, messageId: Long, bytes: ByteArray): File? {
         val current = get(id) ?: return null
         if (!catalogMayReplaceArtwork(current)) return null
+        val out = File(postersDir, "$id.jpg")
+        val pending = File(postersDir, "$id.jpg.pending")
+        pending.writeBytes(bytes)
+        if (!pending.renameTo(out)) {
+            pending.copyTo(out, overwrite = true)
+            pending.delete()
+        }
+        update(current.copy(
+            posterPath = out.absolutePath, posterVersion = current.posterVersion + 1,
+            artworkOrigin = ARTWORK_CHANNEL, artworkUserSelected = false, channelPosterShown = messageId,
+        ))
+        return out
+    }
+
+    fun writeCatalogPoster(id: String, bytes: ByteArray): File? {
+        val current = get(id) ?: return null
+        if (!catalogPosterMayReplace(current)) return null
         val out = File(postersDir, "$id.jpg")
         val pending = File(postersDir, "$id.jpg.pending")
         pending.writeBytes(bytes)

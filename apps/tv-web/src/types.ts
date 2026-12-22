@@ -21,6 +21,10 @@ export interface Title {
   unavailable?: boolean;
   /** The account's own collections this title is in (Kids, Favourites…), from the catalog. */
   collections?: { id: string; name: string }[];
+  /** #245: the library channel post whose photo is the poster; the phone keeps that photo. */
+  channelPosterMessageId?: number;
+  /** #245: the catalog poster, drawn when the phone's copy of the photo can't be loaded. */
+  posterFallbackUrl?: string;
 }
 export interface Device { id: string; kind: string; revokedAt?: string; telegramSection?: boolean; profileLockDisabled?: boolean }
 export interface MeInfo {

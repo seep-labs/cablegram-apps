@@ -219,6 +219,8 @@ data class Video(
     val resolution: String? = null,
     val overview: String? = null,
     @SerialName("poster_url") val posterUrl: String? = null,
+    /** #245: the poster to draw when [posterUrl] (a channel photo on the phone) can't be loaded. */
+    @SerialName("poster_fallback_url") val posterFallbackUrl: String? = null,
     @SerialName("backdrop_url") val backdropUrl: String? = null,
     val genres: List<String> = emptyList(),
     val cast: List<String> = emptyList(),

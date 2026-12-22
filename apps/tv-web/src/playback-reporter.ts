@@ -1,7 +1,7 @@
 /**
  * CAB-57: tells the server what the player is doing, so the phone's Library and Remote follow a title playing,
  * paused or stopped on a web TV (LG/Samsung/browser). Changes go out immediately; while playing, the position
- * refreshes every `refreshMs`. Reports serialize one at a time and only the newest waiting report is sent.
+ * refreshes every `refreshMs`, and `refresh()` keeps a paused report fresh too. Reports serialize one at a time and only the newest waiting report is sent.
  */
 export interface PlaybackReport {
   state: "playing" | "paused" | "stopped";
@@ -35,6 +35,11 @@ export interface PlaybackReporter {
   stopped(): void;
   /** The subtitle on screen; a change is sent at once while a title plays. */
   subtitle(current: ReportedSubtitle | null): void;
+  /**
+   * Sends the last report again (new sequence) once `refreshMs` has passed, so the server's copy stays fresh while a
+   * title sits paused: the phone treats an old playing or paused report as a player that is gone (#249).
+   */
+  refresh(): void;
 }
 
 export const PLAYBACK_REFRESH_MS = 15_000;
@@ -100,6 +105,14 @@ export function createPlaybackReporter(
       if (!last || last.state === "stopped") return;
       const next: PlaybackReport = { ...last, seq: ++seq };
       if (current) next.subtitle = current; else delete next.subtitle;
+      last = next;
+      lastQueuedAt = nowMs();
+      pending = next;
+      void pump();
+    },
+    refresh: () => {
+      if (!last || last.state === "stopped" || nowMs() - lastQueuedAt < refreshMs) return;
+      const next: PlaybackReport = { ...last, seq: ++seq };
       last = next;
       lastQueuedAt = nowMs();
       pending = next;

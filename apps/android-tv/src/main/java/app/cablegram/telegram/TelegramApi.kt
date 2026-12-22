@@ -28,6 +28,13 @@ interface TelegramApi {
     suspend fun logOut()
     /** Closes the client and waits until its database is released, without signing out: another client may then open it. */
     suspend fun close()
+    /**
+     * Connects through [proxy], or directly when it is null (issue #242). Replaces any proxy TDLib had; TDLib accepts this before
+     * [start], so the first connection already goes through it.
+     */
+    suspend fun useProxy(proxy: TelegramProxy?)
+    /** Milliseconds Telegram takes to answer through [proxy]; throws when it can't be reached. Works before [start]. */
+    suspend fun pingProxy(proxy: TelegramProxy): Long
 
     /** Join one of the fixed Cablegram community channels, only after the owner saves their selection. */
     suspend fun joinCommunityChannel(channel: CablegramChannel)
@@ -48,6 +55,11 @@ interface TelegramApi {
     suspend fun setChannelPhoto(chatId: Long, imagePath: String)
     suspend fun videos(chatId: Long, fromMessageId: Long, limit: Int): TgVideoPage
     suspend fun message(chatId: Long, messageId: Long): TgMessage?
+    /**
+     * #245: the photo of a message in [chatId] (a library channel post used as a title's poster), downloaded through
+     * this account's Telegram, at most about 1280 px wide. Null when the message has no photo or can't be read.
+     */
+    suspend fun messagePhoto(chatId: Long, messageId: Long): ByteArray?
     suspend fun deleteMessages(chatId: Long, messageIds: LongArray)
     /**
      * "Save to Telegram" (spec 004 T011): sends one video the owner chose into the library channel, marked
@@ -146,8 +158,11 @@ data class TgVideo(
     val date: Long,
 )
 
-/** [text] is a text message's text or a media message's caption (photo, video, document, animation). */
-data class TgMessage(val chatId: Long, val messageId: Long, val video: TgVideo?, val text: String = "")
+/**
+ * [text] is a text message's text or a media message's caption (photo, video, document, animation). [photo] is true for
+ * a photo message: its photo may be a title's poster (#245).
+ */
+data class TgMessage(val chatId: Long, val messageId: Long, val video: TgVideo?, val text: String = "", val photo: Boolean = false)
 
 data class TgDeletedMessages(val chatId: Long, val messageIds: LongArray)
 

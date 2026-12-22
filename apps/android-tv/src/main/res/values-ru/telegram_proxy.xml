@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telegram proxy (#242). -->
+<resources>
+    <string name="proxy_title">Прокси для Telegram</string>
+    <string name="proxy_intro">Если Telegram заблокирован в вашей сети, Cablegram может подключаться к нему через прокси. Прокси хранится только на этом телевизоре.</string>
+    <string name="proxy_entry">Нет подключения? Используйте прокси</string>
+    <string name="proxy_via">Через прокси %1$s</string>
+    <string name="proxy_none">Прокси нет. Telegram подключается напрямую.</string>
+    <string name="proxy_in_use">Telegram подключается через %1$s.</string>
+    <string name="proxy_saved_off">Прокси %1$s сохранён, но выключен.</string>
+    <string name="proxy_turn_on">Включить</string>
+    <string name="proxy_turn_off">Выключить</string>
+    <string name="proxy_get_from_phone">Получить с телефона</string>
+    <string name="proxy_enter_details">Ввести данные</string>
+    <string name="proxy_edit">Изменить</string>
+    <string name="proxy_remove">Удалить</string>
+    <string name="proxy_phone_needs_account">Чтобы получить прокси с телефона, сначала войдите на этом телевизоре в свой аккаунт Cablegram. Прокси можно ввести и здесь.</string>
+    <string name="proxy_test">Проверить</string>
+    <string name="proxy_testing">Проверка…</string>
+    <string name="proxy_test_ok">Telegram ответил за %1$d мс.</string>
+    <string name="proxy_test_failed">Не удалось подключиться к Telegram через этот прокси.</string>
+    <string name="proxy_from_phone_steps">На телефоне откройте Cablegram, затем Настройки, затем Прокси для Telegram, затем Отправить на телевизор, и отсканируйте этот код.</string>
+    <string name="proxy_from_phone_private">Прокси шифруется только для этого телевизора: сервер Cablegram передаёт его, но не может прочитать.</string>
+    <string name="proxy_qr_description">QR-код прокси</string>
+    <string name="proxy_tv_link_hint">Введите ссылку на прокси целиком или заполните каждое поле.</string>
+    <string name="proxy_type_link">Ссылка на прокси</string>
+    <string name="proxy_link_example">Например, t.me/proxy?server=…&amp;port=…&amp;secret=…</string>
+    <string name="proxy_not_a_link">Это не ссылка на прокси Telegram.</string>
+    <string name="proxy_type">Тип</string>
+    <string name="proxy_mtproto">MTProto</string>
+    <string name="proxy_socks5">SOCKS5</string>
+    <string name="proxy_http">HTTP</string>
+    <string name="proxy_server">Сервер</string>
+    <string name="proxy_port">Порт</string>
+    <string name="proxy_secret">Секрет</string>
+    <string name="proxy_username">Имя пользователя (необязательно)</string>
+    <string name="proxy_password">Пароль (необязательно)</string>
+    <string name="proxy_bad_server">Введите имя или IP-адрес сервера.</string>
+    <string name="proxy_bad_port">Введите порт от 1 до 65535.</string>
+    <string name="proxy_bad_secret">Введите секрет из ссылки на прокси: не меньше 32 букв и цифр.</string>
+    <string name="proxy_save">Сохранить и использовать</string>
+    <string name="proxy_save_failed">Сохранено, но Telegram не принял прокси. Проверьте данные.</string>
+    <string name="proxy_done">Готово</string>
+    <string name="proxy_received_title">Использовать прокси с телефона?</string>
+    <string name="proxy_received_body">Telegram на этом телевизоре будет подключаться через %1$s.</string>
+    <string name="proxy_use_it">Использовать</string>
+</resources>

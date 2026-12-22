@@ -13,11 +13,20 @@ public let artworkFrame = "frame"
 public let artworkUserImage = "user_image"
 public let artworkPlaceholder = "placeholder"
 public let artworkLegacy = "legacy"
+/// #245: the library channel post's photo.
+public let artworkChannel = "channel"
 public let cablegramCloudCapBytes: Int64 = 5 * 1024 * 1024 * 1024
 
 public enum LibrarySyncState: Sendable { case idle, running, completed, failed }
 
 /// A TMDB reference found in the Telegram library channel for one video, e.g. a bot's `#movie_1313826`.
+/// #245: the library channel message whose photo is the title's poster.
+public struct ChannelPoster: Codable, Sendable, Equatable {
+    public var messageId: Int64
+    public init(messageId: Int64) { self.messageId = messageId }
+    enum CodingKeys: String, CodingKey { case messageId = "message_id" }
+}
+
 public struct ChannelTmdb: Codable, Sendable, Equatable {
     public var type: String
     public var id: Int

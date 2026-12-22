@@ -57,4 +57,27 @@ describe("createPlaybackReporter", () => {
     await flush();
     expect(sent.map((r) => [r.state, r.seq])).toEqual([["playing", 2], ["stopped", 4]]);
   });
+
+  it("refresh resends a paused report only after the refresh interval, never a stop", async () => {
+    let now = 1_000;
+    const sent: PlaybackReport[] = [];
+    const reporter = createPlaybackReporter(async (r) => { sent.push(r); }, () => now, 15_000, 10);
+
+    reporter.refresh();
+    reporter.paused("v1", "o1", 2_000, 40);
+    reporter.refresh();
+    await flush();
+    expect(sent).toEqual([{ state: "paused", video_id: "v1", origin_id: "o1", position_ms: 2_000, volume: 40, seq: 11 }]);
+
+    now += 15_000;
+    reporter.refresh();
+    await flush();
+    expect(sent[1]).toEqual({ state: "paused", video_id: "v1", origin_id: "o1", position_ms: 2_000, volume: 40, seq: 12 });
+
+    reporter.stopped();
+    now += 15_000;
+    reporter.refresh();
+    await flush();
+    expect(sent.map((r) => r.state)).toEqual(["paused", "paused", "stopped"]);
+  });
 });

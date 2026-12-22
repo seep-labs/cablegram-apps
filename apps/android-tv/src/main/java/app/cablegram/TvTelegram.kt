@@ -128,6 +128,14 @@ class TvTelegram(
     /** The Telegram account's name the household uses, for telling which account to sign in with. */
     @Volatile private var expectedName: String? = null
     @Volatile private var libraryChatId: Long? = null
+
+    /** #245: a library channel post's photo (a title's poster) through this TV's own Telegram; null without one. */
+    suspend fun channelPosterPhoto(messageId: Long): ByteArray? {
+        val current = session ?: return null
+        val chatId = libraryChatId ?: return null
+        if (current.state.value !is TelegramState.Ready) return null
+        return current.api.messagePhoto(chatId, messageId)
+    }
     @Volatile private var linkedPhoneId: String? = null
     /** The owner chose "Connect Telegram on this TV" for a household nobody has linked yet. */
     @Volatile private var standalone = false
