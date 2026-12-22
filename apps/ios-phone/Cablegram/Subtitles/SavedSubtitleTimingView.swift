@@ -7,12 +7,14 @@ struct SavedSubtitleTimingButton: View {
     let viewModel: PhoneViewModel
     let item: LibraryItem
     let enabled: Bool
+    var label: String? = nil
+    var onClosed: () -> Void = {}
     @State private var open = false
 
     var body: some View {
-        Button { open = true } label: { Text(key: "ui_adjust_subtitle_timing_6be7cc") }
+        Button { open = true } label: { Text(verbatim: label ?? L("ui_adjust_subtitle_timing_6be7cc")) }
             .buttonStyle(OutlinedButtonStyle()).disabled(!enabled).accessibilityIdentifier("detail_adjust_subtitle_timing")
-            .fullScreenCover(isPresented: $open) { SavedSubtitleTimingScreen(viewModel: viewModel, item: item) { open = false } }
+            .fullScreenCover(isPresented: $open, onDismiss: onClosed) { SavedSubtitleTimingScreen(viewModel: viewModel, item: item) { open = false } }
     }
 }
 

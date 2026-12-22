@@ -16,7 +16,13 @@ final class TvController {
     var addingTv = false
     /// The code the owner just entered or scanned, waiting for "Is this your TV?" (spec 004 US8).
     var pendingPair: (pin: String, name: String)?
-    private(set) var nowPlaying: LibraryItem?
+    private(set) var nowPlaying: LibraryItem? {
+        // What the TV showed belongs to the title it played.
+        didSet { if nowPlaying?.id != oldValue?.id { tvSubtitle = nil; tvSubtitleTracks = nil } }
+    }
+    /// The subtitle on screen on the TV playing `nowPlaying`, and the ones it can switch to (nil: no choice from the phone).
+    private(set) var tvSubtitle: TvSubtitle?
+    private(set) var tvSubtitleTracks: [TvSubtitle]?
     private(set) var playingTvDeviceId: String?
     var nowPlayingTvName: String {
         if let id = playingTvDeviceId, let name = tvs.first(where: { $0.deviceId == id })?.name, !name.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -424,19 +430,32 @@ final class TvController {
             defer { toggleInFlight = false }
             guard let outcome = await sendCommand(command)?.outcome else { return }
             if outcome.applies { paused = command == "pause" }
+            // The TV has no player open: nothing plays, so stop showing controls for it (#249).
+            else if nothingPlaying(outcome) { endNowPlaying() }
         }
     }
 
     func remoteStop() {
         Task {
             guard let outcome = await sendCommand("stop")?.outcome else { return }
-            // "not_applicable": the TV had nothing to stop (the title already ended there), so nothing plays either way.
-            if !outcome.applies, outcome != .rejected(reason: "not_applicable") { return }
-            let wasPlaying = nowPlaying != nil
-            nowPlaying = nil
-            paused = false
-            if wasPlaying { finishPlaybackTracking() }
+            // The TV had nothing to stop (the title already ended there), so nothing plays either way.
+            if !outcome.applies, !nothingPlaying(outcome) { return }
+            endNowPlaying()
         }
+    }
+
+    /// The TV answered that it has no player open.
+    private func nothingPlaying(_ outcome: Outcome) -> Bool {
+        if case .rejected(let reason) = outcome, let reason { return nothingPlayingReasons.contains(reason) }
+        return false
+    }
+
+    private func endNowPlaying() {
+        let wasPlaying = nowPlaying != nil
+        nowPlaying = nil
+        paused = false
+        playingTvDeviceId = nil
+        if wasPlaying { finishPlaybackTracking() }
     }
 
     func remoteNavigate(_ direction: String) {
@@ -464,6 +483,20 @@ final class TvController {
     func nudgeSubtitleOnTv(delayMs: Int64) {
         // The TV takes at most ten minutes either way; a larger difference would be refused without a word.
         Task { _ = await sendCommand("subtitle_delay", arguments: ["delay_ms": min(max(delayMs, -600_000), 600_000)]) }
+    }
+
+    /// Shows another subtitle on the TV playing now, by the id it reported; nil turns subtitles off.
+    func selectTvSubtitle(_ id: String?) {
+        // No id means off: the TV reads a missing id as off.
+        let arguments: [String: any Sendable] = id.map { ["id": $0] } ?? [:]
+        Task { _ = await sendCommand("subtitle_track", arguments: arguments) }
+        // Shown at once; the TV's next report confirms it.
+        tvSubtitle = tvSubtitleTracks?.first(where: { $0.id == id }) ?? (id == nil ? TvSubtitle(kind: "off") : tvSubtitle)
+    }
+
+    private func takeTvSubtitle(_ report: TvPlayback) {
+        if tvSubtitle != report.subtitle { tvSubtitle = report.subtitle }
+        if tvSubtitleTracks != report.subtitleTracks { tvSubtitleTracks = report.subtitleTracks }
     }
 
     /// Tells a playing TV to fetch the newly added, adjusted or removed subtitle right away (best effort, silent).
@@ -580,6 +613,7 @@ final class TvController {
             return false
         case .playing(let isPaused):
             if current != nil {
+                takeTvSubtitle(report)
                 playingTvDeviceId = deviceId
                 recordTvPosition(report)
                 if paused != isPaused { paused = isPaused }
@@ -592,6 +626,7 @@ final class TvController {
                 beginPlaybackTracking(other, confirmedStart: true)
                 recordTvPosition(report)
                 nowPlaying = other
+                takeTvSubtitle(report)
                 paused = isPaused
                 return true
             } else {

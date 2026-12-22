@@ -1,5 +1,5 @@
 import { API_BASE, APP_STORE_URL, PLAY_STORE_URL } from "../config.js";
-import { createApi, REMOTE, ApiError, validateServerUrl } from "./api.js";
+import { createApi, REMOTE, ApiError, validateServerUrl, TIMING_STEPS, formatShift, nextTimingMs, timingTarget } from "./api.js";
 import { trackCommand, OUTCOME } from "./outcome.js";
 import { capturePairLink, clearPendingPair, pendingPair } from "./pairlink.js";
 
@@ -917,7 +917,136 @@ function remoteView() {
       [-30, -10, 10, 30].map((s) => key(`${s < 0 ? "−" : "+"}${Math.abs(s)}s`, (id) => REMOTE.seek(id, s), `${s < 0 ? "Back" : "Forward"} ${Math.abs(s)} seconds`)),
     ),
     h("div", { class: "volume" }, mute, volume),
+    h("button", { class: "wide", onclick: openSubtitles }, "Subtitles"),
   );
+}
+
+// ---- Subtitles: the track, timing and look of what plays on the TV (the apps' Subtitles screen) ----
+
+async function openSubtitles() {
+  const tvId = state.tv;
+  let playback;
+  try { playback = await api.tvPlayback(tvId); } catch (e) { toast(message(e)); return; }
+  // Nothing plays there: only the look can change from here.
+  if (!playback || !["playing", "paused"].includes(playback.state) || !playback.video_id) return openSubtitleStyle();
+  const itemId = playback.video_id;
+  let saved = null;
+  const timings = {};
+  try {
+    const found = await api.subtitlePlayback(itemId);
+    for (const t of found.embeddedTimings || []) timings[t.track] = t.offsetMs;
+    const track = (found.subtitles || []).find((s) => s.trackId);
+    if (track) saved = await api.subtitleTiming(track.trackId).catch(() => null);
+  } catch { /* the look and the track choice still work */ }
+  let tv = playback.subtitle;
+  const tracks = playback.subtitle_tracks;
+  // LG and Samsung take no remote commands (they report no track list): they follow the saved timing instead.
+  const live = tracks != null || tv == null;
+  const isOpen = () => !!document.getElementById("subtitles-sheet");
+  const label = (s) => s.kind === "off" ? "Off" : (s.label || s.language || (s.kind === "embedded" ? "Inside the file" : "Cablegram subtitle")) + (s.text === false ? " (picture)" : "");
+  // Timing state for the current target: what the TV loaded, what is saved, and what is shown.
+  let target, base, savedMs, offset, timer = 0, note = "";
+  const reset = () => {
+    target = timingTarget(tv, saved);
+    base = savedMs = offset = !target ? 0 : target.kind === "embedded" ? timings[target.key] ?? 0 : Math.round((saved?.offset ?? 0) * 1000);
+    note = "";
+  };
+  reset();
+  const move = (to) => {
+    offset = to;
+    note = "";
+    if (live) send((id) => REMOTE.subtitleDelay(id, offset - base), `Subtitles ${formatShift(offset)}`, null, { tvId });
+    clearTimeout(timer);
+    // A run of taps is one save, a moment after the last one.
+    timer = setTimeout(async () => {
+      const value = offset;
+      if (value === savedMs || !target) return;
+      try {
+        await api.saveSubtitleTiming(target, itemId, value);
+        savedMs = base = value;
+        if (target.kind === "embedded") timings[target.key] = value; else if (saved) saved.offset = value / 1000;
+        note = "Saved. Every TV uses this timing.";
+      } catch (e) { note = message(e); }
+      if (isOpen()) show();
+    }, 1500);
+    show();
+  };
+  const show = () => openSheet(
+    h("h3", { class: "sheet-title", id: "subtitles-sheet" }, "Subtitles"),
+    tv && h("p", {}, `On ${tvName()}: ${label(tv)}`),
+    tracks && h("div", { class: "keys" },
+      [{ kind: "off", id: null }, ...tracks].map((t) => h("button", {
+        class: (t.kind === "off" ? tv?.kind === "off" : t.id === tv?.id) ? "small primary" : "small",
+        onclick: () => send((id) => REMOTE.subtitleTrack(id, t.id), `Subtitles: ${label(t)}`, () => { tv = t.kind === "off" ? { kind: "off" } : t; reset(); show(); }, { tvId }),
+      }, label(t)))),
+    h("h4", {}, "Timing"),
+    target
+      ? [
+          h("p", { class: "shift" }, formatShift(offset)),
+          h("div", { class: "keys seek" }, TIMING_STEPS.map((step) => h("button", { class: "key", onclick: () => move(nextTimingMs(offset, step)) },
+            step % 1000 === 0 ? `${step < 0 ? "−" : "+"}${Math.abs(step) / 1000} s` : `${step < 0 ? "−" : "+"}${(Math.abs(step) / 1000).toFixed(2)}`))),
+          h("p", { class: "hint" }, note || `${!live ? `Changes reach ${tvName()} a moment after your last tap.` : target?.kind === "embedded" ? `Changes show on ${tvName()} from the next subtitle line.` : `Changes show on ${tvName()} right away.`} Plus shows subtitles later, minus earlier.`),
+          offset !== 0 && h("button", { class: "wide", onclick: () => move(0) }, "Reset"),
+        ]
+      : h("p", { class: "hint" }, tv?.kind === "off" ? "Subtitles are off on the TV. Pick one above to line it up." : "No subtitle to line up yet. Find one in the Cablegram app."),
+    h("h4", {}, "Look"),
+    h("button", { class: "wide", onclick: openSubtitleStyle }, "Change look"),
+  );
+  show();
+}
+
+// ---- Subtitle look (#241): how a profile's subtitles look on every TV, the same choices as the apps ----
+
+const SUBTITLE_STYLE_FIELDS = [
+  ["size", "Size", [["small", "Small"], ["medium", "Medium"], ["large", "Large"], ["x_large", "Extra large"]]],
+  ["color", "Color", [["white", "White"], ["yellow", "Yellow"], ["cyan", "Cyan"], ["green", "Green"]]],
+  ["background", "Background", [["none", "None"], ["translucent", "Semi-transparent"], ["solid", "Solid"]]],
+  ["edge", "Edge", [["none", "None"], ["outline", "Outline"], ["shadow", "Drop shadow"]]],
+];
+const DEFAULT_SUBTITLE_STYLE = { size: "medium", color: "white", background: "translucent", edge: "outline", bold: false };
+
+/** The profile's style with defaults for missing or unknown values, as the TVs read it. */
+function subtitleStyleOf(profile) {
+  const raw = profile && typeof profile.subtitle_style === "object" && profile.subtitle_style ? profile.subtitle_style : {};
+  const style = { ...DEFAULT_SUBTITLE_STYLE };
+  for (const [key, , options] of SUBTITLE_STYLE_FIELDS) if (options.some(([value]) => value === raw[key])) style[key] = raw[key];
+  if (typeof raw.bold === "boolean") style.bold = raw.bold;
+  return style;
+}
+
+async function openSubtitleStyle() {
+  let profiles;
+  try { profiles = await api.profiles(); } catch (e) { toast(message(e)); return; }
+  if (!profiles.length) return;
+  let current = profiles[0].id;
+  const save = async (style) => {
+    const profile = profiles.find((p) => p.id === current);
+    try {
+      await api.setSubtitleStyle(current, style);
+      profile.subtitle_style = style;
+      toast(style ? "Saved: every TV shows it" : "Back to the default look");
+    } catch (e) { toast(message(e)); }
+    show();
+  };
+  const show = () => {
+    const profile = profiles.find((p) => p.id === current);
+    const style = subtitleStyleOf(profile);
+    const field = (key, label, options) => h("label", { class: "idle" }, label,
+      h("select", { onchange: (e) => save({ ...style, [key]: e.target.value }) },
+        options.map(([value, name]) => h("option", { value, selected: value === style[key] }, name))));
+    openSheet(
+      h("h3", { class: "sheet-title" }, "Subtitle look"),
+      h("p", {}, "How subtitles look on your TVs. Each change is saved at once and every TV shows it."),
+      profiles.length > 1 ? h("label", { class: "idle" }, "Profile",
+        h("select", { onchange: (e) => { current = e.target.value; show(); } },
+          profiles.map((p) => h("option", { value: p.id, selected: p.id === current }, p.name)))) : null,
+      ...SUBTITLE_STYLE_FIELDS.map(([key, label, options]) => field(key, label, options)),
+      h("label", { class: "idle check-row" },
+        h("input", { type: "checkbox", checked: style.bold, onchange: (e) => save({ ...style, bold: e.target.checked }) }), "Bold"),
+      h("button", { class: "wide", disabled: !profile.subtitle_style, onclick: () => save(null) }, "Reset to default"),
+    );
+  };
+  show();
 }
 
 // ---- TVs ----

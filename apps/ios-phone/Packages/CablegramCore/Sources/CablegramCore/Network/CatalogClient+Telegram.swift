@@ -128,6 +128,16 @@ extension CatalogClient {
         let list: [[String: Any]] = hints.map { hint in
             var entry: [String: Any] = ["stable_source_key": "tgfile:\(hint.uniqueId)", "tmdb_type": hint.tmdbType, "tmdb_id": hint.tmdbId]
             if let season = hint.season, let episode = hint.episode { entry["season_number"] = season; entry["episode_number"] = episode }
+            // #245: the post's own details; the server then needs no TMDB call for this video.
+            if let card = hint.card {
+                var details: [String: Any] = ["title": card.title]
+                if let year = card.year { details["year"] = year }
+                if !card.genres.isEmpty { details["genres"] = card.genres }
+                if let runtime = card.runtimeMinutes { details["runtime_minutes"] = runtime }
+                if let overview = card.overview { details["overview"] = overview }
+                entry["card"] = details
+            }
+            if let poster = hint.posterMessageId { entry["poster_message_id"] = poster }
             return entry
         }
         let reply = await send("POST", "/api/catalog/sources/telegram/hints", token: token, json: ["hints": list])

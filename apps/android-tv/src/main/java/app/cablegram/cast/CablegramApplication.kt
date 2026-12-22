@@ -30,6 +30,8 @@ class CablegramApplication : Application(), DefaultLifecycleObserver, SingletonI
     override fun onCreate() {
         super<Application>.onCreate()
         TvDiagnostics.init(this)
+        // Before any Telegram client starts: it must connect through the owner's proxy from the first attempt (issue #242).
+        app.cablegram.telegram.TelegramProxies.load(this)
         // Remember a switch to api-direct across restarts, so a cold start during a Cloudflare block doesn't wait.
         getSharedPreferences("cablegram_network", MODE_PRIVATE).let { prefs ->
             app.cablegram.data.DirectFallback.shared.restore(prefs.getLong("direct_until", 0L))

@@ -18,6 +18,8 @@ REQUIRED_PLURALS = {
 # Translations that may equal English: names and words the language shares. Anything else identical to
 # English is an untranslated leftover.
 SAME_AS_ENGLISH = {
+    # Telegram proxy (#242): protocol names, and words these languages share with English.
+    "proxy_http": {"ar", "de", "es", "fa", "it", "ru"}, "proxy_mtproto": {"ar", "de", "es", "fa", "it", "ru"}, "proxy_port": {"de"}, "proxy_server": {"de", "it"}, "proxy_socks5": {"ar", "de", "es", "fa", "it", "ru"},
     "ui_30_min_f69fa2": {"de", "es", "it"}, "ui_account_7e1b0d": {"it"}, "ui_audio_bc1b88": {"de", "es", "it"},
     "ui_backup_838557": {"de", "it"}, "ui_bot_hub_6dcb6e": {"ar", "fa", "es", "it"}, "ui_cloud_b977b9": {"de", "it"},
     "ui_code_340f46": {"de"}, "ui_demo_8a2cc0": {"es"}, "ui_details_45989d": {"de"}, "ui_episode_b19c45": {"de"},
@@ -26,6 +28,7 @@ SAME_AS_ENGLISH = {
     "ui_pause_858e4b": {"de"}, "ui_server_1_s_dfe9cc": {"de", "it"}, "ui_telegram_4bdd3a": {"ar", "ru", "es", "it"}, "ui_video_d534be": {"de", "it"},
     "ui_volume_b10fb9": {"it"},
     "advanced_min_option": {"es", "it"},
+    "subtitle_style_color": {"es"}, "subtitle_style_cyan": {"de"},
 }
 
 

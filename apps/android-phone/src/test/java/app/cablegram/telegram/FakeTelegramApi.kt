@@ -43,6 +43,10 @@ class FakeTelegramApi : TelegramApi {
     }
     override suspend fun logOut() = record("logOut")
     override suspend fun close() = record("close")
+    val proxiesUsed = mutableListOf<TelegramProxy?>()
+    override suspend fun useProxy(proxy: TelegramProxy?) { proxiesUsed += proxy }
+    var pingMillis: Long = 120
+    override suspend fun pingProxy(proxy: TelegramProxy): Long = pingMillis
     override suspend fun joinCommunityChannel(channel: CablegramChannel) = record("joinCommunityChannel:${channel.username}")
     var recommendedBots = emptyList<RecommendedLibraryBot>()
     override suspend fun recommendedLibraryBots(): List<RecommendedLibraryBot> {
@@ -77,6 +81,7 @@ class FakeTelegramApi : TelegramApi {
         return videoPages[fromMessageId] ?: TgVideoPage(emptyList(), 0)
     }
     override suspend fun message(chatId: Long, messageId: Long): TgMessage? = null
+    override suspend fun messagePhoto(chatId: Long, messageId: Long): ByteArray? = null
     var uploadLimit = 2000L * 1024 * 1024
     /** What the next [uploadVideo] returns; null makes it fail like a Telegram error. */
     var uploadResult: TgVideo? = null

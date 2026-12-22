@@ -1,5 +1,6 @@
 import { API_BASE, TG_DIRECT } from "./config";
 import { parseTelegramIdentity } from "./telegram-identity";
+import { parseSubtitleStyle, type SubtitleStyle } from "./subtitles";
 import type { Device, DeviceSession, MeInfo, PairingStatus, Playback, Profile, ServerCapabilities, Source, SwitchRequest, Title } from "./types";
 
 export class ApiError extends Error {
@@ -51,7 +52,18 @@ export function parseTitle(raw: Json): Title {
     collections: ((raw.collections as Json[] | undefined) ?? [])
       .filter((c) => typeof c?.id === "string" && typeof c?.name === "string")
       .map((c) => ({ id: c.id as string, name: c.name as string })),
+    channelPosterMessageId: isPrivate ? undefined : num((raw.channel_poster as Json | undefined)?.message_id),
   };
+}
+
+/**
+ * #245: a title whose library channel post holds a photo shows the phone's copy of it (`phonePoster` builds that URL), with the
+ * catalog poster as the fallback. This TV has no Telegram of its own for photos, so the phone is the only way to the photo.
+ */
+export function withChannelPosters(titles: Title[], phonePoster: (id: string) => string): Title[] {
+  return titles.map((t) => (t.channelPosterMessageId == null || t.isPrivate
+    ? t
+    : { ...t, posterUrl: phonePoster(t.id), posterFallbackUrl: t.posterUrl }));
 }
 
 /** The relay URL for a phone path; `rt` authorizes this TV at the relay because `<video>` cannot send headers. */
@@ -289,7 +301,12 @@ export function createApi(opts: { base?: string | (() => string); fetch?: Fetch;
       const b = (await call("api/profiles", {}, bearer(token)))!;
       return ((b.profiles as Json[]) ?? []).map((p) => ({
         id: p.id, name: p.name, pinSet: p.pin_set === true, avatarUrl: avatarUrl(str(p.avatarUrl) ?? str(p.avatar_url)),
+        subtitleStyle: parseSubtitleStyle(p.subtitle_style),
       }));
+    },
+    /** The profile's subtitle look, for the phone and every TV; the server tells the other TVs to read it again. */
+    async saveSubtitleStyle(profileId: string, style: SubtitleStyle): Promise<void> {
+      await call(`api/profiles/${profileId}/subtitle-style`, { method: "PATCH", body: JSON.stringify({ subtitle_style: style }) });
     },
     /** Returns the HTTP status: 2xx unlocked, 403 wrong PIN, 429 locked out, 0 no answer. */
     async unlockProfile(profileId: string, pin: string, token?: string): Promise<number> {
@@ -310,15 +327,24 @@ export function createApi(opts: { base?: string | (() => string); fetch?: Fetch;
     },
     /** The Cablegram subtitle saved for this title, already synchronized; empty when there is none or the server has no subtitle service. */
     async subtitles(itemId: string): Promise<{ id: string; label: string; content: string }[]> {
-      if (capsCache.get(resolveBase())?.features.subtitles === false) return [];
+      return (await api.subtitlePlayback(itemId)).tracks;
+    },
+    /** The saved subtitles and the timing fixes (milliseconds, by track key) for the tracks inside the file. */
+    async subtitlePlayback(itemId: string): Promise<{ tracks: { id: string; label: string; content: string }[]; embeddedTimings: Record<string, number> }> {
+      if (capsCache.get(resolveBase())?.features.subtitles === false) return { tracks: [], embeddedTimings: {} };
       try {
         const b = await call(`api/subtitles/playback/item/${encodeURIComponent(itemId)}`);
-        return ((b?.subtitles as Json[] | undefined) ?? []).filter((t) => str(t.content)).map((t) => ({
+        const tracks = ((b?.subtitles as Json[] | undefined) ?? []).filter((t) => str(t.content)).map((t) => ({
           id: String(t.trackId), content: t.content as string,
           label: `${str(t.label) ?? str(t.language) ?? "Subtitles"} · Cablegram`,
         }));
+        const embeddedTimings: Record<string, number> = {};
+        for (const t of (b?.embeddedTimings as Json[] | undefined) ?? []) {
+          if (typeof t.track === "string" && typeof t.offsetMs === "number" && isFinite(t.offsetMs)) embeddedTimings[t.track] = t.offsetMs;
+        }
+        return { tracks, embeddedTimings };
       } catch (e) {
-        if (e instanceof ApiError && (e.status === 404 || e.status === 410)) return [];
+        if (e instanceof ApiError && (e.status === 404 || e.status === 410)) return { tracks: [], embeddedTimings: {} };
         throw e;
       }
     },
@@ -447,7 +473,7 @@ export function createApi(opts: { base?: string | (() => string); fetch?: Fetch;
       if (attemptId) body.attempt_id = attemptId;
       return (await call("api/playback/resolve", { method: "POST", body: JSON.stringify(body) }))!;
     },
-    async reportPlayback(report: { state: string; video_id?: string | null; origin_id?: string | null; position_ms?: number; volume?: number; seq: number }): Promise<void> {
+    async reportPlayback(report: { state: string; video_id?: string | null; origin_id?: string | null; position_ms?: number; volume?: number; subtitle?: object; seq: number }): Promise<void> {
       await call("api/control/playback", { method: "PUT", body: JSON.stringify(report) });
     },
     async requestPrivateApproval(mediaItemId: string): Promise<{ attemptId: string; expiresAt: string }> {

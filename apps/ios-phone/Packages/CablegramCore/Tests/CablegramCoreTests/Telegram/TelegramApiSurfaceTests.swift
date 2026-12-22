@@ -9,8 +9,8 @@ import Testing
     static let allowed: Set<String> = [
         // Sign-in and sign-out.
         "start", "requestQrLogin", "setPhoneNumber", "resendCode", "checkCode", "checkPassword", "confirmQrLogin", "logOut", "close", "me",
-        // The library channel only: find or create it, set its logo, list its videos, delete its messages.
-        "chat", "findChatByTitle", "createChannel", "setChannelPhoto", "videos", "message", "deleteMessages",
+        // The library channel only: find or create it, set its logo, list its videos, read a post's photo, delete its messages.
+        "chat", "findChatByTitle", "createChannel", "setChannelPhoto", "videos", "message", "messagePhoto", "deleteMessages",
         // Save to Telegram (T011): the only call that sends anything.
         "uploadVideo", "uploadLimitBytes",
         // Optional fixed Cablegram channels: only joined after the owner taps Save.
@@ -25,6 +25,8 @@ import Testing
         "passwordState", "activeSessions", "terminateSession",
         // The Cablegram bot only: /start for TV sign-in and the profile lock, and unblocking it first.
         "sendBotStartMessage", "unblockBot",
+        // The owner's own proxy for connecting where Telegram is blocked (issue #242): set it, and time it.
+        "useProxy", "pingProxy",
         // Updates (Kotlin getters `getAuthStates`, ... are properties here).
         "authStates", "fileUpdates", "newMessages", "deletedMessages", "editedMessages",
         // TDLib's connection state, read only for problem reports (#252): no chat, file or account data.

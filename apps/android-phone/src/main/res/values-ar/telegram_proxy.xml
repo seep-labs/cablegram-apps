@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telegram proxy (#242). -->
+<resources>
+    <string name="proxy_title">وكيل تيليجرام</string>
+    <string name="proxy_intro">إذا كان تيليجرام محجوبًا على شبكتك، يمكن لـ Cablegram الوصول إليه عبر وكيل (بروكسي). يبقى الوكيل على هذا الهاتف فقط.</string>
+    <string name="proxy_entry">لا يتصل؟ استخدم وكيلًا</string>
+    <string name="proxy_via">عبر الوكيل %1$s</string>
+    <string name="proxy_paste_link">لصق رابط وكيل</string>
+    <string name="proxy_link_hint">انسخ أولًا رابط t.me/proxy أو tg://proxy، أو أدخل البيانات أدناه.</string>
+    <string name="proxy_no_link">لا يوجد رابط وكيل في الحافظة.</string>
+    <string name="proxy_mtproto">MTProto</string>
+    <string name="proxy_socks5">SOCKS5</string>
+    <string name="proxy_http">HTTP</string>
+    <string name="proxy_server">الخادم</string>
+    <string name="proxy_port">المنفذ</string>
+    <string name="proxy_secret">المفتاح السري</string>
+    <string name="proxy_username">اسم المستخدم (اختياري)</string>
+    <string name="proxy_password">كلمة المرور (اختيارية)</string>
+    <string name="proxy_bad_server">أدخل اسم الخادم أو عنوان IP الخاص به.</string>
+    <string name="proxy_bad_port">أدخل منفذًا من 1 إلى 65535.</string>
+    <string name="proxy_bad_secret">أدخل المفتاح السري من رابط الوكيل: 32 حرفًا ورقمًا على الأقل.</string>
+    <string name="proxy_test">اختبار</string>
+    <string name="proxy_testing">جارٍ الاختبار…</string>
+    <string name="proxy_test_ok">استجاب تيليجرام خلال %1$d مللي ثانية.</string>
+    <string name="proxy_test_failed">تعذّر الوصول إلى تيليجرام عبر هذا الوكيل.</string>
+    <string name="proxy_save">حفظ واستخدام</string>
+    <string name="proxy_use">استخدام هذا الوكيل</string>
+    <string name="proxy_in_use">يتصل تيليجرام عبر %1$s.</string>
+    <string name="proxy_off">يتصل تيليجرام مباشرةً.</string>
+    <string name="proxy_edit">تعديل</string>
+    <string name="proxy_remove">إزالة</string>
+    <string name="proxy_cancel">إلغاء</string>
+    <string name="proxy_save_failed">تم الحفظ، لكن تيليجرام لم يقبله. تحقّق من البيانات.</string>
+    <string name="proxy_send_to_tv">إرسال إلى تلفزيون</string>
+    <string name="proxy_send_steps">على التلفزيون، افتح الإعدادات، ثم وكيل تيليجرام، ثم الاستلام من الهاتف. امسح الرمز الذي يظهر.</string>
+    <string name="proxy_not_a_tv_code">هذا ليس رمز وكيل من تلفزيون Cablegram.</string>
+    <string name="proxy_unknown_tv">هذا التلفزيون غير مسجّل الدخول إلى حساب Cablegram الخاص بك.</string>
+    <string name="proxy_the_tv">التلفزيون</string>
+    <string name="proxy_sending">جارٍ الإرسال…</string>
+    <string name="proxy_sent">تم الإرسال إلى %1$s. أكّد ذلك على التلفزيون.</string>
+    <string name="proxy_send_failed">تعذّر الإرسال. تحقّق من اتصالك وحاول مرة أخرى.</string>
+</resources>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DENIED_LABEL, createApi, parseServerCapabilities, parseTitle, relayUrl, servingPhone } from "../src/api";
+import { DENIED_LABEL, createApi, parseServerCapabilities, parseTitle, relayUrl, servingPhone, withChannelPosters } from "../src/api";
 import { pickNext } from "../src/nav";
 import { normalizeServerUrl, setServerUrl, serverUrl } from "../src/session";
 
@@ -481,5 +481,23 @@ describe("server capabilities and runtime server URL", () => {
     expect(caps.features.telegram).toBe(true);
     expect(caps.features.lanPlayback).toBe(true);
     expect(caps.features.artwork).toBe(false);
+  });
+});
+
+describe("#245 channel posters", () => {
+  const title = (raw: Record<string, unknown>) => parseTitle({ id: "t1", poster_url: "https://img/tmdb.jpg", sources: [{ kind: "telegram" }], ...raw });
+
+  it("reads the post's message id, never for a private title", () => {
+    expect(title({ channel_poster: { message_id: 77 } }).channelPosterMessageId).toBe(77);
+    expect(title({}).channelPosterMessageId).toBeUndefined();
+    expect(title({ channel_poster: { message_id: 77 }, sources: [{ kind: "telegram", private: true }] }).channelPosterMessageId).toBeUndefined();
+  });
+
+  it("shows the phone's copy first and keeps the catalog poster as the fallback", () => {
+    const [withPhoto, plain] = withChannelPosters([title({ channel_poster: { message_id: 77 } }), title({ id: "t2" })], (id) => `relay/${id}`);
+    expect(withPhoto.posterUrl).toBe("relay/t1");
+    expect(withPhoto.posterFallbackUrl).toBe("https://img/tmdb.jpg");
+    expect(plain.posterUrl).toBe("https://img/tmdb.jpg");
+    expect(plain.posterFallbackUrl).toBeUndefined();
   });
 });

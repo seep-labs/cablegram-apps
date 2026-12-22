@@ -292,6 +292,7 @@ public final class LibraryStore: @unchecked Sendable {
             item.seasonNumber = remote.seasonNumber
             item.episodeNumber = remote.episodeNumber
             item.channelTmdb = remote.channelTmdb
+            item.channelPosterMessageId = remote.channelPoster?.messageId
             item.posterUrl = remote.posterUrl ?? existing?.posterUrl
             item.sourceAvailable = source.availability != "unavailable"
             item.telegramFileKey = source.stableSourceKey.flatMap { $0.hasPrefix("tgfile:") ? $0 : nil } ?? existing?.telegramFileKey
@@ -566,7 +567,7 @@ public final class LibraryStore: @unchecked Sendable {
     public func applyCatalog(_ id: String, metadata: CatalogMetadata, posterFile: String?) -> LibraryItem? {
         locked {
             guard var item = get(id) else { return nil }
-            let mayReplaceArtwork = catalogMayReplaceArtwork(item)
+            let mayReplaceArtwork = catalogPosterMayReplace(item)
             let mine = item.userMetadataFields
             if !mine.contains("title") { item.title = metadata.title.isEmpty ? item.title : metadata.title }
             if !mine.contains("year") { item.year = metadata.year ?? item.year }
@@ -592,12 +593,30 @@ public final class LibraryStore: @unchecked Sendable {
     @discardableResult
     public func writeCatalogPoster(_ id: String, bytes: Data) -> String? {
         locked {
-            guard Self.isSafeId(id), var current = get(id), catalogMayReplaceArtwork(current) else { return nil }
+            guard Self.isSafeId(id), var current = get(id), catalogPosterMayReplace(current) else { return nil }
             let relative = "posters/\(id).jpg"
             guard (try? bytes.write(to: root.appendingPathComponent(relative), options: .atomic)) != nil else { return nil }
             current.posterVersion += 1
             current.artworkOrigin = artworkCatalog
             current.artworkUserSelected = false
+            update(current)
+            return relative
+        }
+    }
+
+    /// #245: the title's library channel photo becomes its poster, ahead of a catalog poster. A cover chosen by hand stays.
+    /// The photo stays on this phone (and goes to this household's TVs over the LAN); it is never uploaded.
+    @discardableResult
+    public func writeChannelPoster(_ id: String, messageId: Int64, bytes: Data) -> String? {
+        locked {
+            guard Self.isSafeId(id), var current = get(id), catalogMayReplaceArtwork(current) else { return nil }
+            let relative = "posters/\(id).jpg"
+            guard (try? bytes.write(to: root.appendingPathComponent(relative), options: .atomic)) != nil else { return nil }
+            current.posterPath = relative
+            current.posterVersion += 1
+            current.artworkOrigin = artworkChannel
+            current.artworkUserSelected = false
+            current.channelPosterShown = messageId
             update(current)
             return relative
         }

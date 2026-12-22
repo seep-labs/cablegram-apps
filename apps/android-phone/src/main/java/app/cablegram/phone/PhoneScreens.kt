@@ -11,6 +11,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
@@ -212,7 +213,13 @@ fun LibraryShell(viewModel: PhoneViewModel) {
             }
             viewModel.shownSeries?.let { SeriesOverlay(viewModel, it) }
             LibrarySelectionLayer(viewModel)
-            viewModel.selected?.let { if (viewModel.subtitleFlowOpen) SubtitleFlow(viewModel, it) { viewModel.subtitleFlowOpen = false } else DetailOverlay(viewModel, it) }
+            viewModel.selected?.let {
+                when {
+                    viewModel.subtitleFlowOpen -> SubtitleFlow(viewModel, it) { viewModel.subtitleFlowOpen = false }
+                    viewModel.subtitleHubOpen -> SubtitleHub(viewModel, it) { viewModel.subtitleHubOpen = false }
+                    else -> DetailOverlay(viewModel, it)
+                }
+            }
             viewModel.deleteTarget?.let { DeleteDialog(viewModel, it) }
             viewModel.removeCloudCopyTarget?.let { RemoveCloudCopyDialog(viewModel, it) }
             if (viewModel.castPickerOpen) AlertDialog(
@@ -229,11 +236,13 @@ fun LibraryShell(viewModel: PhoneViewModel) {
             )
             CloudFlow(viewModel)
             if (viewModel.telegramSheetOpen) TelegramConnectSheet(viewModel)
+            if (viewModel.telegramProxyOpen) TelegramProxyScreen(viewModel, viewModel.telegramProxyPrefill, onBack = viewModel::closeTelegramProxy)
             val otherModalOpen = viewModel.deleteTarget != null ||
                 viewModel.removeCloudCopyTarget != null ||
                 viewModel.castPickerOpen ||
                 viewModel.cloudSheet != CloudSheet.None ||
                 viewModel.telegramSheetOpen ||
+                viewModel.telegramProxyOpen ||
                 viewModel.collectionsDialogOpen ||
                 viewModel.pendingPrivacyItem != null ||
                 viewModel.pendingPair != null ||
@@ -1101,6 +1110,7 @@ private fun SettingsScreen(viewModel: PhoneViewModel) {
     var showLegal by remember { mutableStateOf(false) }
     var profileToDelete by remember { mutableStateOf<HouseholdProfile?>(null) }
     var languageProfile by remember { mutableStateOf<HouseholdProfile?>(null) }
+    var subtitleStyleProfile by remember { mutableStateOf<String?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     var crashReportingEnabled by remember { mutableStateOf(DiagnosticsPreferences.isCrashReportingEnabled(context)) }
     var reportProblemOpen by remember { mutableStateOf(false) }
@@ -1135,6 +1145,7 @@ private fun SettingsScreen(viewModel: PhoneViewModel) {
             }
             if (viewModel.features.subtitles) SettingsNavigationRow(ui.getString(R.string.ui_subtitle_accounts_9602a0), Icons.AutoMirrored.Filled.LibraryBooks, "settings_subtitle_accounts") { viewModel.subtitleAccountsOpen = true }
             if (PhoneTelegram.configured) SettingsNavigationRow(ui.getString(R.string.ui_bot_hub_6dcb6e), Icons.Default.SmartToy, MaestroIds.SETTINGS_BOT_HUB, viewModel::openBotHub)
+            if (PhoneTelegram.configured) SettingsNavigationRow(ui.getString(R.string.proxy_title), Icons.Default.VpnKey, "settings_telegram_proxy") { viewModel.openTelegramProxy() }
         }
         if (page == "account") SectionCard(ui.getString(R.string.ui_account_7e1b0d)) {
             OutlinedTextField(
@@ -1219,6 +1230,9 @@ private fun SettingsScreen(viewModel: PhoneViewModel) {
                                 java.util.Locale.forLanguageTag(phoneUiLanguage(listOf(tag), ui.getStringArray(R.array.ui_languages).toSet())).let { it.getDisplayLanguage(it) }
                             } ?: ui.getString(R.string.ui_follow_phone_language_5b74c6)
                             Text(ui.getString(R.string.ui_language_a4fe65) + ": " + language)
+                        }
+                        TextButton(onClick = { subtitleStyleProfile = profile.id }, modifier = Modifier.maestro("profile_subtitle_style_${profile.id}")) {
+                            Text(stringResource(R.string.subtitle_style_title))
                         }
                     }
                     if (profile.sortOrder != 0) {
@@ -1394,6 +1408,7 @@ private fun SettingsScreen(viewModel: PhoneViewModel) {
             dismissButton = { TextButton(onClick = { languageProfile = null }) { Text(ui.getString(R.string.ui_cancel_19766e)) } },
         )
     }
+    subtitleStyleProfile?.let { id -> SubtitleStyleDialog(viewModel, id) { subtitleStyleProfile = null } }
     profileToDelete?.let { profile ->
         AlertDialog(
             modifier = Modifier.maestroRoot(),
@@ -1611,12 +1626,8 @@ private fun DetailOverlay(viewModel: PhoneViewModel, item: LibraryItem) {
             }
             item.overview?.takeIf { it.isNotBlank() }?.let { Text(it, color = VlcMuted, style = MaterialTheme.typography.bodyLarge) }
             LaunchedEffect(item.id) { viewModel.refreshSubtitleStatus(item) }
-            if (viewModel.savedSubtitle != null) TextButton(onClick = { viewModel.removeSavedSubtitle(item) }, modifier = Modifier.fillMaxWidth()) { Text(ui.getString(R.string.ui_remove_saved_subtitle_4ed88f)) }
-            if (viewModel.features.subtitles) OutlinedButton(onClick = { viewModel.subtitleFlowOpen = true }, enabled = !sourceUnavailable && viewModel.accountTokenOrNull() != null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).maestro(MaestroIds.DETAIL_FIND_SUBTITLES)) {
-                Text(viewModel.savedSubtitle?.let { ui.getString(R.string.ui_subtitles_find_another_59ba49, it) } ?: ui.getString(R.string.ui_find_subtitles_8a4dbc))
-            }
-            if (viewModel.savedSubtitle != null) SavedSubtitleTimingButton(viewModel, item, enabled = !sourceUnavailable && viewModel.accountTokenOrNull() != null)
-            if (viewModel.features.subtitles) LocalSubtitleAttachmentButton(viewModel, item, enabled = !sourceUnavailable && viewModel.accountTokenOrNull() != null)
+            // Finding, attaching, timing and the look all live behind one Subtitles row.
+            SubtitlesRow(viewModel, item, enabled = !sourceUnavailable && viewModel.accountTokenOrNull() != null)
             SectionCard(ui.getString(R.string.ui_your_copy_c7710a)) {
                 StorageMetric("Location", storageStatusLine(item, resources = ui))
                 item.fileSizeBytes?.let { StorageMetric(ui.getString(R.string.ui_file_size_ff0442), formatBytes(it)) }

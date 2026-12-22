@@ -34,6 +34,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -70,6 +72,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Text
+import app.cablegram.player.SubtitleStyle
 import app.cablegram.MainActivity
 import app.cablegram.R
 import app.cablegram.data.PlaybackResponse
@@ -103,6 +106,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
@@ -127,9 +131,14 @@ fun PlayerScreen(
     onPlayerEvent: (PlayerEvent, Long, Long?) -> Unit,
     onRenewPlayback: suspend () -> PlaybackResponse?,
     subtitleRefreshVersion: Int = 0,
-    onReloadSubtitles: suspend () -> List<app.cablegram.data.SubtitleTrack>? = { null },
+    onReloadSubtitles: suspend () -> app.cablegram.data.SubtitlePlaybackResponse? = { null },
+    /** The subtitle on screen and the ones to switch to, for the phone's Subtitles screen. */
+    onSubtitleReport: (app.cablegram.data.ReportedSubtitle?, List<app.cablegram.data.ReportedSubtitle>?) -> Unit = { _, _ -> },
     onBack: () -> Unit,
     errorVideoUrl: String? = null,
+    /** The profile's subtitle look (#241): Cablegram subtitles are drawn in it, and Player Settings changes it. */
+    subtitleStyle: SubtitleStyle = SubtitleStyle.DEFAULT,
+    onSubtitleStyleChange: (SubtitleStyle) -> Unit = {},
 ) {
     val ui = androidx.compose.ui.platform.LocalContext.current.resources
     val context = LocalContext.current
@@ -194,8 +203,17 @@ fun PlayerScreen(
         mutableStateOf<Long?>(if (resume <= 0) 0L else if (remoteTitleCommandId != null) resume else null)
     }
     val focus = remember { FocusRequester() }
+    val currentSubtitleStyle by androidx.compose.runtime.rememberUpdatedState(subtitleStyle)
+    // Subtitles VLC draws from the file take a new look by reopening the film in place; a run of changes from the
+    // phone or the settings menu is one reopen, a moment after the last.
+    LaunchedEffect(player, subtitleStyle) {
+        delay(SUBTITLE_LOOK_SETTLE_MS)
+        player.applySubtitleLook()
+    }
     /** The live shift the phone sends while lining subtitles up (`subtitle_delay`), added to the viewer's own delay. */
     var phoneSubtitleShiftMs by remember { mutableStateOf(0L) }
+    /** Saved timing fixes for the tracks inside the file, by [app.cablegram.data.EmbeddedSubtitleKeys] key. */
+    var embeddedTimings by remember(videoId) { mutableStateOf<Map<String, Long>>(emptyMap()) }
 
     /** Re-open the title on the other path (LAN ↔ relay) at the current position. */
     suspend fun switchSource(resumeAtMs: Long? = null): Boolean {
@@ -291,6 +309,26 @@ fun PlayerScreen(
         )
     }
 
+    /** The timing-fix key of [trackId] when it is a track inside the file. */
+    fun embeddedKeyOf(trackId: String?): String? {
+        val id = trackId?.toIntOrNull() ?: return null
+        val tracks = player.embeddedSubtitles
+        val index = tracks.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return null
+        return app.cablegram.data.EmbeddedSubtitleKeys.keys(tracks.map { it.language })[index]
+    }
+    fun embeddedBaseMs(): Long = embeddedKeyOf(selectedSubtitleId)?.let(embeddedTimings::get) ?: 0L
+    /** The viewer's own delay, the saved fix of a track inside the file, and the phone's live shift. */
+    fun applySubtitleDelay() = player.setSubtitleDelayMs(playerSettings.subtitleDelayMs + embeddedBaseMs() + phoneSubtitleShiftMs)
+    /** Takes the saved fixes; the phone's live shift was relative to the old one, so it ends when the current one changes. */
+    fun takeEmbeddedTimings(response: app.cablegram.data.SubtitlePlaybackResponse) {
+        val next = response.embeddedTimings.associate { it.track to it.offsetMs }
+        if (next == embeddedTimings) return
+        val before = embeddedBaseMs()
+        embeddedTimings = next
+        if (embeddedBaseMs() != before) phoneSubtitleShiftMs = 0L
+        applySubtitleDelay()
+    }
+
     fun applySavedSubtitleIfNeeded() {
         if (subtitleChoiceApplied) return
         val saved = playbackPrefs.subtitle(videoId)
@@ -328,14 +366,16 @@ fun PlayerScreen(
     }
 
     suspend fun reloadSubtitles() {
-        val fetched = onReloadSubtitles() ?: return
+        val response = onReloadSubtitles() ?: return
+        takeEmbeddedTimings(response)
+        val fetched = response.subtitles
         val prevSmart = activePlayback.smartSubtitles()
         val nextPlayback = activePlayback.copy(subtitles = fetched)
         val nextSmart = nextPlayback.smartSubtitles()
         if (nextSmart == prevSmart) return
         activePlayback = nextPlayback
         phoneSubtitleShiftMs = 0L
-        player.setSubtitleDelayMs(playerSettings.subtitleDelayMs)
+        applySubtitleDelay()
         player.updateSmartSubtitles(nextSmart)
         if (nextSmart.isNotEmpty()) {
             forceSmartSubtitle = true
@@ -347,6 +387,23 @@ fun PlayerScreen(
                 player.selectSubtitle(null)
             }
         }
+    }
+
+    // The saved fixes for tracks inside the file, applied once the track list says which track is on.
+    LaunchedEffect(videoId) { onReloadSubtitles()?.let(::takeEmbeddedTimings) }
+
+    // The phone's Subtitles screen follows what is on screen here.
+    LaunchedEffect(selectedSubtitleId, trackGeneration, embeddedTimings, phoneSubtitleShiftMs, activePlayback) {
+        val embedded = player.embeddedSubtitles
+        val keys = app.cablegram.data.EmbeddedSubtitleKeys.keys(embedded.map { it.language })
+        val tracks = embedded.mapIndexed { i, t ->
+            app.cablegram.data.ReportedSubtitle("embedded", t.id.toString(), keys[i], app.cablegram.data.EmbeddedSubtitleKeys.language(t.language).takeIf { it != "und" }, t.label, t.text)
+        } + player.subtitleTracks.filter { t -> embedded.none { it.id == t.id } }.map { t ->
+            app.cablegram.data.ReportedSubtitle("cablegram", t.id.toString(), label = t.label, text = true)
+        }
+        val current = selectedSubtitleId?.let { id -> tracks.firstOrNull { it.id == id } }?.copy(delayMs = embeddedBaseMs() + phoneSubtitleShiftMs)
+            ?: app.cablegram.data.ReportedSubtitle("off")
+        onSubtitleReport(current, tracks)
     }
 
     LaunchedEffect(subtitleRefreshVersion) {
@@ -376,8 +433,10 @@ fun PlayerScreen(
                     player.selectAudio(effect.trackId)
                 }
                 is HudEffect.SelectSubtitle -> {
+                    if (effect.trackId != selectedSubtitleId) phoneSubtitleShiftMs = 0L
                     selectedSubtitleId = effect.trackId
                     player.selectSubtitle(effect.trackId)
+                    applySubtitleDelay()
                     subtitleChoiceApplied = true
                     val label = player.subtitleTracks.firstOrNull { it.id.toString() == effect.trackId }?.label
                     playbackPrefs.saveSubtitle(
@@ -404,11 +463,10 @@ fun PlayerScreen(
                     }
                 }
                 is HudEffect.SetSubtitleDelay -> {
-                    playerSettings = playerSettings.copy(subtitleDelayMs = effect.delayMs).also {
-                        player.setSubtitleDelayMs(it.subtitleDelayMs + phoneSubtitleShiftMs)
-                        playbackPrefs.savePlayerSettings(it)
-                    }
+                    playerSettings = playerSettings.copy(subtitleDelayMs = effect.delayMs).also(playbackPrefs::savePlayerSettings)
+                    applySubtitleDelay()
                 }
+                is HudEffect.StepSubtitleStyle -> onSubtitleStyleChange(currentSubtitleStyle.step(effect.field, effect.delta))
             }
         }
     }
@@ -582,7 +640,7 @@ fun PlayerScreen(
         player.setPlaybackSpeed(playerSettings.playbackSpeed)
         player.setAspectRatio(playerSettings.aspectRatio)
         player.setAudioDelayMs(playerSettings.audioDelayMs)
-        player.setSubtitleDelayMs(playerSettings.subtitleDelayMs + phoneSubtitleShiftMs)
+        applySubtitleDelay()
         player.events().collect { event ->
             // End/fatal can mean a recoverable source switch; publish them only when terminal below.
             if (event !is PlayerEvent.Fatal && event != PlayerEvent.Ended)
@@ -607,6 +665,7 @@ fun PlayerScreen(
                     streamOpened = true
                     applySavedSubtitleIfNeeded()
                     selectedSubtitleId = player.activeSubtitleTrackId
+                    applySubtitleDelay()
                     trackGeneration++
                 }
                 is PlayerEvent.Fatal -> if (!recoverSource()) {
@@ -849,10 +908,15 @@ fun PlayerScreen(
                     // Applied to what is playing now only, on top of the viewer's own subtitle delay; the saved timing
                     // is changed from the phone.
                     phoneSubtitleShiftMs = ms
-                    player.setSubtitleDelayMs(playerSettings.subtitleDelayMs + ms)
+                    applySubtitleDelay()
                     transportNotice = ui.getString(R.string.ui_subtitles_s_0c46b8, if (ms < 0) "−" else "+", "%.2f".format(kotlin.math.abs(ms) / 1000.0))
                 }
                 "reload_subtitles" -> reloadSubtitles()
+                // The phone's Subtitles screen picks a track (a null id turns subtitles off).
+                "subtitle_track" -> {
+                    val id = c.payload["id"]?.jsonPrimitive?.contentOrNull
+                    if (id == null || player.subtitleTracks.any { it.id.toString() == id }) applyEffects(listOf(HudEffect.SelectSubtitle(id)))
+                }
                 "mute" -> c.payload["muted"]?.jsonPrimitive?.booleanOrNull?.let {
                     if (it) {
                         lastVolume = player.volume.takeIf { v -> v > 0 } ?: lastVolume
@@ -913,6 +977,7 @@ fun PlayerScreen(
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         player.VideoSurface(Modifier.fillMaxSize(), start != null)
+        SubtitleOverlay(text = player::overlaySubtitleText, style = subtitleStyle, raised = hud.controlsVisible)
         if (start != null) {
             // Keep the player clean during playback. The brand, route, and live quality
             // information are visible only while playback is starting or the user is interacting.
@@ -1060,6 +1125,7 @@ fun PlayerScreen(
                 PlayerSettingsMenu(
                     settings = playerSettings,
                     focusedRow = hud.settingsRow,
+                    subtitleStyle = subtitleStyle,
                 )
             }
         }
@@ -1454,7 +1520,7 @@ private fun AudioSubtitleMenu(ctx: PlaybackHudContext, section: MenuSection, ind
 }
 
 @Composable
-private fun PlayerSettingsMenu(settings: PlayerSettingsPreference, focusedRow: SettingsRow) {
+private fun PlayerSettingsMenu(settings: PlayerSettingsPreference, focusedRow: SettingsRow, subtitleStyle: SubtitleStyle) {
     val ui = androidx.compose.ui.platform.LocalContext.current.resources
     Box(
         Modifier
@@ -1463,11 +1529,14 @@ private fun PlayerSettingsMenu(settings: PlayerSettingsPreference, focusedRow: S
             .padding(horizontal = 48.dp, vertical = 32.dp),
         contentAlignment = Alignment.Center,
     ) {
+        // Nine rows do not fit a TV screen: the panel scrolls, keeping the focused row in view.
+        val scroll = androidx.compose.foundation.rememberScrollState()
         Column(
             modifier = Modifier
                 .widthIn(min = 420.dp, max = 640.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(Panel)
+                .verticalScroll(scroll)
                 .padding(28.dp),
         ) {
             Text(ui.getString(R.string.ui_player_settings_d9f938), color = Paper, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -1503,14 +1572,32 @@ private fun PlayerSettingsMenu(settings: PlayerSettingsPreference, focusedRow: S
                 value = PlayerSettings.formatDelay(settings.subtitleDelayMs),
                 focused = focusedRow == SettingsRow.SUBTITLE_DELAY,
             )
+            Text(
+                ui.getString(R.string.subtitle_style_heading),
+                color = Muted,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
+            )
+            SettingsRow.entries.filter { it.subtitleField != null }.forEach { row ->
+                val field = row.subtitleField!!
+                SettingRow(
+                    title = ui.getString(subtitleStyleFieldName(field)),
+                    value = ui.getString(subtitleStyleValueName(subtitleStyle, field)),
+                    focused = focusedRow == row,
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun SettingRow(title: String, value: String, focused: Boolean) {
+    val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    LaunchedEffect(focused) { if (focused) bring.bringIntoView() }
     Row(
         modifier = Modifier
+            .bringIntoViewRequester(bring)
             .fillMaxWidth()
             .padding(bottom = 8.dp)
             .clip(RoundedCornerShape(8.dp))
@@ -1646,6 +1733,8 @@ private fun HoldPlaybackSession(
 
 private const val PLAYBACK_LOG_TAG = "CableGramPlayback"
 private const val VOLUME_FEEDBACK_DURATION_MS = 1_800L
+/** A run of subtitle look changes settles this long before the film reopens with it. */
+private const val SUBTITLE_LOOK_SETTLE_MS = 1_500L
 
 internal fun playbackUrlForLog(url: String): String {
     val parsed = try {

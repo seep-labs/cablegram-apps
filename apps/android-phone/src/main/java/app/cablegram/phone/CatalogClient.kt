@@ -347,6 +347,16 @@ class CatalogClient(
             .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrDefault(false)
     }
 
+    /** The profile's subtitle look on the TVs; null goes back to the defaults. The server tells the TVs to redraw. */
+    suspend fun setProfileSubtitleStyle(token: String, profileId: String, style: SubtitleStyle?): Boolean = withContext(Dispatchers.IO) {
+        val body = buildJsonObject { put("subtitle_style", style?.toJson() ?: JsonNull) }
+            .toString().toRequestBody("application/json".toMediaType())
+        val request = Request.Builder().url("${baseUrl.trimEnd('/')}/api/profiles/$profileId/subtitle-style")
+            .header("Authorization", "Bearer $token").patch(body).build()
+        runCatching { client.newCall(request).execute().use { it.isSuccessful } }
+            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrDefault(false)
+    }
+
     suspend fun profiles(token: String): List<HouseholdProfile>? = withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url("${baseUrl.trimEnd('/')}/api/profiles")
@@ -562,6 +572,17 @@ class CatalogClient(
                         put("season_number", hint.season)
                         put("episode_number", hint.episode)
                     }
+                    // #245: the post's own details; the server then needs no TMDB call for this video.
+                    hint.card?.let { card ->
+                        put("card", buildJsonObject {
+                            put("title", card.title)
+                            card.year?.let { put("year", it) }
+                            if (card.genres.isNotEmpty()) put("genres", kotlinx.serialization.json.JsonArray(card.genres.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+                            card.runtimeMinutes?.let { put("runtime_minutes", it) }
+                            card.overview?.let { put("overview", it) }
+                        })
+                    }
+                    hint.posterMessageId?.let { put("poster_message_id", it) }
                 }
             }))
         })
@@ -1319,6 +1340,8 @@ class CatalogClient(
                     ageMs = (body["age_ms"] as? JsonPrimitive)?.longOrNull,
                     online = (body["online"] as? JsonPrimitive)?.booleanOrNull ?: true,
                     volume = (body["volume"] as? JsonPrimitive)?.intOrNull,
+                    subtitle = (body["subtitle"] as? JsonObject)?.let(::tvSubtitle),
+                    subtitleTracks = (body["subtitle_tracks"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonObject)?.let(::tvSubtitle) },
                 )
             }
         }.getOrNull()
@@ -1682,4 +1705,10 @@ private suspend fun okhttp3.Call.await(): okhttp3.Response = suspendCancellableC
         override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) =
             cont.resume(response) { _, value, _ -> value.close() }
     })
+}
+
+internal fun tvSubtitle(o: JsonObject): TvSubtitle? {
+    fun text(key: String) = (o[key] as? JsonPrimitive)?.contentOrNull
+    val kind = text("kind")?.takeIf { it in setOf("cablegram", "embedded", "off") } ?: return null
+    return TvSubtitle(kind, text("id"), text("key"), text("language"), text("label"), (o["text"] as? JsonPrimitive)?.booleanOrNull ?: true, (o["delay_ms"] as? JsonPrimitive)?.longOrNull)
 }

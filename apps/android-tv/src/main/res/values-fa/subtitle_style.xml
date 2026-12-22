@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Player Settings: the profile's subtitle look (#241). -->
+<resources>
+    <string name="subtitle_style_heading">ظاهر زیرنویس</string>
+    <string name="subtitle_style_size">اندازه</string>
+    <string name="subtitle_style_color">رنگ</string>
+    <string name="subtitle_style_background">پس‌زمینه</string>
+    <string name="subtitle_style_edge">حاشیه</string>
+    <string name="subtitle_style_bold">پررنگ</string>
+    <string name="subtitle_style_small">کوچک</string>
+    <string name="subtitle_style_medium">متوسط</string>
+    <string name="subtitle_style_large">بزرگ</string>
+    <string name="subtitle_style_x_large">خیلی بزرگ</string>
+    <string name="subtitle_style_white">سفید</string>
+    <string name="subtitle_style_yellow">زرد</string>
+    <string name="subtitle_style_cyan">فیروزه‌ای</string>
+    <string name="subtitle_style_green">سبز</string>
+    <string name="subtitle_style_none">هیچ</string>
+    <string name="subtitle_style_translucent">نیمه‌شفاف</string>
+    <string name="subtitle_style_solid">یکدست</string>
+    <string name="subtitle_style_outline">خط دور</string>
+    <string name="subtitle_style_shadow">سایه</string>
+    <string name="subtitle_style_on">روشن</string>
+    <string name="subtitle_style_off">خاموش</string>
+</resources>

@@ -18,6 +18,7 @@ struct SettingsScreen: View {
     @State private var renameDraft = ""
     @State private var accountNameDraft = ""
     @State private var languageProfile: HouseholdProfile?
+    @State private var subtitleStyleProfile: String?
     @State private var profileToDelete: HouseholdProfile?
     @State private var advanced = false
     @State private var apiDraft = ""
@@ -65,6 +66,9 @@ struct SettingsScreen: View {
             Button(L("ui_sign_out_48f0d3"), role: .destructive) { viewModel.signOut() }
         } message: { Text(key: "ui_this_phone_stops_sharing_and_controlling_your_tvs_your_960038") }
         .sheet(isPresented: $showLegal) { LegalSheet() }
+        .sheet(isPresented: Binding(get: { subtitleStyleProfile != nil }, set: { if !$0 { subtitleStyleProfile = nil } })) {
+            SubtitleStyleSheet(viewModel: viewModel, profileId: subtitleStyleProfile)
+        }
         .confirmationDialog(L("ui_language_a4fe65"), isPresented: Binding(get: { languageProfile != nil }, set: { if !$0 { languageProfile = nil } }), titleVisibility: .visible) {
             if let profile = languageProfile {
                 Button((profile.uiLanguageOverride == nil ? "✓ " : "") + L("ui_follow_phone_language_5b74c6")) { viewModel.updateProfileLanguage(profile, nil) }
@@ -106,6 +110,7 @@ struct SettingsScreen: View {
             .background(Color.phonePanel, in: RoundedRectangle(cornerRadius: 20))
             row("ui_subtitle_accounts_9602a0", "books.vertical.fill", "settings_subtitle_accounts", card: true) { viewModel.subtitles.accountsOpen = true }
             row("ui_bot_hub_6dcb6e", "puzzlepiece.extension.fill", MaestroIds.settingsBotHub, card: true) { viewModel.telegram.openBotHub() }
+            row("proxy_title", "network.badge.shield.half.filled", "settings_telegram_proxy", card: true) { viewModel.telegramProxyOpen = true }
             Button { viewModel.tab = .storage } label: {
                 HStack(spacing: 14) {
                     Image(systemName: "externaldrive.fill").foregroundStyle(Color.phoneAccent)
@@ -268,6 +273,8 @@ struct SettingsScreen: View {
                             Text(L("ui_language_a4fe65") + ": " + (profile.uiLanguageOverride.map { Self.languageName(phoneUiLanguage(preferred: [$0])) } ?? L("ui_follow_phone_language_5b74c6")))
                         }
                         .buttonStyle(AccentTextButtonStyle()).disabled(viewModel.busy).accessibilityIdentifier("profile_language_\(profile.id)")
+                        Button { subtitleStyleProfile = profile.id } label: { Text(key: "subtitle_style_title") }
+                            .buttonStyle(AccentTextButtonStyle()).accessibilityIdentifier("profile_subtitle_style_\(profile.id)")
                     }
                     Spacer()
                     if profile.sortOrder != 0 {

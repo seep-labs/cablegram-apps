@@ -142,6 +142,19 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
 
     /** Settings' "Subtitle accounts" page; hoisted so the welcome tour can open it. */
     var subtitleAccountsOpen by mutableStateOf(false)
+    /** Settings → Telegram proxy (issue #242), over whatever is open; [telegramProxyPrefill] comes from a proxy link. */
+    var telegramProxyOpen by mutableStateOf(false)
+    var telegramProxyPrefill by mutableStateOf<app.cablegram.telegram.TelegramProxy?>(null)
+
+    fun openTelegramProxy(prefill: app.cablegram.telegram.TelegramProxy? = null) {
+        telegramProxyPrefill = prefill
+        telegramProxyOpen = true
+    }
+
+    fun closeTelegramProxy() {
+        telegramProxyOpen = false
+        telegramProxyPrefill = null
+    }
 
     /** One-time prompt shown after the first film finishes or stops playing. */
     var feedbackPromptOpen by mutableStateOf(false)
@@ -354,6 +367,8 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     var nowPlaying: LibraryItem?
         get() = nowPlayingState
         private set(value) {
+            // What the TV showed belongs to the title it played.
+            if (value?.id != nowPlayingState?.id) { tvSubtitle = null; tvSubtitleTracks = null }
             nowPlayingState = value
             publishCast()
             // Diagnostics redact the playing title and file name wherever an error message repeats them.
@@ -399,6 +414,13 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     var editingMetadata by mutableStateOf(false)
     // Smart subtitles: the saved subtitle (if any) for the open title, and whether the Find Subtitles flow is showing.
     var subtitleFlowOpen by mutableStateOf(false)
+    /** The Subtitles screen of the open title: its subtitle, timing and look in one place. */
+    var subtitleHubOpen by mutableStateOf(false)
+    /** The subtitle on screen on the TV playing [nowPlaying], and the ones it can switch to (null: no choice from here). */
+    var tvSubtitle by mutableStateOf<TvSubtitle?>(null)
+        private set
+    var tvSubtitleTracks by mutableStateOf<List<TvSubtitle>?>(null)
+        private set
     var savedSubtitle by mutableStateOf<String?>(null)
         private set
     private val subtitleCredentialStore = SubtitleCredentialStore(getApplication())
@@ -2028,6 +2050,26 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         }
     }
 
+    private var subtitleStyleSave: Job? = null
+
+    /**
+     * Shows the new subtitle look at once and saves it shortly after the last tap, so quick changes send one request;
+     * the TVs redraw when the server tells them. Null goes back to the defaults.
+     */
+    fun updateProfileSubtitleStyle(profile: HouseholdProfile, style: SubtitleStyle?) {
+        val token = pairing.accountToken ?: return
+        val raw = style?.toJson()
+        profiles = profiles.map { if (it.id == profile.id) it.copy(subtitleStyle = raw) else it }
+        subtitleStyleSave?.cancel()
+        subtitleStyleSave = viewModelScope.launch {
+            delay(400)
+            if (!catalog().setProfileSubtitleStyle(token, profile.id, style)) {
+                status = uiText(R.string.subtitle_style_save_failed)
+                catalog().profiles(token)?.let(::applyProfiles)
+            }
+        }
+    }
+
     fun deleteProfile(profile: HouseholdProfile) {
         val token = pairing.accountToken ?: return
         viewModelScope.launch {
@@ -2267,6 +2309,8 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                     store.markTelegramPrompted(item.id)
                     // Matching is available from item details; sync never interrupts browsing.
                 }
+                // #245: a library channel post's photo is the poster; the catalog poster below only fills in the rest.
+                loadChannelPosters()
                 // Restored titles carry only the catalog poster URL; the library draws local files.
                 store.list().filter { it.posterPath == null && it.posterUrl?.startsWith("https://") == true }.forEach { item ->
                     client.downloadBytes(item.posterUrl!!)?.let { bytes ->
@@ -2664,6 +2708,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     fun closeItem() {
         selectedId = null
         subtitleFlowOpen = false
+        subtitleHubOpen = false
         savedSubtitle = null
         editingMetadata = false
         deleteTarget = null
@@ -2680,6 +2725,24 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     /** Optional editing never blocks import or playback. */
     fun findDetailsAndArtwork(item: LibraryItem) {
         artworkEditor.open(item)
+    }
+
+    /**
+     * #245: Telegram titles whose library channel post holds a photo get it as their poster, loaded through this phone's
+     * Telegram. Only when the post changed since it was last drawn; a cover chosen by hand stays.
+     */
+    private suspend fun loadChannelPosters() {
+        val chatId = telegramLink?.takeIf { it.linked }?.chatId ?: return
+        val session = PhoneTelegram.existing() ?: return
+        if (session.state.value !is app.cablegram.telegram.TelegramState.Ready) return
+        store.list()
+            .filter { it.sourceKind == "telegram" && it.channelPosterMessageId != null && it.channelPosterShown != it.channelPosterMessageId }
+            .filter(::catalogMayReplaceArtwork)
+            .forEach { item ->
+                val messageId = item.channelPosterMessageId ?: return@forEach
+                val bytes = runCatching { session.api.messagePhoto(chatId, messageId) }.getOrNull() ?: return@forEach
+                withContext(Dispatchers.IO) { store.writeChannelPoster(item.id, messageId, bytes) }
+            }
     }
 
     /**
@@ -3246,6 +3309,8 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
             try {
                 val outcome = sendCommand(command)?.outcome ?: return@launch
                 if (outcome.applies()) paused = command == "pause"
+                // The TV has no player open: nothing plays, so stop showing controls for it (#249).
+                else if (outcome.nothingPlaying()) clearNowPlaying()
             } finally {
                 toggleInFlight = false
             }
@@ -3255,13 +3320,21 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     fun stopCast() {
         viewModelScope.launch {
             val outcome = sendCommand("stop")?.outcome ?: return@launch
-            // "not_applicable": the TV had nothing to stop (the title already ended there), so nothing plays either way.
-            if (!outcome.applies() && (outcome as? Outcome.Rejected)?.reason != "not_applicable") return@launch
-            val wasPlaying = nowPlaying != null
-            nowPlaying = null
-            paused = false
-            if (wasPlaying) finishPlaybackTracking()
+            // The TV had nothing to stop (the title already ended there), so nothing plays either way.
+            if (!outcome.applies() && !outcome.nothingPlaying()) return@launch
+            clearNowPlaying()
         }
+    }
+
+    /** The TV answered that it has no player open. */
+    private fun Outcome.nothingPlaying() = (this as? Outcome.Rejected)?.reason in NOTHING_PLAYING_REASONS
+
+    private fun clearNowPlaying() {
+        val wasPlaying = nowPlaying != null
+        nowPlaying = null
+        paused = false
+        playingTvDeviceId = null
+        if (wasPlaying) finishPlaybackTracking()
     }
 
     fun selectTv(tv: PairedTv) {
@@ -3573,7 +3646,8 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     }
 
     private suspend fun ensurePlayable(item: LibraryItem): LibraryItem? {
-        if (item.sourceKind == "web") return store.get(item.id) ?: item
+        // The TV plays web and Telegram titles itself; there is no file on this phone to prepare (#248).
+        if (item.sourceKind == "web" || item.sourceKind == "telegram") return store.get(item.id) ?: item
         if (store.hasLocalBytes(item) || store.openPfd(item) != null) return store.get(item.id) ?: item
         if (!transfersAllowed()) {
             status = transferBlockReason()
@@ -3628,6 +3702,18 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     /** Avoids re-syncing repeatedly if a TV is playing a title that is not in this profile's library. */
     private var unmatchedPlayingKey: String? = null
 
+    private fun takeTvSubtitle(report: TvPlayback) {
+        if (tvSubtitle != report.subtitle) tvSubtitle = report.subtitle
+        if (tvSubtitleTracks != report.subtitleTracks) tvSubtitleTracks = report.subtitleTracks
+    }
+
+    /** Shows another subtitle on the TV playing now, by the id it reported; null turns subtitles off. */
+    fun selectTvSubtitle(id: String?) {
+        enqueue("subtitle_track", arguments = buildJsonObject { put("id", id) })
+        // Shown at once; the TV's next report confirms it.
+        tvSubtitle = tvSubtitleTracks?.firstOrNull { it.id == id } ?: if (id == null) TvSubtitle("off") else tvSubtitle
+    }
+
     private fun applyTvPlaybackReport(deviceId: String, report: TvPlayback): Boolean {
         if (castPlaybackOwned) return false
         val current = nowPlayingState
@@ -3646,6 +3732,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
             }
             is TvFollow.Playing -> {
                 if (current != null) {
+                    takeTvSubtitle(report)
                     playingTvDeviceId = deviceId
                     recordTvPosition(report)
                     if (paused != follow.paused) paused = follow.paused
@@ -3659,6 +3746,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                     playingTvDeviceId = deviceId
                     beginPlaybackTracking(other, confirmedStart = true)
                     recordTvPosition(report)
+                    takeTvSubtitle(report)
                     nowPlaying = other
                     paused = follow.paused
                     true

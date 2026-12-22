@@ -11,6 +11,8 @@ data class HouseholdProfile(
     @kotlinx.serialization.SerialName("pin_set") val pinSet: Boolean = false,
     @SerialName("ui_language") val uiLanguage: String = "en",
     @SerialName("ui_language_override") val uiLanguageOverride: String? = null,
+    /** How this profile's subtitles look on the TVs (#241); null or absent means the defaults. See [SubtitleStyle]. */
+    @SerialName("subtitle_style") val subtitleStyle: kotlinx.serialization.json.JsonElement? = null,
 )
 
 /** GET /api/relay/usage (spec 003 US4). */

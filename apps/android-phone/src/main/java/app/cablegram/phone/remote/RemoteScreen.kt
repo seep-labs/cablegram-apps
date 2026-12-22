@@ -91,6 +91,17 @@ fun RemoteScreen(viewModel: PhoneViewModel) {
             Slider(value = volume, onValueChange = { dragging = true; volume = it }, onValueChangeFinished = { dragging = false; viewModel.remoteVolume((volume * 100).toInt()) })
             Text(ui.getString(R.string.ui_drag_to_set_the_volume_to_448bd2, ((volume * 100).toInt()).toString()), color = VlcMuted, style = MaterialTheme.typography.bodySmall)
         }
+        var styling by remember { mutableStateOf(false) }
+        // The Subtitles screen of the title playing now (its track, timing and look); the look alone when nothing plays.
+        val playing = viewModel.nowPlaying
+        OutlinedButton(
+            onClick = { if (playing != null) { viewModel.openItem(playing); viewModel.subtitleHubOpen = true } else styling = true },
+            modifier = Modifier.fillMaxWidth().maestro("remote_subtitles"),
+        ) {
+            Icon(Icons.Default.Subtitles, null); Spacer(Modifier.width(8.dp))
+            Text(androidx.compose.ui.res.stringResource(if (playing != null) R.string.subtitle_hub_title else R.string.subtitle_style_title))
+        }
+        if (styling) SubtitleStyleDialog(viewModel, null) { styling = false }
         viewModel.remoteStatus?.let { StatusNote(it) }
         Text(
             if (viewModel.isCustomServer) ui.getString(R.string.ui_commands_go_through_your_server_keep_the_tv_connec_9e2c9b)

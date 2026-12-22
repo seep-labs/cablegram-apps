@@ -1,17 +1,18 @@
 import "./abort-polyfill"; // first, before anything creates an AbortController
 import "./style.css";
 import { keepFitted } from "./fit-window";
-import { ApiError, createApi, isPhoneTelegramUrl, preflight, relayMessage } from "./api";
+import { ApiError, createApi, isPhoneTelegramUrl, preflight, relayMessage, relayUrl, servingPhone, withChannelPosters } from "./api";
 import { API_BASE, LOADING_CLIP_URL, WEB_APP_BASE } from "./config";
 import {
   ASPECTS, AUTO_HIDE_MS, formatSpeed, formatTime, hideControls, initialHud, menuOpen, menuOptions, reduceHud, SCRUB_COMMIT_MS,
-  SEEK_FLASH_MS, SEEK_STEP_MS, SPEEDS, timelineActive,
+  SEEK_FLASH_MS, SEEK_STEP_MS, SPEEDS, SUBTITLE_STYLE_ROWS, timelineActive,
 } from "./hud";
 import type { Aspect, DpadKey, HudContext, HudEffect, HudState, HudTrack, SettingsRow } from "./hud";
 import {
   allGenres, allTitles, buildShelves, displayTitle, entryBackdrop, entryHint, entryIds, entryInMyList, entryMetadata, entryOverview,
   entryProgress, entryRemaining, entrySourceBadge, entryUnavailable, episodeBadge, episodeCaption, metadataParts, monogram, nextEpisode,
   placeholderColors, privateThumbnail, progressFraction, remainingLabel, seasonSummary, showTitle, sourceBadge, TITLES_SORT_LABEL, TITLES_SORTS, toEntries,
+  settled,
 } from "./library";
 import type { Entry, LibraryType, Show, TitlesSort } from "./library";
 import { focusEl, focusFirst, keyFromEvent, moveFocus, registerPlatformKeys } from "./nav";
@@ -25,15 +26,20 @@ import type { ByteSource } from "tv-media";
 import type { TelegramRef } from "./telegram-identity";
 import { checkCode, clearSession, moveSession, newTvKeys, openSealed, saveSession, savedSession, takeAllSessions, takeSession } from "./telegram-link";
 import { DiscoveryController, DiscoveryStore } from "./telegram-discovery";
-import { formatFloodWaitMinutes, mapTelegramError, runQrSignInLoop, verifyTelegramUserIdMatch } from "./telegram-standalone";
+import { NO_PROXY_NOTE, formatFloodWaitMinutes, mapTelegramError, runQrSignInLoop, verifyTelegramUserIdMatch } from "./telegram-standalone";
 import { renderTelegramSection } from "./telegram-section";
 import type { EngineHandle } from "./engine-adapter";
-import { cueText, parseVtt, saveChoice, savedChoice, startWithSmart } from "./subtitles";
+import {
+  applySubtitleStyle, cueText, cycleSubtitleStyle, parseVtt, saveChoice, savedChoice, startWithSmart, subtitleStyleValue,
+  subtitleLanguage, subtitleTrackKeys, textTrackCues,
+} from "./subtitles";
+import type { SubtitleStyle } from "./subtitles";
 import type { Cue, SmartSubtitle } from "./subtitles";
 import * as store from "./session";
 import { startLive } from "./live";
 import type { Live, LiveChange } from "./live";
-import { createPlaybackReporter } from "./playback-reporter";
+import { createPlaybackReporter, PLAYBACK_REFRESH_MS } from "./playback-reporter";
+import type { ReportedSubtitle } from "./playback-reporter";
 import type { Account } from "./session";
 import type { DeviceSession, Playback, Profile, SwitchRequest, Title } from "./types";
 
@@ -368,6 +374,7 @@ async function telegramQrSignInScreen(
       brandMark(),
       h("div", "screen-title", "Sign in with Telegram"),
       statusEl,
+      h("div", "settings-text small", NO_PROXY_NOTE),
       h("div", "row-buttons", undefined, [
         button("Use phone number instead", () => {
           cancelled = true;
@@ -392,7 +399,7 @@ async function telegramQrSignInScreen(
       ? formatFloodWaitMinutes(mapped.floodSeconds)
       : String((e as Error)?.message ?? "").includes("QR_EXPIRED_5M")
         ? "QR code expired. Try again."
-        : "Telegram sign-in failed.";
+        : `Telegram sign-in failed. ${NO_PROXY_NOTE}`;
     void backend.disconnect();
     errorScreen("Sign in with Telegram", msg, [
       button("Try again", () => pair(canCancel), "raised", true),
@@ -970,6 +977,8 @@ let liveWasDown = false;
 let switchNudge: (() => void) | null = null;
 /** Active player's live subtitle reloader, cleared when leaving the player. */
 let reloadSubtitles: (() => void) | null = null;
+/** Active player's hook for a subtitle look changed elsewhere (the phone or another TV), cleared when leaving it. */
+let restyleSubtitles: ((style: SubtitleStyle) => void) | null = null;
 const playbackReporter = createPlaybackReporter((report) => api.reportPlayback(report));
 let refreshing = false;
 let refreshAgain = false;
@@ -982,6 +991,8 @@ function ensureLive(account: Account) {
   stopLive();
   liveSession = account.sessionId;
   const token = account.token;
+  // Nothing plays when the TV starts taking commands: replace whatever "paused" the server kept from before.
+  if (!playerOnShow()) playbackReporter.stopped();
   live = startLive({
     ticket: () => api.socketTicket(token),
     socketUrl: (ticket) => api.socketUrl(ticket),
@@ -1021,7 +1032,8 @@ async function refreshQuietly() {
   if (refreshing) { refreshAgain = true; return; }
   refreshing = true;
   try {
-    const next = await api.catalog(entry.profile.id);
+    // The same ticket gives the same poster URLs, so an unchanged catalog still compares equal.
+    const next = await channelPosters(await api.catalog(entry.profile.id), entry.account);
     if (current !== entry || playerOnShow()) return;
     if (JSON.stringify(next) !== JSON.stringify(videos)) {
       videos = next;
@@ -1090,7 +1102,10 @@ async function refreshProfilesQuietly() {
   const entry = current;
   if (entry) {
     const same = entries.filter((x) => x.profile.id === entry.profile.id && x.account.sessionId === entry.account.sessionId)[0];
-    if (same) entry.profile = same.profile;
+    if (same) {
+      entry.profile = same.profile;
+      restyleSubtitles?.(same.profile.subtitleStyle);
+    }
     else if (!playerOnShow()) { current = null; videos = []; picker(); return; } // that profile was deleted
   }
   if (root.querySelector(".picker")) {
@@ -1126,12 +1141,34 @@ interface LibraryState {
 let libraryState: LibraryState = { rail: "home", type: "all", genre: null, show: null, focusId: null };
 let videos: Title[] = [];
 
+/** #245: one relay ticket for channel posters, per account and phone (the server's last 6 hours). */
+let posterTicket: { sessionId: string; phoneId: string; ticket: string; at: number } | undefined;
+const POSTER_TICKET_MS = 5 * 3600_000;
+
+/** Library channel photos come from the phone through the relay; anything going wrong leaves the catalog posters. */
+async function channelPosters(list: Title[], account: Account): Promise<Title[]> {
+  if (!list.some((t) => t.channelPosterMessageId != null)) return list;
+  try {
+    if (!(await api.server()).features.relay) return list;
+    const telegram = list.flatMap((t) => t.sources).find((s) => s.kind === "telegram" && !!s.servingDeviceId);
+    const phone = servingPhone(await api.devices(), telegram?.servingDeviceId);
+    if (!phone) return list;
+    if (!posterTicket || posterTicket.sessionId !== account.sessionId || posterTicket.phoneId !== phone.id || Date.now() - posterTicket.at > POSTER_TICKET_MS) {
+      posterTicket = { sessionId: account.sessionId, phoneId: phone.id, ticket: await api.relayTicket(phone.id), at: Date.now() };
+    }
+    const { phoneId, ticket } = posterTicket;
+    return withChannelPosters(list, (id) => relayUrl(api.baseUrl(), phoneId, `poster/${encodeURIComponent(id)}`, account.lanCapability, ticket));
+  } catch {
+    return list;
+  }
+}
+
 async function loadLibrary() {
   const entry = current;
   if (!entry) { picker(); return; }
   if (!videos.length) loading();
   try {
-    videos = await api.catalog(entry.profile.id);
+    videos = await channelPosters(await api.catalog(entry.profile.id), entry.account);
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) { forgetAccount(entry.account.sessionId); stopLive(); current = null; void loadProfiles(); return; }
     errorScreen("Can't load your library", "Check the TV's internet connection and try again.",
@@ -1373,6 +1410,7 @@ function libraryScreen() {
       const c = posterCard({
         id: ep.id, shelf: "episodes", title: showTitle(ep), caption: episodeCaption(ep),
         poster: ep.isPrivate ? privateThumbnail(ep.id) : ep.backdropUrl ?? ep.posterUrl ?? showEntry.poster,
+        fallbackPoster: ep.isPrivate || ep.backdropUrl ? undefined : ep.posterFallbackUrl ?? showEntry.posterFallback,
         progress: progressFraction(ep), landscape: true, badge: episodeBadge(ep), sourceBadge: sourceBadge(ep.sourceKinds), unavailable: ep.unavailable,
         first: i === 0, onFocus: () => { describeEpisode(ep); libraryState = { ...st, focusId: ep.id }; }, onSelect: () => play(ep),
       });
@@ -1424,6 +1462,7 @@ function libraryScreen() {
       grid.appendChild(posterCard({
         id: e.id, shelf: "titles", title: e.title, caption: e.title,
         poster: e.kind === "movie" ? (e.video.isPrivate ? privateThumbnail(e.video.id) : e.video.posterUrl) : e.show.poster,
+        fallbackPoster: e.kind === "movie" ? e.video.posterFallbackUrl : e.show.posterFallback,
         progress: entryProgress(e), inMyList: entryInMyList(e),
         badge: isShow ? (e.show.episodes.length === 1 ? episodeBadge(e.show.episodes[0]) : undefined) ?? `${e.show.episodes.length} EP` : undefined,
         sourceBadge: entrySourceBadge(e), unavailable: entryUnavailable(e), first: false,
@@ -1486,6 +1525,7 @@ function libraryScreen() {
         const c = posterCard({
           id: e.id, shelf: shelf.id, title: e.title, caption: e.title,
           poster: e.kind === "movie" ? (e.video.isPrivate ? privateThumbnail(e.video.id) : e.video.posterUrl) : e.show.poster,
+          fallbackPoster: e.kind === "movie" ? e.video.posterFallbackUrl : e.show.posterFallback,
           progress: entryProgress(e), inMyList: entryInMyList(e),
           badge: isShow ? (e.show.episodes.length === 1 ? episodeBadge(e.show.episodes[0]) : undefined) ?? `${e.show.episodes.length} EP` : undefined,
           sourceBadge: entrySourceBadge(e), unavailable: entryUnavailable(e), first: i === 0,
@@ -1553,6 +1593,8 @@ function installLibraryKeys(rail: HTMLElement, last: () => HTMLElement | null, r
 
 interface CardSpec {
   id: string; shelf: string; title: string; caption?: string; poster?: string; progress: number; landscape?: boolean;
+  /** #245: drawn when `poster` (the phone's copy of a channel photo) can't be loaded. */
+  fallbackPoster?: string;
   badge?: string; sourceBadge?: string; unavailable?: boolean; inMyList?: boolean; first: boolean;
   onFocus: () => void; onSelect: () => void; onLong?: () => void;
 }
@@ -1568,7 +1610,11 @@ function posterCard(spec: CardSpec): HTMLElement {
     const img = document.createElement("img");
     img.src = spec.poster;
     img.alt = "";
-    img.onerror = () => { art.removeChild(img); placeholder(); };
+    let fallback = spec.fallbackPoster;
+    img.onerror = () => {
+      if (fallback) { img.src = fallback; fallback = undefined; return; }
+      art.removeChild(img); placeholder();
+    };
     art.appendChild(img);
   } else placeholder();
   // No source can play it now: the art is dimmed and a red Unavailable badge replaces the source badge.
@@ -2259,6 +2305,9 @@ async function telegramHousekeeping() {
   } catch { /* try again the next time the library opens */ }
 }
 
+/** How long Back waits for the last progress save before showing the library again. */
+const EXIT_SAVE_WAIT_MS = 3_000;
+
 /** How often a refused relay slot is retried before the player gives up (the browser's own extra range request often holds it briefly). */
 const SLOT_RETRIES = 4;
 
@@ -2270,7 +2319,10 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   const resumeAt = startAt ?? t.resumeSeconds;
   // The engine starts at the resume point itself; plain <video> seeks once its metadata is in.
   const engineStart = resumeAt && (!t.durationSeconds || resumeAt < t.durationSeconds - 10) ? resumeAt : 0;
-  const back = () => { void loadLibrary(); };
+  // The library is fetched again once the last progress save is in (or after 3 s): fetched alongside it, the catalog
+  // could still hold the old resume point, and nothing refetches it while the live connection is up (#254).
+  let exitSave: Promise<void> = Promise.resolve();
+  const back = () => { void settled(exitSave, EXIT_SAVE_WAIT_MS).then(() => loadLibrary()); };
 
   let hud: HudState = { ...initialHud };
   let started = false;
@@ -2314,9 +2366,46 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   smartTracks.forEach((s) => { parsed[s.id] = parseVtt(s.content); });
   let smartOn: string | null = startWithSmart(smartTracks[0], savedChoice(t.id)) ? smartTracks[0].id : null;
   let shownText = "";
+  // Timing fixes for the tracks inside the file (ms, by track key), saved from the phone's Subtitles screen.
+  let embeddedTimings: Record<string, number> = {};
+  // A text track the browser found in the file is drawn by the app too (its index), so the look and timing apply to it.
+  let nativeOn: string | null = null;
+  let nativeCues: Cue[] = [];
+  let nativeCueCount = -1;
+  const nativeTrackCues = (): Cue[] => {
+    const tr = nativeOn != null ? video.textTracks[Number(nativeOn)] : undefined;
+    if (!tr) return [];
+    // The browser adds cues as it reads the file; convert again only when the list grew.
+    const count = tr.cues ? tr.cues.length : 0;
+    if (count !== nativeCueCount) { nativeCueCount = count; nativeCues = textTrackCues(tr as unknown as Parameters<typeof textTrackCues>[0]); }
+    return nativeCues;
+  };
+  /** The tracks inside the file in file order: the engine's, or the browser's own text tracks. */
+  const embeddedList = (): Array<{ id: string; language: string | null; label: string }> => {
+    const out: Array<{ id: string; language: string | null; label: string }> = [];
+    if (engine) {
+      const langs = engine.subtitleLanguages();
+      engine.subtitleTracks().forEach((tr, i) => out.push({ id: tr.id ?? "", language: langs[i] ?? null, label: tr.label }));
+    }
+    for (let i = 0; i < video.textTracks.length; i++) {
+      const tr = video.textTracks[i];
+      if (tr.kind === "subtitles" || tr.kind === "captions") out.push({ id: String(i), language: tr.language || null, label: tr.label || tr.language || `Subtitle ${i + 1}` });
+    }
+    return out;
+  };
+  const embeddedKey = (id: string | null): string | null => {
+    if (!id) return null;
+    const list = embeddedList();
+    const i = list.findIndex((x) => x.id === id);
+    return i < 0 ? null : subtitleTrackKeys(list.map((x) => x.language))[i];
+  };
+  const embeddedOffsetMs = (): number => { const key = embeddedKey(embeddedOn ?? nativeOn); return key ? embeddedTimings[key] ?? 0 : 0; };
   const drawSubtitle = () => {
+    // A positive fix shows the subtitle later.
+    const shifted = video.currentTime - embeddedOffsetMs() / 1000;
     const text = smartOn && parsed[smartOn] ? cueText(parsed[smartOn], video.currentTime)
-      : embeddedOn && engine ? cueText(engine.cues(embeddedOn), video.currentTime) : "";
+      : embeddedOn && engine ? cueText(engine.cues(embeddedOn), shifted)
+      : nativeOn ? cueText(nativeTrackCues(), shifted) : "";
     if (text === shownText) return;
     shownText = text;
     subLine.textContent = "";
@@ -2324,6 +2413,25 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
     subtitleBox.style.display = text ? "" : "none";
   };
   subtitleBox.style.display = "none";
+  // The profile's subtitle look. Changed here it is saved for the phone and the other TVs; changed there it arrives with
+  // the "profiles" live hint. A hint answering this TV's own recent change is ignored, so stepping never jumps back.
+  let subtitleStyle = p.subtitleStyle;
+  let styleEditedAt = 0;
+  let styleSaveTimer = 0;
+  applySubtitleStyle(subLine, subtitleStyle);
+  const setSubtitleStyle = (style: SubtitleStyle) => {
+    subtitleStyle = style;
+    applySubtitleStyle(subLine, style);
+    p.subtitleStyle = style;
+    if (current && current.profile.id === p.id) current.profile.subtitleStyle = style;
+  };
+  const editSubtitleStyle = (style: SubtitleStyle) => {
+    setSubtitleStyle(style);
+    styleEditedAt = Date.now();
+    clearTimeout(styleSaveTimer);
+    styleSaveTimer = window.setTimeout(() => { styleSaveTimer = 0; void api.saveSubtitleStyle(p.id, subtitleStyle).catch(() => {}); }, 700);
+  };
+  restyleSubtitles = (style) => { if (Date.now() - styleEditedAt > 4_000) setSubtitleStyle(style); };
   // After a seek a slow source can take a minute: say so until the picture moves again, instead of a frozen frame.
   const seekingCard = h("div", "start-card centered", undefined, [h("div", "start-title", "Getting the picture ready…")]);
   seekingCard.style.display = "none";
@@ -2331,13 +2439,42 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   show([wrap], null);
   // After show(): it clears the timers of the screen it replaces.
   every(200, drawSubtitle);
+  // The phone's Subtitles screen follows what is on screen here (the reporter sends only a change).
+  const reportSubtitle = () => {
+    if (exited) return;
+    let current: ReportedSubtitle = { kind: "off" };
+    if (smartOn) {
+      const s = smartTracks.find((x) => x.id === smartOn);
+      current = { kind: "cablegram", id: `smart:${smartOn}`, ...(s ? { label: s.label.slice(0, 120) } : {}), text: true };
+    } else {
+      const id = embeddedOn ?? nativeOn;
+      const list = embeddedList();
+      const i = id ? list.findIndex((x) => x.id === id) : -1;
+      if (i >= 0) {
+        const key = subtitleTrackKeys(list.map((x) => x.language))[i];
+        const lang = subtitleLanguage(list[i].language);
+        current = { kind: "embedded", id: list[i].id.slice(0, 100), key, ...(lang !== "und" ? { language: lang } : {}), label: list[i].label.slice(0, 120), text: true, delay_ms: embeddedTimings[key] ?? 0 };
+      }
+    }
+    playbackReporter.subtitle(current);
+  };
+  every(1_000, reportSubtitle);
+  // Keeps the server's report fresh while the title is open, paused included (#249).
+  every(PLAYBACK_REFRESH_MS, () => { if (!document.hidden) playbackReporter.refresh(); });
   const originId = t.sources.find((s) => s.originIdentity)?.originIdentity ?? null;
   const currentVolume = () => (video.muted ? undefined : Math.round(Math.max(0, Math.min(1, video.volume)) * 100));
   const onPageHide = () => playbackReporter.stopped();
   window.addEventListener("pagehide", onPageHide);
   const refreshSubtitles = async () => {
-    const next = await api.subtitles(t.id).catch(() => null);
-    if (!next || exited || !document.body.contains(wrap)) return;
+    const fetched = await api.subtitlePlayback(t.id).catch(() => null);
+    if (!fetched || exited || !document.body.contains(wrap)) return;
+    if (JSON.stringify(fetched.embeddedTimings) !== JSON.stringify(embeddedTimings)) {
+      embeddedTimings = fetched.embeddedTimings;
+      shownText = "\u0000";
+      drawSubtitle();
+      reportSubtitle();
+    }
+    const next = fetched.tracks;
     const same = next.length === smartTracks.length && next.every((s, i) => s.id === smartTracks[i].id && s.content === smartTracks[i].content && s.label === smartTracks[i].label);
     if (same) return;
     smartTracks = next;
@@ -2346,6 +2483,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
     if (smartTracks[0]) {
       smartOn = smartTracks[0].id;
       embeddedOn = null;
+      nativeOn = null;
       for (let i = 0; i < video.textTracks.length; i++) video.textTracks[i].mode = "disabled";
       saveChoice(t.id, { off: false, smartId: smartTracks[0].id });
     } else if (smartOn) {
@@ -2357,6 +2495,8 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   };
   const onSubtitleHint = () => { void refreshSubtitles(); };
   reloadSubtitles = onSubtitleHint;
+  // The saved timing fixes for tracks inside the file (the saved Cablegram subtitle came with the playback).
+  onSubtitleHint();
 
   const positionMs = () => (isFinite(video.currentTime) ? video.currentTime * 1000 : 0);
   const durationMs = () => (isFinite(video.duration) ? video.duration * 1000 : (t.durationSeconds ?? 0) * 1000);
@@ -2390,6 +2530,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   const selectedSubtitle = (): string | null => {
     if (smartOn) return `smart:${smartOn}`;
     if (embeddedOn) return embeddedOn;
+    if (nativeOn) return nativeOn;
     for (let i = 0; i < video.textTracks.length; i++) if (video.textTracks[i].mode === "showing") return String(i);
     return null;
   };
@@ -2489,7 +2630,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
         });
         return el;
       };
-      const panel = h("div", "menu-panel", undefined, [
+      const panel = h("div", "menu-panel settings", undefined, [
         h("div", "menu-title", "Player Settings"),
         h("div", "menu-sub", "Left / Right or Click to adjust"),
         row("speed", "Playback Speed", formatSpeed(speed), hud.settingsRow === "speed", () => {
@@ -2500,7 +2641,12 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
           const idx = ASPECTS.indexOf(aspect);
           apply([{ type: "aspect", mode: ASPECTS[(idx + 1) % ASPECTS.length] }]);
         }),
-      ]);
+        h("div", "menu-heading", "Subtitle look"),
+      ].concat(([["subSize", "Size"], ["subColor", "Color"], ["subBackground", "Background"], ["subEdge", "Edge"], ["subBold", "Bold"]] as [SettingsRow, string][])
+        .map(([key, title]) => {
+          const field = SUBTITLE_STYLE_ROWS[key]!;
+          return row(key, title, subtitleStyleValue(subtitleStyle, field), hud.settingsRow === key, () => apply([{ type: "subtitleStyle", field, delta: 1 }]));
+        })));
       panel.addEventListener("click", (e) => e.stopPropagation());
       menu.appendChild(panel);
     }
@@ -2530,6 +2676,9 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
     clearTimeout(hideTimer); clearTimeout(flashTimer); clearTimeout(scrubTimer);
     window.removeEventListener("pagehide", onPageHide);
     if (reloadSubtitles === onSubtitleHint) reloadSubtitles = null;
+    restyleSubtitles = null;
+    // Leaving straight after a change still saves it.
+    if (styleSaveTimer) { clearTimeout(styleSaveTimer); void api.saveSubtitleStyle(p.id, subtitleStyle).catch(() => {}); }
     playbackReporter.stopped();
   });
 
@@ -2541,7 +2690,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
     if (exited) return;
     exited = true;
     playbackReporter.stopped();
-    void save("stopped");
+    exitSave = save("stopped");
     if (engine) engine.destroy();
     else {
       video.removeAttribute("src");
@@ -2560,6 +2709,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
         case "seekTo": video.currentTime = e.positionMs / 1000; break;
         case "speed": speed = e.rate; video.playbackRate = e.rate; break;
         case "aspect": aspect = e.mode; applyAspect(); break;
+        case "subtitleStyle": editSubtitleStyle(cycleSubtitleStyle(subtitleStyle, e.field, e.delta)); break;
         case "audio": {
           if (engine) { if (e.id) engine.selectAudio(e.id); break; }
           const list = v.audioTracks;
@@ -2570,7 +2720,10 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
           const id = e.id;
           smartOn = id && id.indexOf("smart:") === 0 ? id.slice(6) : null;
           embeddedOn = id && id.indexOf(EMBEDDED) === 0 ? id : null;
-          for (let i = 0; i < video.textTracks.length; i++) video.textTracks[i].mode = String(i) === id ? "showing" : "disabled";
+          // The browser's own track is read ("hidden") and drawn by the app, in the profile's look and with its timing fix.
+          nativeOn = id && !smartOn && !embeddedOn ? id : null;
+          nativeCueCount = -1;
+          for (let i = 0; i < video.textTracks.length; i++) video.textTracks[i].mode = String(i) === id ? "hidden" : "disabled";
           // Remembered per video, and for which Cablegram subtitle, so a newly added one still shows next time.
           if (smartTracks[0]) saveChoice(t.id, { off: !smartOn, smartId: smartTracks[0].id });
           drawSubtitle();

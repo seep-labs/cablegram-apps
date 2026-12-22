@@ -56,6 +56,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -217,7 +218,9 @@ internal fun SubtitleFlow(viewModel: PhoneViewModel, item: LibraryItem, onClose:
             Text(ui.getString(R.string.ui_subtitles_0ee695), color = Color.White, style = MaterialTheme.typography.headlineSmall)
             Text(item.title, color = VlcMuted)
         }
-        if (!adjusting && stage != SubtitleStage.Setup) TextButton(onClick = { cancelSearch(); stage = SubtitleStage.Setup }) { Text(ui.getString(R.string.ui_subtitle_accounts_9602a0)) }
+        if (!adjusting) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (stage != SubtitleStage.Setup) TextButton(onClick = { cancelSearch(); stage = SubtitleStage.Setup }) { Text(ui.getString(R.string.ui_subtitle_accounts_9602a0)) }
+        }
         when (val s = stage) {
             SubtitleStage.Setup -> SubtitleProviderSetup(viewModel, onDone = { search() })
             SubtitleStage.Searching -> {

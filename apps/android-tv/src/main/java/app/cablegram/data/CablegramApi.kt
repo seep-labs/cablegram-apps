@@ -11,6 +11,7 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaType
@@ -57,6 +58,9 @@ class CablegramApi(
      */
     private val lanStream: (String) -> String? = { it },
 ) {
+    /** #245: a channel post's photo already on this TV, by title id and message id (see [ChannelPosterCache]). */
+    @Volatile var channelPoster: (itemId: String, messageId: Long) -> String? = { _, _ -> null }
+
     private val initialBaseUrl = baseUrl
     private val baseUrl: String get() = serverUrl?.invoke() ?: initialBaseUrl
     private val json = Json { ignoreUnknownKeys = true }
@@ -288,6 +292,13 @@ class CablegramApi(
                 val localPosterUrl = if (phone != null && !source?.originIdentity.isNullOrBlank()) {
                     lanPosterUrl(phone, "poster/${source?.originIdentity}", lanCapability)
                 } else null
+                // #245: a library channel post's photo comes first: from this TV's own Telegram, else from the phone
+                // that serves the title (it keeps the photo as the title's poster), else the catalog poster below.
+                val ownChannelPoster = item.channelPoster?.let { channelPoster(item.id, it.messageId) }
+                val phoneChannelPoster = if (item.channelPoster != null && ownChannelPoster == null) {
+                    phone?.let { lanPosterUrl(it, "poster/${item.id}", lanCapability) }
+                } else null
+                val catalogPoster = item.posterUrl ?: localPosterUrl
                 Video(
                     id = item.id,
                     title = item.title,
@@ -296,7 +307,9 @@ class CablegramApi(
                     durationSeconds = item.durationSeconds ?: item.progress?.durationSeconds,
                     // A private title's artwork (a frame from the phone, a web page's thumbnail) is
                     // never shown on the TV. Local posters also cover failed uploads.
-                    posterUrl = if (isPrivate) null else item.posterUrl ?: localPosterUrl,
+                    posterUrl = if (isPrivate) null else ownChannelPoster ?: phoneChannelPoster ?: catalogPoster,
+                    // The phone may be out of reach: the catalog poster then, rather than none.
+                    posterFallbackUrl = if (isPrivate || phoneChannelPoster == null) null else catalogPoster,
                     backdropUrl = if (isPrivate) null else item.backdropUrl,
                     genres = item.genres,
                     director = item.director,
@@ -335,6 +348,12 @@ class CablegramApi(
 
     suspend fun getProfiles(token: String): ProfileLibrary =
         execute(authenticatedRequest("api/profiles", token).get().build())
+
+    /** The profile's subtitle look, shared with the phone and other TVs; the server tells them to read it again. */
+    suspend fun saveSubtitleStyle(profileId: String, style: app.cablegram.player.SubtitleStyle, token: String) {
+        val body = json.encodeToString(buildJsonObject { put("subtitle_style", style.toJson()) })
+        executeNoContent(authenticatedRequest("api/profiles/$profileId/subtitle-style", token).patch(body.toRequestBody(jsonMediaType)).build())
+    }
 
     suspend fun createProfile(name: String, token: String) {
         val body = json.encodeToString(buildJsonObject { put("name", name); put("profileType", "adult") })
@@ -460,6 +479,17 @@ class CablegramApi(
                         put("season_number", hint.season)
                         put("episode_number", hint.episode)
                     }
+                    // #245: the post's own details; the server then needs no TMDB call for this video.
+                    hint.card?.let { card ->
+                        put("card", buildJsonObject {
+                            put("title", card.title)
+                            card.year?.let { put("year", it) }
+                            if (card.genres.isNotEmpty()) put("genres", kotlinx.serialization.json.JsonArray(card.genres.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+                            card.runtimeMinutes?.let { put("runtime_minutes", it) }
+                            card.overview?.let { put("overview", it) }
+                        })
+                    }
+                    hint.posterMessageId?.let { put("poster_message_id", it) }
                 }
             }))
         })
@@ -496,6 +526,8 @@ class CablegramApi(
             report.originId?.let { put("origin_id", it) }
             report.positionMs?.let { put("position_ms", it) }
             report.volume?.let { put("volume", it.coerceIn(0, 100)) }
+            report.subtitle?.let { put("subtitle", it.toJson(withDelay = true)) }
+            report.subtitleTracks?.let { tracks -> put("subtitle_tracks", buildJsonArray { tracks.take(40).forEach { add(it.toJson(withDelay = false)) } }) }
             put("seq", report.seq)
         })
         executeNoContent(authenticatedRequest("api/control/playback", token).put(body.toRequestBody(jsonMediaType)).build())
@@ -613,9 +645,12 @@ class CablegramApi(
     }
 
     /** Saved Cablegram subtitle tracks for [videoId], already synchronized. */
-    suspend fun fetchSmartSubtitles(videoId: String, token: String): List<SubtitleTrack> {
-        if (cachedCapabilities?.features?.subtitles == false) return emptyList()
-        return execute<SubtitlePlaybackResponse>(authenticatedRequest("api/subtitles/playback/item/$videoId", token).get().build()).subtitles
+    suspend fun fetchSmartSubtitles(videoId: String, token: String): List<SubtitleTrack> = fetchSubtitlePlayback(videoId, token).subtitles
+
+    /** The saved Cablegram subtitles and the timing fixes for tracks inside the file. */
+    suspend fun fetchSubtitlePlayback(videoId: String, token: String): SubtitlePlaybackResponse {
+        if (cachedCapabilities?.features?.subtitles == false) return SubtitlePlaybackResponse()
+        return execute(authenticatedRequest("api/subtitles/playback/item/$videoId", token).get().build())
     }
 
     private suspend fun resolvePlayback(
@@ -1435,7 +1470,12 @@ private data class CatalogItemDto(
     val sources: List<CatalogSourceDto> = emptyList(),
     val progress: CatalogProgressDto? = null,
     val collections: List<CollectionRef> = emptyList(),
+    @kotlinx.serialization.SerialName("channel_poster") val channelPoster: ChannelPosterDto? = null,
 )
+
+/** #245: the library channel message whose photo is the title's poster. */
+@Serializable
+private data class ChannelPosterDto(@kotlinx.serialization.SerialName("message_id") val messageId: Long)
 
 @Serializable
 private data class CatalogSourceDto(
@@ -1603,4 +1643,15 @@ internal fun episodeFromFileName(name: String?): Pair<Int, Int>? {
     val season = (match.groupValues[1].ifEmpty { match.groupValues[3] }).toIntOrNull() ?: return null
     val episode = (match.groupValues[2].ifEmpty { match.groupValues[4] }).toIntOrNull() ?: return null
     return season to episode
+}
+
+/** Only the fields the server accepts, with the bounds it checks (a value it cannot read drops only that field). */
+private fun ReportedSubtitle.toJson(withDelay: Boolean) = buildJsonObject {
+    put("kind", kind)
+    id?.take(100)?.let { put("id", it) }
+    key?.let { put("key", it) }
+    language?.take(20)?.let { put("language", it) }
+    label?.take(120)?.let { put("label", it) }
+    text?.let { put("text", it) }
+    if (withDelay) delayMs?.let { put("delay_ms", it.coerceIn(-1_200_000L, 1_200_000L)) }
 }

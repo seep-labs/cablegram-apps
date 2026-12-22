@@ -154,6 +154,12 @@ final class FakeTelegramApi: TelegramApi, @unchecked Sendable {
     }
     func logOut() async throws { try record("logOut") }
     func close() async { try? record("close") }
+    private let proxyLock = NSLock()
+    private var _proxiesUsed: [TelegramProxy?] = []
+    var proxiesUsed: [TelegramProxy?] { proxyLock.withLock { _proxiesUsed } }
+    var pingMillis: Int64 = 120
+    func useProxy(_ proxy: TelegramProxy?) async throws { proxyLock.withLock { _proxiesUsed.append(proxy) } }
+    func pingProxy(_ proxy: TelegramProxy) async throws -> Int64 { pingMillis }
 
     func joinCommunityChannel(_ channel: CablegramChannel) async throws {
         if let hook = joinHook { try await hook(channel); return }

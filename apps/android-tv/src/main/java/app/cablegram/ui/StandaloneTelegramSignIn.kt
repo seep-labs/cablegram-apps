@@ -133,6 +133,7 @@ fun TelegramSignInConsentScreen(
             OutlinedButton(onClick = onPairWithPhone) {
                 Text(ui.getString(R.string.tg_pair_with_phone))
             }
+            ProxyEntryButton()
         }
     }
 }
@@ -174,6 +175,7 @@ fun TelegramQrSignInScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Button(onClick = onUsePhoneNumber, modifier = Modifier.focusRequester(firstFocus)) { Text(ui.getString(R.string.tg_use_phone_number)) }
                 OutlinedButton(onClick = onCancel) { Text(ui.getString(R.string.ui_cancel_19766e)) }
+                ProxyEntryButton()
             }
         }
         Box(
@@ -262,5 +264,15 @@ fun TelegramPhoneSignInScreen(
                 OutlinedButton(onClick = onCancel) { Text(ui.getString(R.string.ui_cancel_19766e)) }
             }
         }
+    }
+}
+
+/** "Can't connect? Use a proxy", or the proxy in use: where Telegram is blocked, sign-in never starts without one (issue #242). */
+@Composable
+internal fun ProxyEntryButton() {
+    val ui = androidx.compose.ui.platform.LocalContext.current.resources
+    val saved by app.cablegram.telegram.TelegramProxies.saved.collectAsState()
+    OutlinedButton(onClick = { app.cablegram.TvProxyRequests.panelOpen = true }) {
+        Text(saved?.takeIf { it.enabled }?.let { ui.getString(R.string.proxy_via, it.address) } ?: ui.getString(R.string.proxy_entry))
     }
 }

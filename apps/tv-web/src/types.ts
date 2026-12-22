@@ -1,6 +1,11 @@
+import type { SubtitleStyle } from "./subtitles";
 export interface DeviceSession { sessionId: string; pin: string; pairingToken: string; expiresAt: string }
 export interface PairingStatus { status: string; accessToken?: string; lanCapability?: string }
-export interface Profile { id: string; name: string; pinSet: boolean; avatarUrl?: string }
+export interface Profile {
+  id: string; name: string; pinSet: boolean; avatarUrl?: string;
+  /** How this profile's subtitles look on every TV; the defaults when the server has none. */
+  subtitleStyle: SubtitleStyle;
+}
 export interface Source {
   kind?: string; originIdentity?: string; isPrivate: boolean; servingDeviceId?: string;
   availability?: string; archiveState?: string;
@@ -16,6 +21,10 @@ export interface Title {
   unavailable?: boolean;
   /** The account's own collections this title is in (Kids, Favourites…), from the catalog. */
   collections?: { id: string; name: string }[];
+  /** #245: the library channel post whose photo is the poster; the phone keeps that photo. */
+  channelPosterMessageId?: number;
+  /** #245: the catalog poster, drawn when the phone's copy of the photo can't be loaded. */
+  posterFallbackUrl?: string;
 }
 export interface Device { id: string; kind: string; revokedAt?: string; telegramSection?: boolean; profileLockDisabled?: boolean }
 export interface MeInfo {

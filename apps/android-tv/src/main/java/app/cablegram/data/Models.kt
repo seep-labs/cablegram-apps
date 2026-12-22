@@ -142,6 +142,8 @@ data class Profile(
     @JsonNames("avatar_url")
     @SerialName("avatarUrl") val avatarUrl: String? = null,
     @SerialName("ui_language") val uiLanguage: String = "en",
+    /** How this profile's subtitles look (#241); null or absent means the defaults. See [app.cablegram.player.SubtitleStyle]. */
+    @SerialName("subtitle_style") val subtitleStyle: JsonElement? = null,
 ) {
     fun resolvedAvatarUrl(apiBaseUrl: String = BuildConfig.API_BASE_URL): String? {
         val url = avatarUrl?.trim().orEmpty()
@@ -217,6 +219,8 @@ data class Video(
     val resolution: String? = null,
     val overview: String? = null,
     @SerialName("poster_url") val posterUrl: String? = null,
+    /** #245: the poster to draw when [posterUrl] (a channel photo on the phone) can't be loaded. */
+    @SerialName("poster_fallback_url") val posterFallbackUrl: String? = null,
     @SerialName("backdrop_url") val backdropUrl: String? = null,
     val genres: List<String> = emptyList(),
     val cast: List<String> = emptyList(),
@@ -461,7 +465,14 @@ data class SubtitleTrack(
 )
 
 @Serializable
-data class SubtitlePlaybackResponse(val subtitles: List<SubtitleTrack> = emptyList())
+data class SubtitlePlaybackResponse(
+    val subtitles: List<SubtitleTrack> = emptyList(),
+    /** Timing fixes for tracks inside the file, by [EmbeddedSubtitleKeys] key. */
+    val embeddedTimings: List<EmbeddedTiming> = emptyList(),
+)
+
+@Serializable
+data class EmbeddedTiming(val track: String, val offsetMs: Long)
 
 @Serializable
 private data class ApiError(

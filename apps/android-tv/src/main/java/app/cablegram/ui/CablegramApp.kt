@@ -1,5 +1,6 @@
 package app.cablegram.ui
 
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.activity.compose.LocalActivity
 
 import android.graphics.Bitmap
@@ -218,7 +219,7 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                         PairingScreen(
                             screen.session,
                             screen.nameRequired,
-                            viewModel::retry,
+                            viewModel::newPin,
                             viewModel::cancelProfilePairing,
                             canCancel = viewModel.hasProfiles,
                             tvLanIp = viewModel.tvLanIp,
@@ -353,7 +354,19 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                     onClipStarted = { viewModel.signatureClipStarted(screen.signatureAttemptId) },
                     onStartNow = { viewModel.startReadyPlaybackNow(screen.signatureAttemptId) },
                 )
-                is ScreenState.Player -> PlayerScreen(
+                is ScreenState.Player -> {
+                    // Keeps the server's playback report fresh while a title is open, paused included; it stops when
+                    // the app leaves the screen, so the phone sees the report age and stops showing a gone player (#249).
+                    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+                    LaunchedEffect(lifecycle) {
+                        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                            while (true) {
+                                kotlinx.coroutines.delay(app.cablegram.data.PlaybackStateReporter.REFRESH_MS)
+                                viewModel.refreshPlaybackReport()
+                            }
+                        }
+                    }
+                    PlayerScreen(
                     videoId = screen.video.id,
                     title = screen.video.displayTitle(),
                     playback = screen.playback,
@@ -376,8 +389,12 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                     onRenewPlayback = { viewModel.renewPlayback(screen.video.id) },
                     subtitleRefreshVersion = viewModel.subtitleRefreshVersion,
                     onReloadSubtitles = { viewModel.fetchPlayingSubtitles(screen.video.id) },
+                    onSubtitleReport = viewModel::reportSubtitles,
                     onBack = viewModel::closePlayer,
+                    subtitleStyle = viewModel.subtitleStyle,
+                    onSubtitleStyleChange = viewModel::changeSubtitleStyle,
                 )
+                }
                 is ScreenState.TelegramPassword -> TelegramPasswordScreen(
                     status = viewModel.telegram.status.collectAsState().value,
                     onPassword = viewModel.telegram::submitPassword,
@@ -406,6 +423,11 @@ fun CablegramApp(viewModel: CablegramViewModel) {
         }
     }
     TelegramPhoneLoginPrompt(viewModel)
+    // Issue #242: over every screen, so it can be set before pairing or Telegram sign-in.
+    if (app.cablegram.TvProxyRequests.panelOpen) {
+        TelegramProxyPanel(deviceId = viewModel.ownDeviceId(), onClose = { app.cablegram.TvProxyRequests.panelOpen = false })
+    }
+    ReceivedProxyDialog()
 }
 
 @Composable
