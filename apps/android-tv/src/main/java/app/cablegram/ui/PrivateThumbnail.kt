@@ -20,3 +20,6 @@ internal fun privateThumbnail(key: String): Int = privateThumbnails[Math.floorMo
 
 /** What a card draws for [this]: its poster URL, or for a private title the stand-in drawable. */
 internal fun Video.posterModel(): Any? = if (isPrivate) privateThumbnail(id) else posterUrl?.takeIf { it.isNotBlank() }
+
+/** #245: what to draw when [posterModel] can't be loaded (a phone that is out of reach). */
+internal fun Video.posterFallbackModel(): Any? = if (isPrivate) null else posterFallbackUrl?.takeIf { it.isNotBlank() }

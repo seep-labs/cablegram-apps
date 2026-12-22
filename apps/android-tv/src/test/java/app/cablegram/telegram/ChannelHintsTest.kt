@@ -52,4 +52,61 @@ class ChannelHintsTest {
         assertEquals(emptyList<TgTmdbHint>(), ChannelHints.from(note("⏳ Processing video… video_id: #$nickels"), setOf(nickels)))
         assertEquals(emptyList<TgTmdbHint>(), ChannelHints.from(note("#$nickels #movie_1 #movie_2"), setOf(nickels)))
     }
+
+    // #245: a caption laid out as a card gives the title's details.
+
+    private val hollywood = "AgAD1BIAAnLgWFM"
+    private val posted = """
+        Once Upon a Time in... Hollywood (2019)
+        #movie_466272
+        video_id: #$hollywood
+        Year: 2019
+        Genres: Comedy, Drama, Thriller
+        Runtime: 162 min
+        A faded television actor and his stunt double strive to achieve fame.
+        https://www.themoviedb.org/movie/466272
+    """.trimIndent()
+
+    @Test
+    fun `a card post gives the title, year, genres, runtime and summary`() {
+        val card = TgCard(
+            title = "Once Upon a Time in... Hollywood", year = 2019, genres = listOf("Comedy", "Drama", "Thriller"),
+            runtimeMinutes = 162, overview = "A faded television actor and his stunt double strive to achieve fame.",
+        )
+        assertEquals(listOf(TgTmdbHint(hollywood, "movie", 466272, card = card)), ChannelHints.from(note(posted), setOf(hollywood)))
+    }
+
+    @Test
+    fun `a headline without any Year, Genres or Runtime line is not a card`() {
+        assertEquals(null, ChannelHints.card("Nickels (2026)\n#movie_1313826\nSome words"))
+    }
+
+    @Test
+    fun `a first line that isn't Title (Year) is not a card`() {
+        assertEquals(null, ChannelHints.card("✅ Video enrichment completed.\nYear: 2019\nGenres: Drama"))
+        assertEquals(null, ChannelHints.card("#movie_1 (2019)\nYear: 2019"))
+    }
+
+    @Test
+    fun `a Year line that disagrees with the headline means no card`() {
+        assertEquals(null, ChannelHints.card("Heat (1995)\nYear: 2001\nGenres: Crime"))
+    }
+
+    @Test
+    fun `unknown labels and links never end up in the summary`() {
+        val card = ChannelHints.card("Heat (1995)\nDirector: Michael Mann\nRuntime: 2h 50m\nGenres: Crime, Drama\nhttps://x.y/z\nA heist.")
+        assertEquals(TgCard("Heat", 1995, listOf("Crime", "Drama"), null, "A heist."), card)
+    }
+
+    @Test
+    fun `a card without a TMDB reference sends nothing`() {
+        assertEquals(emptyList<TgTmdbHint>(), ChannelHints.from(note("Heat (1995)\nvideo_id: #$hollywood\nYear: 1995"), setOf(hollywood)))
+    }
+
+    @Test
+    fun `a photo post with the reference is the title's poster`() {
+        val photo = TgMessage(chat, 77, null, posted, photo = true)
+        assertEquals(listOf(77L), ChannelHints.from(photo, setOf(hollywood)).map { it.posterMessageId })
+        assertEquals(listOf<Long?>(null), ChannelHints.from(note(posted), setOf(hollywood)).map { it.posterMessageId })
+    }
 }

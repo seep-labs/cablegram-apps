@@ -24,6 +24,11 @@ public protocol TelegramApi: Sendable {
     func logOut() async throws
     /// Closes the client and waits until its database is released, without signing out: another client may then open it.
     func close() async
+    /// Connects through `proxy`, or directly when it is nil (issue #242). Replaces any proxy TDLib had; TDLib accepts this before
+    /// `start`, so the first connection already goes through it.
+    func useProxy(_ proxy: TelegramProxy?) async throws
+    /// Milliseconds Telegram takes to answer through `proxy`; throws when it can't be reached. Works before `start`.
+    func pingProxy(_ proxy: TelegramProxy) async throws -> Int64
 
     /// Join one of the fixed Cablegram community channels, only after the owner saves their selection.
     func joinCommunityChannel(_ channel: CablegramChannel) async throws
@@ -44,6 +49,8 @@ public protocol TelegramApi: Sendable {
     func setChannelPhoto(chatId: Int64, imagePath: String) async throws
     func videos(chatId: Int64, fromMessageId: Int64, limit: Int) async throws -> TgVideoPage
     func message(chatId: Int64, messageId: Int64) async -> TgMessage?
+    /// #245: a photo message's picture (a size fit for a poster), or nil when the message has none or it can't be loaded.
+    func messagePhoto(chatId: Int64, messageId: Int64) async -> Data?
     func deleteMessages(chatId: Int64, messageIds: [Int64]) async throws
     /// "Save to Telegram": sends one video the owner chose into the library channel, marked streamable, and returns it once Telegram
     /// has stored it. `onProgress` gets (uploaded, total) bytes. This is the only call that sends anything, and only into the
@@ -197,7 +204,11 @@ public struct TgMessage: Sendable, Equatable {
     public var messageId: Int64
     public var video: TgVideo?
     public var text: String
-    public init(chatId: Int64, messageId: Int64, video: TgVideo? = nil, text: String = "") { self.chatId = chatId; self.messageId = messageId; self.video = video; self.text = text }
+    /// #245: the message is a photo (a bot's poster post, say).
+    public var photo: Bool
+    public init(chatId: Int64, messageId: Int64, video: TgVideo? = nil, text: String = "", photo: Bool = false) {
+        self.chatId = chatId; self.messageId = messageId; self.video = video; self.text = text; self.photo = photo
+    }
 }
 
 public struct TgDeletedMessages: Sendable, Equatable {
@@ -270,4 +281,8 @@ public final class Broadcaster<Element: Sendable>: @unchecked Sendable {
         let all = lock.withLock { () -> [AsyncStream<Element>.Continuation] in defer { continuations = [:] }; return Array(continuations.values) }
         for continuation in all { continuation.finish() }
     }
+}
+
+public extension TelegramApi {
+    func messagePhoto(chatId: Int64, messageId: Int64) async -> Data? { nil }
 }

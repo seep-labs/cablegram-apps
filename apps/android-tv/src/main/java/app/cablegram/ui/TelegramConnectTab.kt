@@ -80,6 +80,9 @@ fun TelegramConnectTab(
         return
     }
     val backToLibrary = ui.getString(R.string.ui_back_to_library_008e42) to onBackToMenu
+    // Where Telegram is blocked, connecting never finishes without one (issue #242).
+    val useProxy = (app.cablegram.telegram.TelegramProxies.active?.let { ui.getString(R.string.proxy_via, it.address) } ?: ui.getString(R.string.proxy_entry)) to
+        { app.cablegram.TvProxyRequests.panelOpen = true }
     val useQr = ui.getString(R.string.tg_tab_use_qr) to { method = ConnectMethod.TelegramQr }
     when {
         status is TvTelegramStatus.WaitingForPhone && !status.standalone && method == ConnectMethod.CablegramApp -> {
@@ -97,6 +100,7 @@ fun TelegramConnectTab(
                 actions = listOf(
                     ui.getString(R.string.tg_tab_choose_cablegram) to { method = ConnectMethod.CablegramApp },
                     ui.getString(R.string.tg_tab_choose_telegram) to { method = ConnectMethod.TelegramQr },
+                    useProxy,
                     backToLibrary,
                 ),
             )
@@ -111,11 +115,11 @@ fun TelegramConnectTab(
         }
         status is TvTelegramStatus.Problem -> {
             BackHandler(onBack = onBackToMenu)
-            TelegramTabMessage(listOf(status.message), error = true, actions = listOf(backToLibrary))
+            TelegramTabMessage(listOf(status.message), error = true, actions = listOf(useProxy, backToLibrary))
         }
         else -> {
             BackHandler(onBack = onBackToMenu)
-            TelegramTabMessage(listOf(ui.getString(R.string.ui_connecting_to_telegram_06a2ff)), actions = listOf(backToLibrary))
+            TelegramTabMessage(listOf(ui.getString(R.string.ui_connecting_to_telegram_06a2ff)), actions = listOf(useProxy, backToLibrary))
         }
     }
 }

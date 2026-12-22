@@ -295,7 +295,9 @@ private final class VirtualTime: @unchecked Sendable {
     @Test func aTVThatWentAwayOrStoppedReportingIsNoLongerPlaying() {
         #expect(followTv(report("playing", age: tvGoneMs + 1, online: false), nowPlayingId: "v1", sinceOwnCommandMs: longAgo) == .stopped)
         #expect(followTv(report("playing", age: tvPlayingStaleMs + 1), nowPlayingId: "v1", sinceOwnCommandMs: longAgo) == .stopped)
-        #expect(followTv(report("paused", age: 600_000), nowPlayingId: "v1", sinceOwnCommandMs: longAgo) == .playing(paused: true))
+        // A paused TV refreshes its report too, so an old pause means the player is gone (#249).
+        #expect(followTv(report("paused", age: tvPlayingStaleMs + 1), nowPlayingId: "v1", sinceOwnCommandMs: longAgo) == .stopped)
+        #expect(followTv(report("paused", age: tvPlayingStaleMs - 1), nowPlayingId: "v1", sinceOwnCommandMs: longAgo) == .playing(paused: true))
         #expect(followTv(report("playing", age: 5_000, online: false), nowPlayingId: "v1", sinceOwnCommandMs: longAgo) == .playing(paused: false))
     }
 

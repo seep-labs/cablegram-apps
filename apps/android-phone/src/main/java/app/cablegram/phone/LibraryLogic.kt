@@ -218,6 +218,12 @@ fun needsArtworkChoice(item: LibraryItem): Boolean =
 fun catalogMayReplaceArtwork(item: LibraryItem): Boolean =
     !item.artworkUserSelected
 
+/** #245: the title shows its library channel post's photo, which a catalog (TMDB) poster doesn't replace. */
+fun channelPosterKept(item: LibraryItem): Boolean =
+    item.artworkOrigin == ARTWORK_CHANNEL && item.channelPosterMessageId != null && item.channelPosterShown == item.channelPosterMessageId
+
+fun catalogPosterMayReplace(item: LibraryItem): Boolean = catalogMayReplaceArtwork(item) && !channelPosterKept(item)
+
 private val householdPosterPath = Regex("/api/catalog/items/[^/]+/poster$")
 
 /** The server's copy of a cover a phone uploaded; the phone that shared it keeps drawing its own file. */
@@ -228,7 +234,8 @@ fun isHouseholdPosterUrl(url: String?): Boolean = url != null && householdPoster
  * household. Catalog covers already reach TVs by URL, and private videos keep everything local.
  */
 fun canSaveArtworkToHousehold(item: LibraryItem): Boolean =
-    !item.isPrivate && !item.posterPath.isNullOrBlank() &&
+    // #245: a library channel photo stays on the phone; TVs get it from the phone.
+    !item.isPrivate && item.artworkOrigin != ARTWORK_CHANNEL && !item.posterPath.isNullOrBlank() &&
         (item.posterUrl.isNullOrBlank() || isHouseholdPosterUrl(item.posterUrl))
 
 fun artworkSavedToHousehold(item: LibraryItem): Boolean =

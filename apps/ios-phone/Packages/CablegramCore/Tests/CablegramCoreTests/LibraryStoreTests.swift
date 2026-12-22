@@ -82,6 +82,22 @@ private func local(_ id: String) -> LibraryItem { LibraryItem(id: id, title: id,
         #expect(store.writeCatalogPoster("a", bytes: Data([4])) == nil)
     }
 
+    /// #245: a library channel post's photo is the title's poster; a later catalog poster doesn't replace it.
+    @Test func theChannelPhotoIsThePosterUntilThePostChanges() {
+        let store = tempStore()
+        let source = RemoteCatalogSource(kind: "telegram", originFilename: "Film.mkv", stableSourceKey: "tgfile:abc", availability: "available")
+        store.registerTelegram(RemoteCatalogItem(id: "film", channelPoster: ChannelPoster(messageId: 77)), source: source)
+        #expect(store.get("film")?.channelPosterMessageId == 77)
+        #expect(store.writeChannelPoster("film", messageId: 77, bytes: Data([1])) == "posters/film.jpg")
+        let shown = store.get("film")!
+        #expect(shown.artworkOrigin == artworkChannel && shown.channelPosterShown == 77 && !canSaveArtworkToHousehold(shown))
+        #expect(store.writeCatalogPoster("film", bytes: Data([2])) == nil)
+        store.registerTelegram(RemoteCatalogItem(id: "film"), source: source)
+        #expect(store.writeCatalogPoster("film", bytes: Data([2])) != nil, "the post no longer names a photo")
+        store.updateItem("film") { var i = $0; i.artworkUserSelected = true; return i }
+        #expect(store.writeChannelPoster("film", messageId: 78, bytes: Data([3])) == nil, "a cover chosen by hand stays")
+    }
+
     @Test func applyCatalogKeepsFieldsThePersonSet() {
         let store = tempStore()
         var item = local("a"); item.userMetadataFields = ["title"]; item.title = "Mine"

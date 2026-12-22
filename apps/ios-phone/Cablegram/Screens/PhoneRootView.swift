@@ -27,6 +27,9 @@ struct PhoneRootView: View {
         .fullScreenCover(isPresented: Binding(get: { viewModel.telegram.sheetOpen && !viewModel.needsAccount }, set: { if !$0 { viewModel.telegram.closeSheet() } })) {
             TelegramConnectSheet(viewModel: viewModel)
         }
+        .fullScreenCover(isPresented: Binding(get: { viewModel.telegramProxyOpen && !viewModel.telegram.sheetOpen }, set: { viewModel.telegramProxyOpen = $0 })) {
+            TelegramProxySheet(viewModel: viewModel) { viewModel.telegramProxyOpen = false }
+        }
         // A TV needs the two-step password: typed here, sealed to the TV's key (a sheet that opens by itself while Cablegram is open).
         .sheet(item: Binding(get: { viewModel.needsAccount ? nil : viewModel.telegram.work.passwordRequest }, set: { if $0 == nil, let open = viewModel.telegram.work.passwordRequest { viewModel.telegram.work.dismissPasswordRequest(open.requestId) } })) { request in
             TelegramPasswordSheet(request: request, work: viewModel.telegram.work, catalog: viewModel.catalog, token: { viewModel.pairing.accountToken })

@@ -46,6 +46,9 @@ public struct LibraryItem: Codable, Sendable, Equatable, Identifiable {
     public var ownCloudSourceId: String?
     public var tmdbId: Int?
     public var channelTmdb: ChannelTmdb?
+    /// #245: the library channel message whose photo is the poster, and the one drawn last.
+    public var channelPosterMessageId: Int64?
+    public var channelPosterShown: Int64?
     public var catalogIdentityUserSelected: Bool
     public var seasonNumber: Int?
     public var episodeNumber: Int?
@@ -119,7 +122,9 @@ public struct LibraryItem: Codable, Sendable, Equatable, Identifiable {
         artworkOrigin: String = artworkLegacy,
         artworkUserSelected: Bool = false,
         householdArtworkVersion: Int? = nil,
-        householdArtworkUploadedVersion: Int? = nil
+        householdArtworkUploadedVersion: Int? = nil,
+        channelPosterMessageId: Int64? = nil,
+        channelPosterShown: Int64? = nil
     ) {
         self.id = id
         self.title = title
@@ -163,6 +168,8 @@ public struct LibraryItem: Codable, Sendable, Equatable, Identifiable {
         self.ownCloudSourceId = ownCloudSourceId
         self.tmdbId = tmdbId
         self.channelTmdb = channelTmdb
+        self.channelPosterMessageId = channelPosterMessageId
+        self.channelPosterShown = channelPosterShown
         self.catalogIdentityUserSelected = catalogIdentityUserSelected
         self.seasonNumber = seasonNumber
         self.episodeNumber = episodeNumber
@@ -223,6 +230,8 @@ public struct LibraryItem: Codable, Sendable, Equatable, Identifiable {
         case ownCloudSourceId
         case tmdbId
         case channelTmdb
+        case channelPosterMessageId
+        case channelPosterShown
         case catalogIdentityUserSelected
         case seasonNumber
         case episodeNumber
@@ -284,6 +293,8 @@ public struct LibraryItem: Codable, Sendable, Equatable, Identifiable {
         ownCloudSourceId = try c.decodeIfPresent(String.self, forKey: .ownCloudSourceId)
         tmdbId = try c.decodeIfPresent(Int.self, forKey: .tmdbId)
         channelTmdb = try c.decodeIfPresent(ChannelTmdb.self, forKey: .channelTmdb)
+        channelPosterMessageId = try c.decodeIfPresent(Int64.self, forKey: .channelPosterMessageId)
+        channelPosterShown = try c.decodeIfPresent(Int64.self, forKey: .channelPosterShown)
         catalogIdentityUserSelected = try c.decodeIfPresent(Bool.self, forKey: .catalogIdentityUserSelected) ?? false
         seasonNumber = try c.decodeIfPresent(Int.self, forKey: .seasonNumber)
         episodeNumber = try c.decodeIfPresent(Int.self, forKey: .episodeNumber)
@@ -345,6 +356,8 @@ public struct LibraryItem: Codable, Sendable, Equatable, Identifiable {
         try c.encodeIfPresent(ownCloudSourceId, forKey: .ownCloudSourceId)
         try c.encodeIfPresent(tmdbId, forKey: .tmdbId)
         try c.encodeIfPresent(channelTmdb, forKey: .channelTmdb)
+        try c.encodeIfPresent(channelPosterMessageId, forKey: .channelPosterMessageId)
+        try c.encodeIfPresent(channelPosterShown, forKey: .channelPosterShown)
         try c.encode(catalogIdentityUserSelected, forKey: .catalogIdentityUserSelected)
         try c.encodeIfPresent(seasonNumber, forKey: .seasonNumber)
         try c.encodeIfPresent(episodeNumber, forKey: .episodeNumber)

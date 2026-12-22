@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telegram proxy (#242). -->
+<resources>
+    <string name="proxy_title">Proxy di Telegram</string>
+    <string name="proxy_intro">Se Telegram è bloccato sulla tua rete, Cablegram può raggiungerlo tramite un proxy. Il proxy resta solo su questo telefono.</string>
+    <string name="proxy_entry">Non si connette? Usa un proxy</string>
+    <string name="proxy_via">Tramite il proxy %1$s</string>
+    <string name="proxy_paste_link">Incolla un link proxy</string>
+    <string name="proxy_link_hint">Copia prima un link t.me/proxy o tg://proxy, oppure inserisci i dati qui sotto.</string>
+    <string name="proxy_no_link">Negli appunti non c\'è un link proxy.</string>
+    <string name="proxy_mtproto">MTProto</string>
+    <string name="proxy_socks5">SOCKS5</string>
+    <string name="proxy_http">HTTP</string>
+    <string name="proxy_server">Server</string>
+    <string name="proxy_port">Porta</string>
+    <string name="proxy_secret">Chiave segreta</string>
+    <string name="proxy_username">Nome utente (facoltativo)</string>
+    <string name="proxy_password">Password (facoltativa)</string>
+    <string name="proxy_bad_server">Inserisci il nome o l\'indirizzo IP del server.</string>
+    <string name="proxy_bad_port">Inserisci una porta da 1 a 65535.</string>
+    <string name="proxy_bad_secret">Inserisci la chiave del link proxy: almeno 32 lettere e cifre.</string>
+    <string name="proxy_test">Prova</string>
+    <string name="proxy_testing">Prova in corso…</string>
+    <string name="proxy_test_ok">Telegram ha risposto in %1$d ms.</string>
+    <string name="proxy_test_failed">Impossibile raggiungere Telegram tramite questo proxy.</string>
+    <string name="proxy_save">Salva e usa</string>
+    <string name="proxy_use">Usa questo proxy</string>
+    <string name="proxy_in_use">Telegram si connette tramite %1$s.</string>
+    <string name="proxy_off">Telegram si connette direttamente.</string>
+    <string name="proxy_edit">Modifica</string>
+    <string name="proxy_remove">Rimuovi</string>
+    <string name="proxy_cancel">Annulla</string>
+    <string name="proxy_save_failed">Salvato, ma Telegram non l\'ha accettato. Controlla i dati.</string>
+    <string name="proxy_send_to_tv">Invia a una TV</string>
+    <string name="proxy_send_steps">Sulla TV apri Impostazioni, poi Proxy di Telegram, poi Ricevi dal telefono. Scansiona il codice che appare.</string>
+    <string name="proxy_not_a_tv_code">Questo non è un codice proxy di una TV con Cablegram.</string>
+    <string name="proxy_unknown_tv">Quella TV non ha effettuato l\'accesso al tuo account Cablegram.</string>
+    <string name="proxy_the_tv">la TV</string>
+    <string name="proxy_sending">Invio in corso…</string>
+    <string name="proxy_sent">Inviato a %1$s. Confermalo sulla TV.</string>
+    <string name="proxy_send_failed">Invio non riuscito. Controlla la connessione e riprova.</string>
+</resources>

@@ -113,6 +113,11 @@ public final class TdlibTelegramApi: TelegramApi, @unchecked Sendable {
             "system_language_code": "en", "device_model": parameters.deviceModel, "system_version": parameters.systemVersion,
             "application_version": parameters.applicationVersion,
         ])
+        // Only now: TDLib may hold other requests until it has its parameters, and waiting on one here would keep Telegram from ever
+        // starting. TDLib connects lazily and reconnects when a proxy is added, so a blocked network still gets through on the proxy.
+        TelegramProxies.shared.attach(self)
+        let active = TelegramProxies.shared.active
+        _ = try? await withTimeout(seconds: 10) { try await self.useProxy(active) }
     }
 
     public func requestQrLogin() async throws { try await call("requestQrCodeAuthentication", ["other_user_ids": [Int64]()]) }
@@ -123,7 +128,38 @@ public final class TdlibTelegramApi: TelegramApi, @unchecked Sendable {
     public func confirmQrLogin(_ link: String) async throws { try await call("confirmQrCodeAuthentication", ["link": link]) }
     public func logOut() async throws { try await call("logOut") }
 
+    public func useProxy(_ proxy: TelegramProxy?) async throws {
+        let wanted = proxy.flatMap { $0.enabled ? Self.tdProxy($0) : nil }
+        let existing = try await call("getProxies").objects("proxies")
+        if wanted == nil && existing.isEmpty { return }
+        if let wanted, existing.count == 1, existing[0].bool("is_enabled"), let current = existing[0].object("proxy"), Self.same(current, wanted) { return }
+        for added in existing { try await call("removeProxy", ["proxy_id": added.int("id")]) }
+        if let wanted { try await call("addProxy", ["proxy": wanted, "enable": true, "comment": ""]) }
+    }
+
+    public func pingProxy(_ proxy: TelegramProxy) async throws -> Int64 {
+        let seconds = try await withTimeout(seconds: 10) { try await self.call("pingProxy", ["proxy": Self.tdProxy(proxy)]) }
+        return Int64(((seconds.fields["seconds"] as? NSNumber)?.doubleValue ?? 0) * 1000)
+    }
+
+    static func tdProxy(_ proxy: TelegramProxy) -> [String: Any] {
+        let type: [String: Any] = switch proxy.type {
+        case .mtproto: ["@type": "proxyTypeMtproto", "secret": proxy.secret.trimmingCharacters(in: .whitespaces)]
+        case .socks5: ["@type": "proxyTypeSocks5", "username": proxy.username, "password": proxy.password]
+        case .http: ["@type": "proxyTypeHttp", "username": proxy.username, "password": proxy.password, "http_only": false]
+        }
+        return ["@type": "proxy", "server": proxy.server.trimmingCharacters(in: .whitespaces), "port": proxy.port, "type": type]
+    }
+
+    private static func same(_ current: TdObject, _ wanted: [String: Any]) -> Bool {
+        let type = current.object("type"), want = wanted["type"] as? [String: Any] ?? [:]
+        return current.string("server") == wanted["server"] as? String && current.int("port") == wanted["port"] as? Int
+            && type?.type == want["@type"] as? String && type?.string("secret") == (want["secret"] as? String ?? "")
+            && type?.string("username") == (want["username"] as? String ?? "") && type?.string("password") == (want["password"] as? String ?? "")
+    }
+
     public func close() async {
+        TelegramProxies.shared.detach(self)
         let td = self.td
         // Subscribe before asking, so the Closed update can't be missed; the whole exchange (including the request) gets 10 s.
         _ = try? await withTimeout(seconds: 10) { () -> Bool in
@@ -427,6 +463,18 @@ public final class TdlibTelegramApi: TelegramApi, @unchecked Sendable {
         (try? await call("getMessage", ["chat_id": chatId, "message_id": messageId])).map(Self.message)
     }
 
+    /// #245: the largest size of a photo message no wider than `posterMaxWidth` (else its smallest), downloaded and read.
+    public func messagePhoto(chatId: Int64, messageId: Int64) async -> Data? {
+        guard let message = try? await call("getMessage", ["chat_id": chatId, "message_id": messageId]),
+              let content = message.object("content"), content.type == "messagePhoto" else { return nil }
+        let sizes = content.object("photo")?.objects("sizes") ?? []
+        let fitting = sizes.filter { $0.int("width") <= Self.posterMaxWidth }.max { $0.int("width") < $1.int("width") }
+        guard let size = fitting ?? sizes.min(by: { $0.int("width") < $1.int("width") }), let photo = size.object("photo") else { return nil }
+        guard let file = try? await call("downloadFile", ["file_id": photo.int("id"), "priority": Self.downloadPriority, "offset": 0, "limit": 0, "synchronous": true]),
+              let local = file.object("local"), local.bool("is_downloading_completed") else { return nil }
+        return FileManager.default.contents(atPath: local.string("path"))
+    }
+
     public func deleteMessages(chatId: Int64, messageIds: [Int64]) async throws { try await call("deleteMessages", ["chat_id": chatId, "message_ids": messageIds, "revoke": true]) }
 
     public func uploadLimitBytes() async throws -> Int64 { try await call("getMe").bool("is_premium") ? Self.premiumUploadLimit : Self.uploadLimit }
@@ -514,6 +562,7 @@ public final class TdlibTelegramApi: TelegramApi, @unchecked Sendable {
     // MARK: Mapping
 
     static let downloadPriority = 32
+    static let posterMaxWidth = 1280
     static let uploadLimit: Int64 = 2000 * 1024 * 1024
     static let premiumUploadLimit: Int64 = 4000 * 1024 * 1024
 
@@ -582,7 +631,7 @@ public final class TdlibTelegramApi: TelegramApi, @unchecked Sendable {
         case "messageVideo", "messageDocument", "messagePhoto", "messageAnimation": text = content.object("caption")?.string("text") ?? ""
         default: text = ""
         }
-        return TgMessage(chatId: chatId, messageId: messageId, video: video, text: text)
+        return TgMessage(chatId: chatId, messageId: messageId, video: video, text: text, photo: content.type == "messagePhoto")
     }
 }
 

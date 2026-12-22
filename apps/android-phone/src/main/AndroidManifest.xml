@@ -49,6 +49,21 @@
                 <!-- Where the Google sign-in ends (spec 006): cablegram://storage?provider=…&result=… -->
                 <data android:scheme="cablegram" android:host="storage" />
             </intent-filter>
+            <!-- Telegram proxy links (issue #242) open the proxy screen filled in. Telegram's app offers to open them too. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="tg" android:host="proxy" />
+                <data android:scheme="tg" android:host="socks" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="t.me" android:path="/proxy" />
+                <data android:scheme="https" android:host="t.me" android:path="/socks" />
+            </intent-filter>
             <!-- CAB-62: a TV's pairing QR code is https://app.cablegram.app/?pair=<PIN>&tv=<name>. Verified through
                  app.cablegram.app/.well-known/assetlinks.json, so the camera opens the app instead of the web remote. -->
             <intent-filter android:autoVerify="true">

@@ -58,6 +58,9 @@ class CablegramApi(
      */
     private val lanStream: (String) -> String? = { it },
 ) {
+    /** #245: a channel post's photo already on this TV, by title id and message id (see [ChannelPosterCache]). */
+    @Volatile var channelPoster: (itemId: String, messageId: Long) -> String? = { _, _ -> null }
+
     private val initialBaseUrl = baseUrl
     private val baseUrl: String get() = serverUrl?.invoke() ?: initialBaseUrl
     private val json = Json { ignoreUnknownKeys = true }
@@ -289,6 +292,13 @@ class CablegramApi(
                 val localPosterUrl = if (phone != null && !source?.originIdentity.isNullOrBlank()) {
                     lanPosterUrl(phone, "poster/${source?.originIdentity}", lanCapability)
                 } else null
+                // #245: a library channel post's photo comes first: from this TV's own Telegram, else from the phone
+                // that serves the title (it keeps the photo as the title's poster), else the catalog poster below.
+                val ownChannelPoster = item.channelPoster?.let { channelPoster(item.id, it.messageId) }
+                val phoneChannelPoster = if (item.channelPoster != null && ownChannelPoster == null) {
+                    phone?.let { lanPosterUrl(it, "poster/${item.id}", lanCapability) }
+                } else null
+                val catalogPoster = item.posterUrl ?: localPosterUrl
                 Video(
                     id = item.id,
                     title = item.title,
@@ -297,7 +307,9 @@ class CablegramApi(
                     durationSeconds = item.durationSeconds ?: item.progress?.durationSeconds,
                     // A private title's artwork (a frame from the phone, a web page's thumbnail) is
                     // never shown on the TV. Local posters also cover failed uploads.
-                    posterUrl = if (isPrivate) null else item.posterUrl ?: localPosterUrl,
+                    posterUrl = if (isPrivate) null else ownChannelPoster ?: phoneChannelPoster ?: catalogPoster,
+                    // The phone may be out of reach: the catalog poster then, rather than none.
+                    posterFallbackUrl = if (isPrivate || phoneChannelPoster == null) null else catalogPoster,
                     backdropUrl = if (isPrivate) null else item.backdropUrl,
                     genres = item.genres,
                     director = item.director,
@@ -467,6 +479,17 @@ class CablegramApi(
                         put("season_number", hint.season)
                         put("episode_number", hint.episode)
                     }
+                    // #245: the post's own details; the server then needs no TMDB call for this video.
+                    hint.card?.let { card ->
+                        put("card", buildJsonObject {
+                            put("title", card.title)
+                            card.year?.let { put("year", it) }
+                            if (card.genres.isNotEmpty()) put("genres", kotlinx.serialization.json.JsonArray(card.genres.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+                            card.runtimeMinutes?.let { put("runtime_minutes", it) }
+                            card.overview?.let { put("overview", it) }
+                        })
+                    }
+                    hint.posterMessageId?.let { put("poster_message_id", it) }
                 }
             }))
         })
@@ -1447,7 +1470,12 @@ private data class CatalogItemDto(
     val sources: List<CatalogSourceDto> = emptyList(),
     val progress: CatalogProgressDto? = null,
     val collections: List<CollectionRef> = emptyList(),
+    @kotlinx.serialization.SerialName("channel_poster") val channelPoster: ChannelPosterDto? = null,
 )
+
+/** #245: the library channel message whose photo is the title's poster. */
+@Serializable
+private data class ChannelPosterDto(@kotlinx.serialization.SerialName("message_id") val messageId: Long)
 
 @Serializable
 private data class CatalogSourceDto(

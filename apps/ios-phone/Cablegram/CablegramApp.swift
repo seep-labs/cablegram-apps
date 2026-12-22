@@ -22,6 +22,8 @@ struct CablegramApp: App {
         // Empty receiver id: Cast stays off and every title goes through the relay.
         CastSender.configure(appId: configuration.castAppId)
         let pairing = PairingStore(secrets: KeychainSecretStore(), defaultApiBase: configuration.apiBase.absoluteString)
+        // Before any Telegram client starts: it must connect through the owner's proxy from the first attempt (issue #242).
+        TelegramProxies.shared.load(from: KeychainSecretStore())
         #if DEBUG
         // `-lanHostOverride 10.0.2.2` announces that address (an Android TV emulator reaches the host through it).
         var info = Bundle.main.infoDictionary ?? [:]

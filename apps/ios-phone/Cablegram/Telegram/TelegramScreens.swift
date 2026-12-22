@@ -140,6 +140,7 @@ struct TelegramStorageEntry: View {
 struct TelegramConnectSheet: View {
     let viewModel: PhoneViewModel
     @State private var accountHelp = false
+    @State private var proxyOpen = false
 
     var body: some View {
         let telegram: TelegramController = viewModel.telegram
@@ -151,7 +152,14 @@ struct TelegramConnectSheet: View {
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        Button { telegram.closeSheet() } label: { Text(key: "ui_close_7d9eb7") }.buttonStyle(AccentTextButtonStyle())
+                        HStack {
+                            Button { telegram.closeSheet() } label: { Text(key: "ui_close_7d9eb7") }.buttonStyle(AccentTextButtonStyle())
+                            Spacer()
+                            // Where Telegram is blocked, sign-in never gets a code without one (issue #242).
+                            Button { proxyOpen = true } label: {
+                                Text(TelegramProxies.shared.active.map { L("proxy_via", $0.address) } ?? L("proxy_entry")).font(.caption).foregroundStyle(Color.phoneMuted)
+                            }.accessibilityIdentifier("telegram_sheet_proxy")
+                        }
                         // A household that is already linked still needs the intro on a phone that has no session of its own.
                         if !started && !PhoneTelegram.wasLinked {
                             BeforeYouConnect(viewModel: viewModel) { accountHelp = true }
@@ -165,6 +173,7 @@ struct TelegramConnectSheet: View {
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier(MaestroIds.telegramSheet)
         .preferredColorScheme(.dark)
+        .fullScreenCover(isPresented: $proxyOpen) { TelegramProxySheet(viewModel: viewModel) { proxyOpen = false } }
     }
 }
 
