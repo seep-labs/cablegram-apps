@@ -152,6 +152,11 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
     private var settleShown = 0
     private var settleOnFirstPlaying = false
     private var pauseOnFirstPlaying = false
+    /**
+     * Where a film reopened for a new subtitle look (see [applySubtitleLook]). VLC reports 0 until its clock moves,
+     * which a film kept paused does not do; the screen, the phone and the saved resume point use this meanwhile.
+     */
+    private var reopenedAtMs: Long? = null
     private var currentSource: PlayerSource? = null
     private val settleTick = object : Runnable {
         override fun run() { settleStep() }
@@ -194,7 +199,10 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
             MediaPlayer.Event.SeekableChanged -> flushPendingSeek()
             MediaPlayer.Event.ESAdded, MediaPlayer.Event.ESDeleted -> refreshTracks()
             // While the player holds playback on purpose, the screen must not show a paused state.
-            MediaPlayer.Event.TimeChanged -> playedClock.onTime(event.timeChanged, SystemClock.elapsedRealtime())
+            MediaPlayer.Event.TimeChanged -> {
+                if (event.timeChanged > 0 && mediaPlayer.isPlaying) reopenedAtMs = null
+                playedClock.onTime(event.timeChanged, SystemClock.elapsedRealtime())
+            }
             MediaPlayer.Event.Paused -> {
                 playedClock.onHold()
                 if (!settling) eventFlow.tryEmit(PlayerEvent.IsPlayingChanged(false))
@@ -228,10 +236,10 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
         })
     }
 
-    override val positionMs get() = pendingSeekMs ?: mediaPlayer.time
+    override val positionMs get() = pendingSeekMs ?: reopenedAtMs ?: mediaPlayer.time
     override val durationMs get() = mediaPlayer.length.takeIf { it > 0 }
     override val playedThroughMs get() =
-        pendingSeekMs ?: playedClock.playedThroughMs(mediaPlayer.time, SystemClock.elapsedRealtime(), playbackRate)
+        pendingSeekMs ?: reopenedAtMs ?: playedClock.playedThroughMs(mediaPlayer.time, SystemClock.elapsedRealtime(), playbackRate)
     override val isPlaying get() = mediaPlayer.isPlaying
     override var volume: Float get() = mediaPlayer.volume / 100f; set(value) { mediaPlayer.setVolume((value.coerceIn(0f, 1f) * 100).toInt()) }
     override val audioTracks get() = availableAudioTracks
@@ -244,6 +252,7 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
     override fun load(source: PlayerSource) {
         currentSource = source
         pauseOnFirstPlaying = false
+        reopenedAtMs = null
         currentUrl = source.url
         currentHeaders = source.headers
         // The same title on its other path (LAN ↔ relay) keeps showing the Cablegram subtitle it showed.
@@ -287,6 +296,7 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
         // A user seek keeps the current play/pause state; only the start-up resume seek autoplays.
         if (startedOnce) resumeAfterSeek = resumeAfterUserSeek(settling, settleResume, mediaPlayer.isPlaying)
         pendingSeekMs = positionMs.coerceAtLeast(0)
+        reopenedAtMs = null
         if (!flushPendingSeek()) {
             val url = currentUrl ?: return
             if (startedOnce && !mediaPlayer.isSeekable) {
@@ -334,6 +344,7 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
         mediaPlayer = MediaPlayer(libVlc).also { it.setEventListener(vlcEvents) }
         load(source.copy(url = currentUrl ?: source.url, headers = currentHeaders, startPositionMs = position, subtitles = currentSubtitles))
         pauseOnFirstPlaying = paused
+        reopenedAtMs = position
         ensureViewsAttached()
     }
 
