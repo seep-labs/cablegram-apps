@@ -917,7 +917,62 @@ function remoteView() {
       [-30, -10, 10, 30].map((s) => key(`${s < 0 ? "−" : "+"}${Math.abs(s)}s`, (id) => REMOTE.seek(id, s), `${s < 0 ? "Back" : "Forward"} ${Math.abs(s)} seconds`)),
     ),
     h("div", { class: "volume" }, mute, volume),
+    h("button", { class: "wide", onclick: openSubtitleStyle }, "Subtitle look"),
   );
+}
+
+// ---- Subtitle look (#241): how a profile's subtitles look on every TV, the same choices as the apps ----
+
+const SUBTITLE_STYLE_FIELDS = [
+  ["size", "Size", [["small", "Small"], ["medium", "Medium"], ["large", "Large"], ["x_large", "Extra large"]]],
+  ["color", "Color", [["white", "White"], ["yellow", "Yellow"], ["cyan", "Cyan"], ["green", "Green"]]],
+  ["background", "Background", [["none", "None"], ["translucent", "Semi-transparent"], ["solid", "Solid"]]],
+  ["edge", "Edge", [["none", "None"], ["outline", "Outline"], ["shadow", "Drop shadow"]]],
+];
+const DEFAULT_SUBTITLE_STYLE = { size: "medium", color: "white", background: "translucent", edge: "outline", bold: false };
+
+/** The profile's style with defaults for missing or unknown values, as the TVs read it. */
+function subtitleStyleOf(profile) {
+  const raw = profile && typeof profile.subtitle_style === "object" && profile.subtitle_style ? profile.subtitle_style : {};
+  const style = { ...DEFAULT_SUBTITLE_STYLE };
+  for (const [key, , options] of SUBTITLE_STYLE_FIELDS) if (options.some(([value]) => value === raw[key])) style[key] = raw[key];
+  if (typeof raw.bold === "boolean") style.bold = raw.bold;
+  return style;
+}
+
+async function openSubtitleStyle() {
+  let profiles;
+  try { profiles = await api.profiles(); } catch (e) { toast(message(e)); return; }
+  if (!profiles.length) return;
+  let current = profiles[0].id;
+  const save = async (style) => {
+    const profile = profiles.find((p) => p.id === current);
+    try {
+      await api.setSubtitleStyle(current, style);
+      profile.subtitle_style = style;
+      toast(style ? "Saved: every TV shows it" : "Back to the default look");
+    } catch (e) { toast(message(e)); }
+    show();
+  };
+  const show = () => {
+    const profile = profiles.find((p) => p.id === current);
+    const style = subtitleStyleOf(profile);
+    const field = (key, label, options) => h("label", { class: "idle" }, label,
+      h("select", { onchange: (e) => save({ ...style, [key]: e.target.value }) },
+        options.map(([value, name]) => h("option", { value, selected: value === style[key] }, name))));
+    openSheet(
+      h("h3", { class: "sheet-title" }, "Subtitle look"),
+      h("p", {}, "How subtitles look on your TVs. Each change is saved at once and every TV shows it."),
+      profiles.length > 1 ? h("label", { class: "idle" }, "Profile",
+        h("select", { onchange: (e) => { current = e.target.value; show(); } },
+          profiles.map((p) => h("option", { value: p.id, selected: p.id === current }, p.name)))) : null,
+      ...SUBTITLE_STYLE_FIELDS.map(([key, label, options]) => field(key, label, options)),
+      h("label", { class: "idle check-row" },
+        h("input", { type: "checkbox", checked: style.bold, onchange: (e) => save({ ...style, bold: e.target.checked }) }), "Bold"),
+      h("button", { class: "wide", disabled: !profile.subtitle_style, onclick: () => save(null) }, "Reset to default"),
+    );
+  };
+  show();
 }
 
 // ---- TVs ----

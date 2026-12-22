@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Player Settings: the profile's subtitle look (#241). -->
+<resources>
+    <string name="subtitle_style_heading">مظهر الترجمة</string>
+    <string name="subtitle_style_size">الحجم</string>
+    <string name="subtitle_style_color">اللون</string>
+    <string name="subtitle_style_background">الخلفية</string>
+    <string name="subtitle_style_edge">الحافة</string>
+    <string name="subtitle_style_bold">عريض</string>
+    <string name="subtitle_style_small">صغير</string>
+    <string name="subtitle_style_medium">متوسط</string>
+    <string name="subtitle_style_large">كبير</string>
+    <string name="subtitle_style_x_large">كبير جدًا</string>
+    <string name="subtitle_style_white">أبيض</string>
+    <string name="subtitle_style_yellow">أصفر</string>
+    <string name="subtitle_style_cyan">سماوي</string>
+    <string name="subtitle_style_green">أخضر</string>
+    <string name="subtitle_style_none">بلا</string>
+    <string name="subtitle_style_translucent">شبه شفافة</string>
+    <string name="subtitle_style_solid">معتمة</string>
+    <string name="subtitle_style_outline">حدّ</string>
+    <string name="subtitle_style_shadow">ظل</string>
+    <string name="subtitle_style_on">تشغيل</string>
+    <string name="subtitle_style_off">إيقاف</string>
+</resources>

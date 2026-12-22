@@ -1,6 +1,11 @@
+import type { SubtitleStyle } from "./subtitles";
 export interface DeviceSession { sessionId: string; pin: string; pairingToken: string; expiresAt: string }
 export interface PairingStatus { status: string; accessToken?: string; lanCapability?: string }
-export interface Profile { id: string; name: string; pinSet: boolean; avatarUrl?: string }
+export interface Profile {
+  id: string; name: string; pinSet: boolean; avatarUrl?: string;
+  /** How this profile's subtitles look on every TV; the defaults when the server has none. */
+  subtitleStyle: SubtitleStyle;
+}
 export interface Source {
   kind?: string; originIdentity?: string; isPrivate: boolean; servingDeviceId?: string;
   availability?: string; archiveState?: string;

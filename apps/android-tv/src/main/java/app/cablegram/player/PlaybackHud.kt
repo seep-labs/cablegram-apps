@@ -25,8 +25,16 @@ enum class PlayerAspectRatio(val label: String) {
     ZOOM("Zoom"),
 }
 
-enum class SettingsRow {
-    SPEED, ASPECT, AUDIO_DELAY, SUBTITLE_DELAY
+enum class SettingsRow(
+    /** The subtitle-look field a row steps (#241); null for the playback rows. */
+    val subtitleField: SubtitleStyle.Field? = null,
+) {
+    SPEED, ASPECT, AUDIO_DELAY, SUBTITLE_DELAY,
+    SUBTITLE_SIZE(SubtitleStyle.Field.SIZE),
+    SUBTITLE_COLOR(SubtitleStyle.Field.COLOR),
+    SUBTITLE_BACKGROUND(SubtitleStyle.Field.BACKGROUND),
+    SUBTITLE_EDGE(SubtitleStyle.Field.EDGE),
+    SUBTITLE_BOLD(SubtitleStyle.Field.BOLD),
 }
 
 object PlayerSettings {
@@ -90,6 +98,8 @@ sealed interface HudEffect {
     data class SetAspectRatio(val mode: PlayerAspectRatio) : HudEffect
     data class SetAudioDelay(val delayMs: Long) : HudEffect
     data class SetSubtitleDelay(val delayMs: Long) : HudEffect
+    /** Steps one field of the profile's subtitle look; the player saves it for the phone and the other TVs. */
+    data class StepSubtitleStyle(val field: SubtitleStyle.Field, val delta: Int) : HudEffect
 }
 
 data class PlaybackHudState(
@@ -341,7 +351,8 @@ private fun reduceSettingsMenu(
         DpadKey.DOWN -> state.copy(settingsRow = rows[(rowIndex + 1).coerceAtMost(rows.lastIndex)]) to emptyList()
         DpadKey.LEFT -> adjustSetting(state, ctx, -1)
         DpadKey.RIGHT -> adjustSetting(state, ctx, 1)
-        DpadKey.OK -> state to emptyList()
+        // OK steps a subtitle-look row forward.
+        DpadKey.OK -> state.settingsRow.subtitleField?.let { state to listOf(HudEffect.StepSubtitleStyle(it, 1)) } ?: (state to emptyList())
     }
 }
 
@@ -355,6 +366,8 @@ private fun adjustSetting(
         SettingsRow.ASPECT -> HudEffect.SetAspectRatio(PlayerSettings.nextAspect(ctx.aspectRatio, delta))
         SettingsRow.AUDIO_DELAY -> HudEffect.SetAudioDelay(PlayerSettings.nextDelay(ctx.audioDelayMs, delta))
         SettingsRow.SUBTITLE_DELAY -> HudEffect.SetSubtitleDelay(PlayerSettings.nextDelay(ctx.subtitleDelayMs, delta))
+        SettingsRow.SUBTITLE_SIZE, SettingsRow.SUBTITLE_COLOR, SettingsRow.SUBTITLE_BACKGROUND, SettingsRow.SUBTITLE_EDGE,
+        SettingsRow.SUBTITLE_BOLD -> HudEffect.StepSubtitleStyle(state.settingsRow.subtitleField!!, delta)
     }
     return state to listOf(effect)
 }

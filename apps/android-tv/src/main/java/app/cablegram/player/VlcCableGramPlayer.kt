@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.videolan.libvlc.LibVLC
 import org.videolan.libvlc.Media
-import org.videolan.libvlc.interfaces.IMedia
 import org.videolan.libvlc.MediaPlayer
 import org.videolan.libvlc.util.VLCVideoLayout
 import app.cablegram.BuildConfig
@@ -48,6 +47,9 @@ object VlcEngine {
             // LibVLC writes the stream URL to logcat (even at its default level, when opening fails). A URL from the
             // phone no longer carries the TV's capability (CAB-44), but its short-lived link still plays that title.
             if (BuildConfig.VLC_VERBOSE) add("--verbose=2") else addAll(listOf("--quiet", "--verbose=-1"))
+            // The look of subtitles VLC draws (embedded tracks), from the profile last played (#241). Read only here,
+            // when the single engine starts; Cablegram subtitles are drawn by the app and follow changes at once.
+            SubtitleStyleStore(context).load()?.let { addAll(it.vlcOptions()) }
         },
     ).also { instance = it }
 }
@@ -96,14 +98,13 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
     private var currentUrl: String? = null
     private var currentHeaders: Map<String, String> = emptyMap()
     private var currentSubtitles: List<app.cablegram.data.SmartSubtitle> = emptyList()
-    /** VLC names an external track just "Track 14", so the Cablegram subtitles are attached to the playing video and the
-     * tracks that appear afterwards are theirs: track id to the label the menu shows. */
-    private var smartTracks: Map<Int, String> = emptyMap()
-    private var spuIdsBeforeSmart: Set<Int>? = null
-    private var pendingSmartSubtitles: List<app.cablegram.data.SmartSubtitle> = emptyList()
-    private var smartBatch = 0
-    private var smartAdded = false
-    private val addSmartSubtitles = Runnable { attachSmartSubtitles() }
+    /**
+     * Cablegram subtitles are drawn by the app over the video, not by LibVLC, so the profile's subtitle look applies
+     * to them at once (#241). They are listed after VLC's own tracks with ids from [SMART_TRACK_BASE]; while one is
+     * showing, VLC's subtitles are off.
+     */
+    private var smartCues: List<List<SubtitleCue>> = emptyList()
+    private var overlayIndex: Int? = null
     private var pendingSeekMs: Long? = null
     private var startedOnce = false
     private var viewsAttached = false
@@ -147,7 +148,6 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
                     }
                 }
                 MediaPlayer.Event.Playing -> {
-                    if (!startedOnce && currentSubtitles.isNotEmpty() && !smartAdded) handler.postDelayed(addSmartSubtitles, SMART_SUBTITLE_DELAY_MS)
                     startedOnce = true
                     playedClock.onPlaying(mediaPlayer.time, SystemClock.elapsedRealtime())
                     restorePlaybackSettings()
@@ -206,15 +206,16 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
     override val audioTracks get() = availableAudioTracks
     override val subtitleTracks get() = availableSubtitleTracks
     override val activeSubtitleTrackId: String?
-        get() = mediaPlayer.spuTrack.takeIf { it >= 0 }?.toString()
+        get() = overlayIndex?.let { (SMART_TRACK_BASE + it).toString() } ?: mediaPlayer.spuTrack.takeIf { it >= 0 }?.toString()
     override val activeAudioTrackId: String?
         get() = mediaPlayer.audioTrack.takeIf { it >= 0 }?.toString()
     override fun load(source: PlayerSource) {
         currentUrl = source.url
         currentHeaders = source.headers
+        // The same title on its other path (LAN ↔ relay) keeps showing the Cablegram subtitle it showed.
+        overlayIndex = overlayIndex?.takeIf { source.subtitles == currentSubtitles && it in source.subtitles.indices }
         currentSubtitles = source.subtitles
-        handler.removeCallbacks(addSmartSubtitles)
-        smartTracks = emptyMap(); spuIdsBeforeSmart = null; pendingSmartSubtitles = emptyList(); smartBatch = 0; smartAdded = false
+        smartCues = source.subtitles.map { SubtitleCues.parse(it.content) }
         pendingSeekMs = null
         startedOnce = false
         resumeAfterSeek = true
@@ -263,33 +264,26 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
         }
     }
     override fun selectSubtitle(trackId: String?) {
-        requestedSubtitleTrackId = trackId?.toIntOrNull()
-        mediaPlayer.setSpuTrack(requestedSubtitleTrackId ?: -1)
+        val id = trackId?.toIntOrNull()
+        val smart = id?.let { smartIndexOf(it) }
+        overlayIndex = smart
+        requestedSubtitleTrackId = if (smart != null) null else id
+        mediaPlayer.setSpuTrack(if (smart != null) -1 else id ?: -1)
     }
     override fun updateSmartSubtitles(subtitles: List<app.cablegram.data.SmartSubtitle>) {
         if (released || subtitles == currentSubtitles) return
-        val previousSmartIds = smartTracks.keys
         currentSubtitles = subtitles
-        if (!startedOnce && !smartAdded) return
-        handler.removeCallbacks(addSmartSubtitles)
-        if (subtitles.isEmpty()) {
-            spuIdsBeforeSmart = null
-            pendingSmartSubtitles = emptyList()
-            if (mediaPlayer.spuTrack in previousSmartIds) selectSubtitle(null)
-            return
-        }
-        smartBatch++
-        smartAdded = true
-        requestedSubtitleTrackId = null
-        spuIdsBeforeSmart = mediaPlayer.spuTracks?.map { it.id }?.toSet() ?: emptySet()
-        pendingSmartSubtitles = subtitles
-        subtitles.forEachIndexed { index, subtitle ->
-            runCatching {
-                val file = java.io.File(appContext.cacheDir, "cablegram-subtitle-$smartBatch-$index.vtt").apply { writeText(subtitle.content) }
-                mediaPlayer.addSlave(IMedia.Slave.Type.Subtitle, Uri.fromFile(file), index == 0)
-            }
-        }
+        smartCues = subtitles.map { SubtitleCues.parse(it.content) }
+        // A removed subtitle stops showing; the screen chooses again by label for a new or changed one.
+        if ((overlayIndex ?: -1) >= subtitles.size) overlayIndex = null
+        refreshTracks()
     }
+    override fun overlaySubtitleText(): String {
+        val cues = overlayIndex?.let(smartCues::getOrNull) ?: return ""
+        // A positive delay shows subtitles later, as VLC's spu delay does.
+        return SubtitleCues.textAt(cues, mediaPlayer.time - subtitleDelayMs)
+    }
+    private fun smartIndexOf(trackId: Int): Int? = (trackId - SMART_TRACK_BASE).takeIf { it in currentSubtitles.indices }
     override fun selectAudio(trackId: String?) {
         selectedAudioTrackId = trackId?.toIntOrNull()
         selectedAudioTrackId?.let(mediaPlayer::setAudioTrack)
@@ -319,8 +313,6 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
         released = true
         handler.removeCallbacks(settleTick)
         handler.removeCallbacks(healthTick)
-        // Posted 1.2 s after Playing: it must not reach LibVLC once the player is released.
-        handler.removeCallbacks(addSmartSubtitles)
         settling = false
         settlingState.value = false
         playWhenAttached = false
@@ -328,7 +320,7 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
         mediaPlayer.stop()
         mediaPlayer.detachViews()
         mediaPlayer.release()
-        // The synchronized subtitles were written for this player only.
+        // Older builds wrote the Cablegram subtitles to files for VLC; clear any left behind.
         runCatching { appContext.cacheDir.listFiles { f -> f.name.startsWith("cablegram-subtitle-") }?.forEach { it.delete() } }
     }
 
@@ -473,42 +465,16 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
         settlingState.value = false
     }
 
-    /** Saved subtitles are plain files, so they work the same over LAN, relay, Telegram or cloud storage. */
     @Volatile private var released = false
-
-    private fun attachSmartSubtitles() {
-        if (released || smartAdded || currentSubtitles.isEmpty()) return
-        smartAdded = true
-        spuIdsBeforeSmart = mediaPlayer.spuTracks?.map { it.id }?.toSet() ?: emptySet()
-        pendingSmartSubtitles = currentSubtitles
-        currentSubtitles.forEachIndexed { index, subtitle ->
-            runCatching {
-                val file = java.io.File(appContext.cacheDir, "cablegram-subtitle-$smartBatch-$index.vtt").apply { writeText(subtitle.content) }
-                mediaPlayer.addSlave(IMedia.Slave.Type.Subtitle, Uri.fromFile(file), index == 0)
-            }
-        }
-    }
 
     private fun refreshTracks() {
         // VLC lists a "Disable" pseudo-track (id -1) in both lists. The subtitle menu has its own "Off", and audio
         // has mute, so the pseudo-tracks are left out.
         availableAudioTracks = mediaPlayer.audioTracks?.filter { it.id >= 0 }?.map { PlayerTrack(it.id, it.name ?: "Audio ${it.id}") } ?: emptyList()
         val tracks = mediaPlayer.spuTracks.orEmpty().filter { it.id >= 0 }
-        val before = spuIdsBeforeSmart
-        if (before != null && pendingSmartSubtitles.isNotEmpty()) {
-            // The tracks that appeared after attaching are the Cablegram subtitles, in the order they were added.
-            val fresh = tracks.filter { it.id >= 0 && it.id !in before }.sortedBy { it.id }
-            if (fresh.isNotEmpty()) {
-                smartTracks = smartTracks + fresh.zip(pendingSmartSubtitles).associate { (track, subtitle) -> track.id to subtitle.label }
-                if (fresh.size >= pendingSmartSubtitles.size) {
-                    spuIdsBeforeSmart = null
-                    pendingSmartSubtitles = emptyList()
-                }
-            }
-        }
         availableSubtitleTracks = tracks.map { track ->
-            PlayerTrack(track.id, smartTracks[track.id] ?: track.name?.trim()?.takeIf { it.isNotEmpty() } ?: "Subtitle ${track.id}")
-        }
+            PlayerTrack(track.id, track.name?.trim()?.takeIf { it.isNotEmpty() } ?: "Subtitle ${track.id}")
+        } + currentSubtitles.mapIndexed { index, subtitle -> PlayerTrack(SMART_TRACK_BASE + index, subtitle.label) }
         runCatching { android.util.Log.d("SubtitleTracks", "spu tracks: ${mediaPlayer.spuTracks?.map { "${it.id}='${it.name}'" }}") }
         eventFlow.tryEmit(PlayerEvent.TracksChanged)
     }
@@ -563,6 +529,8 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
     private fun restoreTrackSelections() {
         selectedAudioTrackId?.takeIf { selected -> mediaPlayer.audioTracks?.any { it.id == selected } == true }?.let(mediaPlayer::setAudioTrack)
         requestedSubtitleTrackId?.takeIf { selected -> mediaPlayer.spuTracks?.any { it.id == selected } == true }?.let(mediaPlayer::setSpuTrack)
+        // VLC may turn on a default embedded track by itself; it stays off while the app draws a Cablegram subtitle.
+        if (overlayIndex != null) mediaPlayer.setSpuTrack(-1)
     }
 
     @Composable override fun VideoSurface(modifier: Modifier, showController: Boolean) {
@@ -592,7 +560,8 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
 }
 
 /** Long enough for the video's own tracks to be listed first, so the Cablegram track is the only new one. */
-private const val SMART_SUBTITLE_DELAY_MS = 1_200L
+/** Cablegram subtitles' track ids start here, far above the ids VLC gives its own tracks. */
+internal const val SMART_TRACK_BASE = 100_000
 
 /**
  * The play/pause state a viewer's seek keeps. During the hold after a seek the player is paused on purpose, so it

@@ -348,6 +348,12 @@ class CablegramApi(
     suspend fun getProfiles(token: String): ProfileLibrary =
         execute(authenticatedRequest("api/profiles", token).get().build())
 
+    /** The profile's subtitle look, shared with the phone and other TVs; the server tells them to read it again. */
+    suspend fun saveSubtitleStyle(profileId: String, style: app.cablegram.player.SubtitleStyle, token: String) {
+        val body = json.encodeToString(buildJsonObject { put("subtitle_style", style.toJson()) })
+        executeNoContent(authenticatedRequest("api/profiles/$profileId/subtitle-style", token).patch(body.toRequestBody(jsonMediaType)).build())
+    }
+
     suspend fun createProfile(name: String, token: String) {
         val body = json.encodeToString(buildJsonObject { put("name", name); put("profileType", "adult") })
         executeNoContent(authenticatedRequest("api/profiles", token).post(body.toRequestBody(jsonMediaType)).build())

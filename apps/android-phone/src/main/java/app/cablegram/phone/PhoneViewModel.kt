@@ -2041,6 +2041,26 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         }
     }
 
+    private var subtitleStyleSave: Job? = null
+
+    /**
+     * Shows the new subtitle look at once and saves it shortly after the last tap, so quick changes send one request;
+     * the TVs redraw when the server tells them. Null goes back to the defaults.
+     */
+    fun updateProfileSubtitleStyle(profile: HouseholdProfile, style: SubtitleStyle?) {
+        val token = pairing.accountToken ?: return
+        val raw = style?.toJson()
+        profiles = profiles.map { if (it.id == profile.id) it.copy(subtitleStyle = raw) else it }
+        subtitleStyleSave?.cancel()
+        subtitleStyleSave = viewModelScope.launch {
+            delay(400)
+            if (!catalog().setProfileSubtitleStyle(token, profile.id, style)) {
+                status = uiText(R.string.subtitle_style_save_failed)
+                catalog().profiles(token)?.let(::applyProfiles)
+            }
+        }
+    }
+
     fun deleteProfile(profile: HouseholdProfile) {
         val token = pairing.accountToken ?: return
         viewModelScope.launch {

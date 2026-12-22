@@ -28,6 +28,8 @@ final class PhoneViewModel {
     private(set) var castConnect: Bool
     /// Household profiles (owner first), for Settings → Profiles; empty until loaded.
     var profiles: [HouseholdProfile] = []
+    /// The pending save of a subtitle-look change (#241), replaced by a newer change.
+    @ObservationIgnored var subtitleStyleSave: Task<Void, Never>?
     var relayUsage: RelayUsage?
     var apiBaseUrl: String
     var isCustomServer: Bool {

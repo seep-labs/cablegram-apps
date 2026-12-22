@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Player Settings: the profile's subtitle look (#241). -->
+<resources>
+    <string name="subtitle_style_heading">Вид субтитров</string>
+    <string name="subtitle_style_size">Размер</string>
+    <string name="subtitle_style_color">Цвет</string>
+    <string name="subtitle_style_background">Фон</string>
+    <string name="subtitle_style_edge">Контур</string>
+    <string name="subtitle_style_bold">Жирный</string>
+    <string name="subtitle_style_small">Маленький</string>
+    <string name="subtitle_style_medium">Средний</string>
+    <string name="subtitle_style_large">Крупный</string>
+    <string name="subtitle_style_x_large">Очень крупный</string>
+    <string name="subtitle_style_white">Белый</string>
+    <string name="subtitle_style_yellow">Жёлтый</string>
+    <string name="subtitle_style_cyan">Голубой</string>
+    <string name="subtitle_style_green">Зелёный</string>
+    <string name="subtitle_style_none">Нет</string>
+    <string name="subtitle_style_translucent">Полупрозрачный</string>
+    <string name="subtitle_style_solid">Сплошной</string>
+    <string name="subtitle_style_outline">Обводка</string>
+    <string name="subtitle_style_shadow">Тень</string>
+    <string name="subtitle_style_on">Вкл.</string>
+    <string name="subtitle_style_off">Выкл.</string>
+</resources>

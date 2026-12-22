@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The profile's subtitle look on the TVs (#241). -->
+<resources>
+    <string name="subtitle_style_title">Untertitel-Darstellung</string>
+    <string name="subtitle_style_profile">Profil</string>
+    <string name="subtitle_style_size">Größe</string>
+    <string name="subtitle_style_color">Farbe</string>
+    <string name="subtitle_style_background">Hintergrund</string>
+    <string name="subtitle_style_edge">Rand</string>
+    <string name="subtitle_style_bold">Fett</string>
+    <string name="subtitle_style_small">Klein</string>
+    <string name="subtitle_style_medium">Mittel</string>
+    <string name="subtitle_style_large">Groß</string>
+    <string name="subtitle_style_x_large">Sehr groß</string>
+    <string name="subtitle_style_white">Weiß</string>
+    <string name="subtitle_style_yellow">Gelb</string>
+    <string name="subtitle_style_cyan">Cyan</string>
+    <string name="subtitle_style_green">Grün</string>
+    <string name="subtitle_style_none">Keiner</string>
+    <string name="subtitle_style_translucent">Halbtransparent</string>
+    <string name="subtitle_style_solid">Deckend</string>
+    <string name="subtitle_style_outline">Kontur</string>
+    <string name="subtitle_style_shadow">Schlagschatten</string>
+    <string name="subtitle_style_sample">So sehen Untertitel auf deinem Fernseher aus</string>
+    <string name="subtitle_style_note">Wird mit dem Profil gespeichert, damit jeder Fernseher sie zeigt. Auf Android TV erscheinen Untertitel aus der Videodatei nach einem Neustart der App im neuen Aussehen.</string>
+    <string name="subtitle_style_reset">Auf Standard zurücksetzen</string>
+    <string name="subtitle_style_done">Fertig</string>
+    <string name="subtitle_style_loading">Profile werden geladen…</string>
+    <string name="subtitle_style_save_failed">Die Untertitel-Darstellung konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es erneut.</string>
+</resources>

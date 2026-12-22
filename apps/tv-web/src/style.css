@@ -325,6 +325,9 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; color: 
   font-size: 32px; font-weight: 600; color: var(--paper); cursor: pointer; }
 .setting-row b { margin-left: 48px; }
 .setting-row.focused { background: var(--acid); color: var(--ink); }
+/* Player Settings holds seven rows (speed, aspect, then the subtitle look): tighter rows keep them inside the panel. */
+.menu-panel.settings .setting-row { padding: 14px 24px; margin-bottom: 8px; }
+.menu-panel.settings .menu-heading { margin-top: 24px; }
 
 /* Diagnostics */
 .diag { display: flex; width: 100%; height: 100%; padding: 40px 56px; box-sizing: border-box; }

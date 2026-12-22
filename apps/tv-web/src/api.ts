@@ -1,5 +1,6 @@
 import { API_BASE, TG_DIRECT } from "./config";
 import { parseTelegramIdentity } from "./telegram-identity";
+import { parseSubtitleStyle, type SubtitleStyle } from "./subtitles";
 import type { Device, DeviceSession, MeInfo, PairingStatus, Playback, Profile, ServerCapabilities, Source, SwitchRequest, Title } from "./types";
 
 export class ApiError extends Error {
@@ -283,7 +284,12 @@ export function createApi(opts: { base?: string | (() => string); fetch?: Fetch;
       const b = (await call("api/profiles", {}, bearer(token)))!;
       return ((b.profiles as Json[]) ?? []).map((p) => ({
         id: p.id, name: p.name, pinSet: p.pin_set === true, avatarUrl: avatarUrl(str(p.avatarUrl) ?? str(p.avatar_url)),
+        subtitleStyle: parseSubtitleStyle(p.subtitle_style),
       }));
+    },
+    /** The profile's subtitle look, for the phone and every TV; the server tells the other TVs to read it again. */
+    async saveSubtitleStyle(profileId: string, style: SubtitleStyle): Promise<void> {
+      await call(`api/profiles/${profileId}/subtitle-style`, { method: "PATCH", body: JSON.stringify({ subtitle_style: style }) });
     },
     /** Returns the HTTP status: 2xx unlocked, 403 wrong PIN, 429 locked out, 0 no answer. */
     async unlockProfile(profileId: string, pin: string, token?: string): Promise<number> {
