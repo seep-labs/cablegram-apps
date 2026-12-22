@@ -8,7 +8,6 @@ import android.os.SystemClock
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.flow.Flow
@@ -30,8 +29,28 @@ import app.cablegram.BuildConfig
  */
 object VlcEngine {
     private var instance: LibVLC? = null
+    private var builtLook: List<String>? = null
 
-    fun get(context: Context): LibVLC = instance ?: LibVLC(
+    /**
+     * The engine for the subtitle look saved now. VLC reads the look of the subtitles it draws (embedded tracks) only
+     * when an engine starts, so a changed look builds a new one. Each player holds its own reference to the engine it
+     * plays on (see [VlcCableGramPlayer]), so the one replaced here lives on until its last player is released.
+     */
+    @Synchronized
+    fun get(context: Context): LibVLC {
+        val look = lookOptions(context)
+        instance?.takeIf { look == builtLook }?.let { return it }
+        instance?.release()
+        return build(context, look).also { instance = it; builtLook = look }
+    }
+
+    /** Whether [engine] draws with the look saved now. */
+    @Synchronized
+    fun isCurrent(engine: LibVLC, context: Context): Boolean = engine === instance && lookOptions(context) == builtLook
+
+    private fun lookOptions(context: Context): List<String> = SubtitleStyleStore(context).load()?.vlcOptions().orEmpty()
+
+    private fun build(context: Context, look: List<String>): LibVLC = LibVLC(
         context.applicationContext,
         arrayListOf<String>().apply {
             addAll(listOf(
@@ -48,11 +67,11 @@ object VlcEngine {
             // LibVLC writes the stream URL to logcat (even at its default level, when opening fails). A URL from the
             // phone no longer carries the TV's capability (CAB-44), but its short-lived link still plays that title.
             if (BuildConfig.VLC_VERBOSE) add("--verbose=2") else addAll(listOf("--quiet", "--verbose=-1"))
-            // The look of subtitles VLC draws (embedded tracks), from the profile last played (#241). Read only here,
-            // when the single engine starts; Cablegram subtitles are drawn by the app and follow changes at once.
-            SubtitleStyleStore(context).load()?.let { addAll(it.vlcOptions()) }
+            // The look of subtitles VLC draws (embedded tracks), from the profile last played (#241). Cablegram
+            // subtitles are drawn by the app and follow changes at once.
+            addAll(look)
         },
-    ).also { instance = it }
+    )
 }
 
 private const val SETTLE_TICK_MS = 250L
@@ -78,8 +97,9 @@ internal fun bufferingLevel(percent: Float): Int = when {
 
 class VlcCableGramPlayer(context: Context) : CableGramPlayer {
     private val appContext = context.applicationContext
-    private val libVlc = VlcEngine.get(context)
-    private val mediaPlayer = MediaPlayer(libVlc)
+    // Replaced together when the subtitle look changes (see [applySubtitleLook]); the player keeps its engine alive.
+    private var libVlc = VlcEngine.get(context).also { it.retain() }
+    private var mediaPlayer = MediaPlayer(libVlc)
     private val videoLayout = VLCVideoLayout(context)
     private val eventFlow = MutableSharedFlow<PlayerEvent>(extraBufferCapacity = 64)
     private val settlingState = MutableStateFlow(false)
@@ -131,61 +151,71 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
     private var settleSampleTime = -1L
     private var settleShown = 0
     private var settleOnFirstPlaying = false
+    private var pauseOnFirstPlaying = false
+    private var currentSource: PlayerSource? = null
     private val settleTick = object : Runnable {
         override fun run() { settleStep() }
     }
 
-    init {
-        mediaPlayer.setEventListener { event ->
-            when (event.type) {
-                MediaPlayer.Event.Buffering -> {
-                    val percent = event.buffering.coerceIn(0f, 100f)
-                    if (percent < 100f) playedClock.onStall(SystemClock.elapsedRealtime())
-                    if (settling && percent >= 100f) settleBuffered = true
-                    val level = bufferingLevel(percent)
-                    if (level != reportedBufferingLevel) {
-                        reportedBufferingLevel = level
-                        eventFlow.tryEmit(PlayerEvent.Buffering(percent))
-                    }
+    private val vlcEvents = MediaPlayer.EventListener { event ->
+        when (event.type) {
+            MediaPlayer.Event.Buffering -> {
+                val percent = event.buffering.coerceIn(0f, 100f)
+                if (percent < 100f) playedClock.onStall(SystemClock.elapsedRealtime())
+                if (settling && percent >= 100f) settleBuffered = true
+                val level = bufferingLevel(percent)
+                if (level != reportedBufferingLevel) {
+                    reportedBufferingLevel = level
+                    eventFlow.tryEmit(PlayerEvent.Buffering(percent))
                 }
-                MediaPlayer.Event.Playing -> {
-                    startedOnce = true
-                    playedClock.onPlaying(mediaPlayer.time, SystemClock.elapsedRealtime())
-                    restorePlaybackSettings()
-                    restoreTrackSelections()
-                    refreshTracks()
-                    flushPendingSeek()
-                    eventFlow.tryEmit(PlayerEvent.IsPlayingChanged(true))
-                    handler.removeCallbacks(healthTick)
-                    handler.postDelayed(healthTick, HEALTH_SAMPLE_MS)
-                    // Resuming mid-film after a source switch starts on a non-keyframe just like a seek does.
-                    if (settleOnFirstPlaying) {
-                        settleOnFirstPlaying = false
-                        beginSettle(resumePlaying = false)
-                    }
-                }
-                MediaPlayer.Event.SeekableChanged -> flushPendingSeek()
-                MediaPlayer.Event.ESAdded, MediaPlayer.Event.ESDeleted -> refreshTracks()
-                // While the player holds playback on purpose, the screen must not show a paused state.
-                MediaPlayer.Event.TimeChanged -> playedClock.onTime(event.timeChanged, SystemClock.elapsedRealtime())
-                MediaPlayer.Event.Paused -> {
-                    playedClock.onHold()
-                    if (!settling) eventFlow.tryEmit(PlayerEvent.IsPlayingChanged(false))
-                }
-                MediaPlayer.Event.Stopped -> {
-                    playedClock.onHold()
-                    endSettle()
-                    eventFlow.tryEmit(PlayerEvent.IsPlayingChanged(false))
-                }
-                MediaPlayer.Event.EndReached -> {
-                    playedClock.onEnd(mediaPlayer.time, SystemClock.elapsedRealtime(), playbackRate)
-                    eventFlow.tryEmit(PlayerEvent.Ended)
-                }
-                MediaPlayer.Event.EncounteredError -> eventFlow.tryEmit(
-                    PlayerEvent.Fatal("VLC could not open the stream. See logcat (tag: VLC) for details."),
-                )
             }
+            MediaPlayer.Event.Playing -> {
+                startedOnce = true
+                playedClock.onPlaying(mediaPlayer.time, SystemClock.elapsedRealtime())
+                restorePlaybackSettings()
+                restoreTrackSelections()
+                refreshTracks()
+                flushPendingSeek()
+                eventFlow.tryEmit(PlayerEvent.IsPlayingChanged(true))
+                handler.removeCallbacks(healthTick)
+                handler.postDelayed(healthTick, HEALTH_SAMPLE_MS)
+                // Reopened for a new subtitle look while paused: it stays paused.
+                if (pauseOnFirstPlaying) {
+                    pauseOnFirstPlaying = false
+                    settleOnFirstPlaying = false
+                    mediaPlayer.pause()
+                }
+                // Resuming mid-film after a source switch starts on a non-keyframe just like a seek does.
+                if (settleOnFirstPlaying) {
+                    settleOnFirstPlaying = false
+                    beginSettle(resumePlaying = false)
+                }
+            }
+            MediaPlayer.Event.SeekableChanged -> flushPendingSeek()
+            MediaPlayer.Event.ESAdded, MediaPlayer.Event.ESDeleted -> refreshTracks()
+            // While the player holds playback on purpose, the screen must not show a paused state.
+            MediaPlayer.Event.TimeChanged -> playedClock.onTime(event.timeChanged, SystemClock.elapsedRealtime())
+            MediaPlayer.Event.Paused -> {
+                playedClock.onHold()
+                if (!settling) eventFlow.tryEmit(PlayerEvent.IsPlayingChanged(false))
+            }
+            MediaPlayer.Event.Stopped -> {
+                playedClock.onHold()
+                endSettle()
+                eventFlow.tryEmit(PlayerEvent.IsPlayingChanged(false))
+            }
+            MediaPlayer.Event.EndReached -> {
+                playedClock.onEnd(mediaPlayer.time, SystemClock.elapsedRealtime(), playbackRate)
+                eventFlow.tryEmit(PlayerEvent.Ended)
+            }
+            MediaPlayer.Event.EncounteredError -> eventFlow.tryEmit(
+                PlayerEvent.Fatal("VLC could not open the stream. See logcat (tag: VLC) for details."),
+            )
         }
+    }
+
+    init {
+        mediaPlayer.setEventListener(vlcEvents)
         videoLayout.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
                 v.post { ensureViewsAttached() }
@@ -212,6 +242,8 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
     override val activeAudioTrackId: String?
         get() = mediaPlayer.audioTrack.takeIf { it >= 0 }?.toString()
     override fun load(source: PlayerSource) {
+        currentSource = source
+        pauseOnFirstPlaying = false
         currentUrl = source.url
         currentHeaders = source.headers
         // The same title on its other path (LAN ↔ relay) keeps showing the Cablegram subtitle it showed.
@@ -271,6 +303,44 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
         overlayIndex = smart
         requestedSubtitleTrackId = if (smart != null) null else id
         mediaPlayer.setSpuTrack(if (smart != null) -1 else id ?: -1)
+        // A track from the file picked after the look changed: it is drawn with the new look.
+        handler.removeCallbacks(lookCheck)
+        if (smart == null && id != null) handler.postDelayed(lookCheck, LOOK_CHECK_DELAY_MS)
+    }
+
+    private val lookCheck = Runnable { applySubtitleLook() }
+
+    /**
+     * VLC draws a subtitle from the file with the look its engine started with (#241). When that look has changed and
+     * such a subtitle is showing, the film reopens on an engine with the new look at the same place, keeping its
+     * tracks, delays and pause; it takes about as long as a seek. Otherwise nothing changes until the next film.
+     */
+    override fun applySubtitleLook() {
+        if (released || !startedOnce || VlcEngine.isCurrent(libVlc, appContext) || !showsTextFromFile()) return
+        val source = currentSource ?: return
+        val position = pendingSeekMs ?: mediaPlayer.time.coerceAtLeast(0)
+        val paused = !(mediaPlayer.isPlaying || (settling && settleResume))
+        val old = mediaPlayer
+        val oldEngine = libVlc
+        old.setEventListener(null)
+        if (viewsAttached) {
+            viewsAttached = false
+            old.detachViews()
+        }
+        old.stop()
+        old.release()
+        oldEngine.release()
+        libVlc = VlcEngine.get(appContext).also { it.retain() }
+        mediaPlayer = MediaPlayer(libVlc).also { it.setEventListener(vlcEvents) }
+        load(source.copy(url = currentUrl ?: source.url, headers = currentHeaders, startPositionMs = position, subtitles = currentSubtitles))
+        pauseOnFirstPlaying = paused
+        ensureViewsAttached()
+    }
+
+    private fun showsTextFromFile(): Boolean {
+        if (overlayIndex != null) return false
+        val id = mediaPlayer.spuTrack.takeIf { it >= 0 } ?: return false
+        return availableEmbeddedSubtitles.firstOrNull { it.id == id }?.text ?: true
     }
     override fun updateSmartSubtitles(subtitles: List<app.cablegram.data.SmartSubtitle>) {
         if (released || subtitles == currentSubtitles) return
@@ -319,9 +389,11 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
         settlingState.value = false
         playWhenAttached = false
         viewsAttached = false
+        handler.removeCallbacks(lookCheck)
         mediaPlayer.stop()
         mediaPlayer.detachViews()
         mediaPlayer.release()
+        libVlc.release()
         // Older builds wrote the Cablegram subtitles to files for VLC; clear any left behind.
         runCatching { appContext.cacheDir.listFiles { f -> f.name.startsWith("cablegram-subtitle-") }?.forEach { it.delete() } }
     }
@@ -551,28 +623,28 @@ class VlcCableGramPlayer(context: Context) : CableGramPlayer {
     }
 
     @Composable override fun VideoSurface(modifier: Modifier, showController: Boolean) {
-        key(mediaPlayer) {
-            DisposableEffect(Unit) {
-                onDispose {
-                    playWhenAttached = false
-                    if (viewsAttached) {
-                        viewsAttached = false
-                        mediaPlayer.detachViews()
-                    }
+        // The view stays while the film reopens for a new subtitle look on another VLC player; it is attached to the
+        // one playing now.
+        DisposableEffect(Unit) {
+            onDispose {
+                playWhenAttached = false
+                if (viewsAttached) {
+                    viewsAttached = false
+                    mediaPlayer.detachViews()
                 }
             }
-            AndroidView(
-                factory = {
-                    videoLayout.layoutParams = android.widget.FrameLayout.LayoutParams(
-                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                    )
-                    videoLayout
-                },
-                update = { ensureViewsAttached() },
-                modifier = modifier,
-            )
         }
+        AndroidView(
+            factory = {
+                videoLayout.layoutParams = android.widget.FrameLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                )
+                videoLayout
+            },
+            update = { ensureViewsAttached() },
+            modifier = modifier,
+        )
     }
 }
 
@@ -596,6 +668,9 @@ internal fun settleHoldOver(elapsedMs: Long, picturesSinceSeek: Int): Boolean =
     elapsedMs >= SETTLE_GIVE_UP_MS || (elapsedMs >= SETTLE_MAX_TOTAL_MS && picturesSinceSeek >= SETTLE_MIN_PICTURES)
 
 /** VLC codec names (fourcc) of subtitles that are pictures: their look is fixed in the file, only their timing changes. */
+/** VLC reports a newly picked track a moment after it is set. */
+private const val LOOK_CHECK_DELAY_MS = 500L
+
 internal fun isPictureSubtitleCodec(codec: String): Boolean = codec.trim().lowercase() in PICTURE_SUBTITLE_CODECS
 
 /** Bitmap subtitle formats, by common name and by VLC's fourcc (PGS is "bdpg", SCTE-27 "sc27"). */

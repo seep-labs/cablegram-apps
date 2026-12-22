@@ -22,7 +22,7 @@
     <string name="subtitle_style_outline">Contorno</string>
     <string name="subtitle_style_shadow">Ombra</string>
     <string name="subtitle_style_sample">Ecco come appaiono i sottotitoli sulla tua TV</string>
-    <string name="subtitle_style_note">Viene salvato con il profilo, quindi ogni TV lo mostra. Su Android TV, i sottotitoli contenuti nel file video usano il nuovo aspetto dopo il riavvio dell\'app.</string>
+    <string name="subtitle_style_note">Viene salvato con il profilo, quindi ogni TV lo mostra. Su Android TV, un film che mostra i sottotitoli contenuti nel suo file si riapre nello stesso punto per usare il nuovo aspetto.</string>
     <string name="subtitle_style_reset">Ripristina</string>
     <string name="subtitle_style_done">Fine</string>
     <string name="subtitle_style_loading">Caricamento dei profili…</string>

@@ -54,6 +54,8 @@ interface CableGramPlayer {
     fun setAspectRatio(mode: PlayerAspectRatio)
     fun setAudioDelayMs(delayMs: Long)
     fun setSubtitleDelayMs(delayMs: Long)
+    /** Shows subtitles the player draws itself in the profile's subtitle look saved now, if it changed. */
+    fun applySubtitleLook() {}
     fun events(): Flow<PlayerEvent>
     /**
      * After a seek (or a source switch that resumes mid-film) the player holds playback until the decoder delivers

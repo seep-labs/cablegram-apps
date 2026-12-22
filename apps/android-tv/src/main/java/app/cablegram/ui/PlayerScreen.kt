@@ -200,6 +200,12 @@ fun PlayerScreen(
     }
     val focus = remember { FocusRequester() }
     val currentSubtitleStyle by androidx.compose.runtime.rememberUpdatedState(subtitleStyle)
+    // Subtitles VLC draws from the file take a new look by reopening the film in place; a run of changes from the
+    // phone or the settings menu is one reopen, a moment after the last.
+    LaunchedEffect(player, subtitleStyle) {
+        delay(SUBTITLE_LOOK_SETTLE_MS)
+        player.applySubtitleLook()
+    }
     /** The live shift the phone sends while lining subtitles up (`subtitle_delay`), added to the viewer's own delay. */
     var phoneSubtitleShiftMs by remember { mutableStateOf(0L) }
     /** Saved timing fixes for the tracks inside the file, by [app.cablegram.data.EmbeddedSubtitleKeys] key. */
@@ -1677,6 +1683,8 @@ private fun HoldPlaybackSession(
 
 private const val PLAYBACK_LOG_TAG = "CableGramPlayback"
 private const val VOLUME_FEEDBACK_DURATION_MS = 1_800L
+/** A run of subtitle look changes settles this long before the film reopens with it. */
+private const val SUBTITLE_LOOK_SETTLE_MS = 1_500L
 
 internal fun playbackUrlForLog(url: String): String {
     val parsed = try {

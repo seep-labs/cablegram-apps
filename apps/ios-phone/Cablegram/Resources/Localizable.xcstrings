@@ -13745,43 +13745,43 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يُحفظ مع الملف الشخصي فتعرضه كل أجهزة التلفاز. على Android TV تظهر الترجمة المضمّنة في ملف الفيديو بالمظهر الجديد بعد إعادة تشغيل التطبيق."
+            "value": "يُحفظ مع الملف الشخصي فتعرضه كل أجهزة التلفاز. على Android TV، يُعاد فتح الفيلم الذي يعرض ترجمة من داخل ملفه في الموضع نفسه ليستخدم المظهر الجديد."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird mit dem Profil gespeichert, damit jeder Fernseher sie zeigt. Auf Android TV erscheinen Untertitel aus der Videodatei nach einem Neustart der App im neuen Aussehen."
+            "value": "Wird mit dem Profil gespeichert, damit jeder Fernseher sie zeigt. Auf Android TV öffnet sich ein Film mit Untertiteln aus seiner Datei an derselben Stelle neu, um das neue Aussehen zu verwenden."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saved with the profile, so every TV shows it. On Android TV, subtitles inside a video file use the new look after the app restarts."
+            "value": "Saved with the profile, so every TV shows it. On Android TV, a film showing subtitles from inside its file reopens at the same place to use the new look."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se guarda con el perfil, así que todos los televisores lo muestran. En Android TV, los subtítulos incluidos en el archivo de vídeo usan el nuevo aspecto después de reiniciar la app."
+            "value": "Se guarda con el perfil, así que todos los televisores lo muestran. En Android TV, una película con subtítulos de su propio archivo se vuelve a abrir en el mismo punto para usar el nuevo aspecto."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "با نمایه ذخیره می‌شود و همهٔ تلویزیون‌ها آن را نشان می‌دهند. در Android TV زیرنویس‌های داخل فایل ویدیو پس از راه‌اندازی دوبارهٔ برنامه با ظاهر جدید نمایش داده می‌شوند."
+            "value": "با نمایه ذخیره می‌شود و همهٔ تلویزیون‌ها آن را نشان می‌دهند. در Android TV، فیلمی که زیرنویس داخل فایل خودش را نشان می‌دهد در همان نقطه دوباره باز می‌شود تا ظاهر جدید را بگیرد."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Viene salvato con il profilo, quindi ogni TV lo mostra. Su Android TV, i sottotitoli contenuti nel file video usano il nuovo aspetto dopo il riavvio dell'app."
+            "value": "Viene salvato con il profilo, quindi ogni TV lo mostra. Su Android TV, un film che mostra i sottotitoli contenuti nel suo file si riapre nello stesso punto per usare il nuovo aspetto."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сохраняется в профиле, поэтому действует на всех телевизорах. На Android TV субтитры внутри видеофайла получат новый вид после перезапуска приложения."
+            "value": "Сохраняется в профиле, поэтому действует на всех телевизорах. На Android TV фильм с субтитрами из своего файла откроется заново с того же места, чтобы получить новый вид."
           }
         }
       }

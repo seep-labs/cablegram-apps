@@ -22,7 +22,7 @@
     <string name="subtitle_style_outline">Обводка</string>
     <string name="subtitle_style_shadow">Тень</string>
     <string name="subtitle_style_sample">Так субтитры выглядят на вашем телевизоре</string>
-    <string name="subtitle_style_note">Сохраняется в профиле, поэтому действует на всех телевизорах. На Android TV субтитры внутри видеофайла получат новый вид после перезапуска приложения.</string>
+    <string name="subtitle_style_note">Сохраняется в профиле, поэтому действует на всех телевизорах. На Android TV фильм с субтитрами из своего файла откроется заново с того же места, чтобы получить новый вид.</string>
     <string name="subtitle_style_reset">Сбросить</string>
     <string name="subtitle_style_done">Готово</string>
     <string name="subtitle_style_loading">Загрузка профилей…</string>
