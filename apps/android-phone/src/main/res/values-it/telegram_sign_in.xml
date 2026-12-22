@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sign in with Telegram on the phone, adding an email to a Telegram account, deleting it in Telegram, and replacing the account's Telegram. -->
+<resources>
+    <string name="telegram_sign_in_button">"Accedi con Telegram"</string>
+    <string name="telegram_sign_in_wait_title">"Conferma in Telegram"</string>
+    <string name="telegram_sign_in_wait_start">"Telegram ha aperto il bot di Cablegram. Tocca Avvia, poi Consenti."</string>
+    <string name="telegram_sign_in_wait_allow">"Ora tocca Consenti in Telegram per accedere su questo telefono."</string>
+    <string name="telegram_sign_in_open_again">"Apri di nuovo Telegram"</string>
+    <string name="telegram_sign_in_denied">"Non hai consentito l'accesso in Telegram."</string>
+    <string name="telegram_sign_in_unavailable">"L'accesso con Telegram non è disponibile su questo server."</string>
+    <string name="telegram_sign_in_no_app">"Impossibile aprire Telegram su questo telefono."</string>
+    <string name="telegram_sign_up_subtitle">"Con il tuo account Telegram"</string>
+    <string name="add_email_title">"Aggiungi un'email"</string>
+    <string name="add_email_body">"Il tuo account non ha un'email. Aggiungine una per poter accedere anche se perdi l'accesso a Telegram."</string>
+    <string name="add_email_code_sent">"Abbiamo inviato un codice di 6 cifre a %1$s."</string>
+    <string name="add_email_confirm">"Aggiungi email"</string>
+    <string name="add_email_not_now">"Non ora"</string>
+    <string name="add_email_in_use">"Un altro account Cablegram usa già questa email."</string>
+    <string name="add_email_done">"%1$s è ora l'email del tuo account."</string>
+    <string name="delete_account_telegram_hint">"Il tuo account non ha un'email, quindi confermi in Telegram: tocca Avvia nel bot di Cablegram e l'account viene eliminato."</string>
+    <string name="delete_account_telegram_button">"Conferma in Telegram"</string>
+    <string name="delete_account_telegram_waiting">"In attesa che tocchi Avvia in Telegram…"</string>
+    <string name="delete_account_telegram_failed">"Non ha funzionato o ci ha messo troppo. Riprova."</string>
+    <string name="telegram_replace_title">"Usare un altro account Telegram?"</string>
+    <string name="telegram_replace_body">"Questo account Cablegram usa il Telegram di %1$s. Collegare %2$s lo sostituisce: le TV con l'accesso di %1$s escono da Telegram e i video del canale libreria di %1$s non sono più disponibili."</string>
+    <string name="telegram_replace_keep">"Mantieni %1$s"</string>
+    <string name="telegram_replace_anyway">"Collega comunque"</string>
+    <string name="telegram_replace_kept">"Mantenuto il Telegram di %1$s. Accedi a Telegram con quell'account per collegare questo telefono."</string>
+</resources>

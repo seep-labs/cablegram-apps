@@ -56,7 +56,10 @@ internal fun DeleteAccountScreen(viewModel: PhoneViewModel) {
     var code by rememberSaveable { mutableStateOf("") }
     var confirming by remember { mutableStateOf(false) }
     val sentTo = viewModel.deletionCodeSentTo
-    BackHandler(enabled = !deletion.running) { viewModel.closeDeleteAccount() }
+    BackHandler(enabled = !deletion.running) {
+        viewModel.cancelTelegramDeletion()
+        viewModel.closeDeleteAccount()
+    }
     Box(Modifier.fillMaxSize().background(VlcBlack).safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = 480.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(28.dp),
@@ -75,46 +78,50 @@ internal fun DeleteAccountScreen(viewModel: PhoneViewModel) {
                 Bullet(R.string.delete_account_kept_phone)
                 if (viewModel.telegramLink?.linked == true) Bullet(R.string.delete_account_tv_sessions)
             }
-            if (sentTo == null) {
-                Text(stringResource(R.string.delete_account_send_code_hint), color = VlcMuted, style = MaterialTheme.typography.bodyMedium)
-                OutlinedButton(
-                    onClick = viewModel::requestDeletionCode,
-                    enabled = !viewModel.busy && !deletion.running,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).maestro("delete_account_send_code"),
-                ) { Text(stringResource(R.string.delete_account_send_code)) }
-                if (viewModel.deletionCodeFailed) StatusNote(stringResource(R.string.delete_account_code_failed))
+            if (viewModel.accountHasEmail == false) {
+                TelegramDeletion(viewModel)
             } else {
-                OutlinedTextField(
-                    value = code,
-                    onValueChange = { code = it.filter(Char::isDigit).take(6) },
-                    modifier = Modifier.fillMaxWidth().maestro("delete_account_code"),
-                    singleLine = true,
-                    enabled = !deletion.running,
-                    label = { Text(stringResource(R.string.delete_account_code_label)) },
-                    supportingText = { Text(stringResource(R.string.delete_account_code_hint, sentTo)) },
-                    isError = deletion.error == AccountDeletionError.WrongCode,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { if (code.length == 6 && !deletion.running) confirming = true }),
-                )
-                TextButton(
-                    onClick = viewModel::requestDeletionCode,
-                    enabled = !viewModel.busy && !deletion.running,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.delete_account_send_new_code)) }
-                if (viewModel.deletionCodeFailed) StatusNote(stringResource(R.string.delete_account_code_failed))
-            }
-    deletion.error?.let { StatusNote(stringResource(it.messageRes())) }
-            Button(
-                onClick = { confirming = true },
-                enabled = sentTo != null && code.length == 6 && !deletion.running,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).maestro("delete_account_continue"),
-            ) {
-                if (deletion.running) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(10.dp))
+                if (sentTo == null) {
+                    Text(stringResource(R.string.delete_account_send_code_hint), color = VlcMuted, style = MaterialTheme.typography.bodyMedium)
+                    OutlinedButton(
+                        onClick = viewModel::requestDeletionCode,
+                        enabled = !viewModel.busy && !deletion.running,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).maestro("delete_account_send_code"),
+                    ) { Text(stringResource(R.string.delete_account_send_code)) }
+                    if (viewModel.deletionCodeFailed) StatusNote(stringResource(R.string.delete_account_code_failed))
+                } else {
+                    OutlinedTextField(
+                        value = code,
+                        onValueChange = { code = it.filter(Char::isDigit).take(6) },
+                        modifier = Modifier.fillMaxWidth().maestro("delete_account_code"),
+                        singleLine = true,
+                        enabled = !deletion.running,
+                        label = { Text(stringResource(R.string.delete_account_code_label)) },
+                        supportingText = { Text(stringResource(R.string.delete_account_code_hint, sentTo)) },
+                        isError = deletion.error == AccountDeletionError.WrongCode,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { if (code.length == 6 && !deletion.running) confirming = true }),
+                    )
+                    TextButton(
+                        onClick = viewModel::requestDeletionCode,
+                        enabled = !viewModel.busy && !deletion.running,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.delete_account_send_new_code)) }
+                    if (viewModel.deletionCodeFailed) StatusNote(stringResource(R.string.delete_account_code_failed))
                 }
-                Text(stringResource(if (deletion.running) R.string.delete_account_deleting else R.string.delete_account_continue))
+                deletion.error?.let { StatusNote(stringResource(it.messageRes())) }
+                Button(
+                    onClick = { confirming = true },
+                    enabled = sentTo != null && code.length == 6 && !deletion.running,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).maestro("delete_account_continue"),
+                ) {
+                    if (deletion.running) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(10.dp))
+                    }
+                    Text(stringResource(if (deletion.running) R.string.delete_account_deleting else R.string.delete_account_continue))
+                }
             }
             TextButton(
                 onClick = viewModel::closeDeleteAccount,
@@ -136,6 +143,29 @@ internal fun DeleteAccountScreen(viewModel: PhoneViewModel) {
         },
         dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.delete_account_cancel)) } },
     )
+}
+
+/** An account without an email (made with Telegram) confirms its deletion in the Cablegram bot instead of with a code. */
+@Composable
+private fun TelegramDeletion(viewModel: PhoneViewModel) {
+    val context = androidx.activity.compose.LocalActivity.current ?: androidx.compose.ui.platform.LocalContext.current
+    Text(stringResource(R.string.delete_account_telegram_hint), color = VlcMuted, style = MaterialTheme.typography.bodyMedium)
+    if (viewModel.telegramDeletionWaiting) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            Text(stringResource(R.string.delete_account_telegram_waiting), color = VlcMuted, style = MaterialTheme.typography.bodyMedium)
+        }
+        TextButton(onClick = viewModel::cancelTelegramDeletion, modifier = Modifier.fillMaxWidth().maestro("delete_account_telegram_cancel")) {
+            Text(stringResource(R.string.delete_account_cancel))
+        }
+    } else {
+        Button(
+            onClick = { viewModel.deleteAccountWithTelegram(context) },
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).maestro("delete_account_telegram"),
+        ) { Text(stringResource(R.string.delete_account_telegram_button)) }
+    }
+    if (viewModel.telegramDeletionFailed) StatusNote(stringResource(R.string.delete_account_telegram_failed))
 }
 
 @Composable

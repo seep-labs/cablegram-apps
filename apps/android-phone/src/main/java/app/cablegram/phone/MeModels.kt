@@ -133,6 +133,9 @@ data class TelegramLinkInfo(
     val userId: Long? get() = telegramUserId?.content?.toLongOrNull()
 }
 
+/** "This account uses [currentName]'s Telegram": shown before [newName]'s replaces it. */
+data class TelegramReplacePrompt(val newName: String, val currentName: String)
+
 /** Outcome of linking: [conflictName] is set when the household already uses another Telegram account. */
 data class TelegramLinkResult(val link: TelegramLinkInfo?, val conflictName: String? = null)
 

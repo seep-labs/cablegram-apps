@@ -23,6 +23,8 @@ sealed interface SignInStep {
     data class CreateAccount(val ticket: String, val email: String, val name: String) : SignInStep
     /** Device sign-in: waiting for an already signed-in phone to approve this one. */
     data class JoinWait(val id: String, val pollSecret: String, val shortCode: String) : SignInStep
+    /** Sign in with Telegram: waiting for Start ([confirming] false), then Allow, in the Cablegram bot. */
+    data class TelegramWait(val id: String, val pollToken: String, val deepLink: String, val confirming: Boolean = false) : SignInStep
 }
 
 /**
@@ -119,6 +121,62 @@ class SignInController(
             "expired" -> { step = SignInStep.Start; message = "That request expired. Try again."; return false }
         }
         return true
+    }
+
+    /**
+     * Sign in with Telegram: asks the server for a bot link and returns it for the app to open; null when it failed
+     * ([message] says why). [pollTelegram] then waits for the person to press Start and Allow in Telegram.
+     */
+    suspend fun startTelegram(): String? {
+        if (busy) return null
+        busy = true
+        message = null
+        try {
+            val (started, failed) = client().startTelegramSignIn(deviceName())
+            if (started == null) {
+                message = if (failed?.error == "telegram_bot_unavailable") {
+                    resources().getString(R.string.telegram_sign_in_unavailable)
+                } else {
+                    (failed ?: SignInResult.Failed(null, null)).text(resources())
+                }
+                return null
+            }
+            step = SignInStep.TelegramWait(started.id, started.pollToken, started.deepLink)
+            return started.deepLink
+        } finally {
+            busy = false
+        }
+    }
+
+    /** One look at the Telegram sign-in; true while it should be asked again. */
+    suspend fun pollTelegram(): Boolean {
+        val waiting = step as? SignInStep.TelegramWait ?: return false
+        val poll = client().pollTelegramSignIn(waiting.id, waiting.pollToken)
+        // Cancelled, or another sign-in started meanwhile: this answer is stale.
+        val current = step as? SignInStep.TelegramWait
+        if (current?.id != waiting.id) return false
+        return when (poll) {
+            TelegramSignInPoll.Offline -> true
+            is TelegramSignInPoll.Waiting -> {
+                if (poll.confirming != current.confirming) step = current.copy(confirming = poll.confirming)
+                true
+            }
+            TelegramSignInPoll.Denied -> {
+                step = SignInStep.Start
+                message = resources().getString(R.string.telegram_sign_in_denied)
+                false
+            }
+            TelegramSignInPoll.Expired -> {
+                step = SignInStep.Start
+                message = resources().getString(R.string.ui_that_took_too_long_start_again_8a44f3)
+                false
+            }
+            is TelegramSignInPoll.Done -> {
+                step = SignInStep.Start
+                handle(poll.result)
+                false
+            }
+        }
     }
 
     suspend fun requestCode(email: String) = run {

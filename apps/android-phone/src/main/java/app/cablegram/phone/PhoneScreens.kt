@@ -1099,6 +1099,7 @@ private fun SettingsScreen(viewModel: PhoneViewModel) {
     LaunchedEffect(page) {
         viewModel.status = null
         detailScroll.scrollTo(0)
+        if (page == "account") viewModel.loadAccountEmail()
     }
     var advanced by rememberSaveable { mutableStateOf(false) }
     var apiDraft by remember(viewModel.apiBaseUrl) { mutableStateOf(viewModel.apiBaseUrl) }
@@ -1147,6 +1148,7 @@ private fun SettingsScreen(viewModel: PhoneViewModel) {
             if (PhoneTelegram.configured) SettingsNavigationRow(ui.getString(R.string.ui_bot_hub_6dcb6e), Icons.Default.SmartToy, MaestroIds.SETTINGS_BOT_HUB, viewModel::openBotHub)
             if (PhoneTelegram.configured) SettingsNavigationRow(ui.getString(R.string.proxy_title), Icons.Default.VpnKey, "settings_telegram_proxy") { viewModel.openTelegramProxy() }
         }
+        if (page == "account") AddEmailSection(viewModel)
         if (page == "account") SectionCard(ui.getString(R.string.ui_account_7e1b0d)) {
             OutlinedTextField(
                 value = accountNameDraft,

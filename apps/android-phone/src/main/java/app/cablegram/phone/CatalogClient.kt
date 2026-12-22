@@ -991,9 +991,71 @@ class CatalogClient(
         }.getOrNull()
     }
 
+    /** Sign in with Telegram: the bot link for this phone to open (the person presses Start, then Allow). */
+    suspend fun startTelegramSignIn(deviceLabel: String?): Pair<TelegramBotStart?, SignInResult.Failed?> = withContext(Dispatchers.IO) {
+        val (status, reply) = postJson("/api/auth/telegram/start", null, buildJsonObject {
+            put("platform", "android")
+            deviceLabel?.trim()?.take(60)?.takeIf { it.isNotEmpty() }?.let { put("device_label", it) }
+        })
+        val started = if (status == 201 && reply != null) runCatching { json.decodeFromJsonElement(TelegramBotStart.serializer(), reply) }.getOrNull() else null
+        if (started != null) started to null else null to SignInResult.Failed(status, reply.errorCode() ?: if (status == 201) "invalid_response" else null)
+    }
+
+    suspend fun pollTelegramSignIn(id: String, pollToken: String): TelegramSignInPoll = withContext(Dispatchers.IO) {
+        val (status, reply) = getJson("/api/auth/telegram/status/$id", pollToken)
+        when {
+            status == null -> TelegramSignInPoll.Offline
+            status == 410 || status == 401 || status == 404 -> TelegramSignInPoll.Expired
+            status !in 200..299 || reply == null -> TelegramSignInPoll.Offline
+            else -> when (reply["status"]?.jsonPrimitive?.contentOrNull) {
+                "pending" -> TelegramSignInPoll.Waiting(confirming = false)
+                "waiting_confirm" -> TelegramSignInPoll.Waiting(confirming = true)
+                "denied" -> TelegramSignInPoll.Denied
+                "expired" -> TelegramSignInPoll.Expired
+                else -> TelegramSignInPoll.Done(signInReply(status, reply))
+            }
+        }
+    }
+
+    /** Delete an account that has no email: the person confirms in the Cablegram bot instead of with a mailed code. */
+    suspend fun startTelegramDeletion(): TelegramBotStart? = withContext(Dispatchers.IO) {
+        val (status, reply) = postJson("/api/account/delete/web-telegram-start", null, buildJsonObject {})
+        if (status == 201 && reply != null) runCatching { json.decodeFromJsonElement(TelegramBotStart.serializer(), reply) }.getOrNull() else null
+    }
+
+    suspend fun pollTelegramDeletion(id: String, pollToken: String): TelegramDeletionPoll = withContext(Dispatchers.IO) {
+        val (status, reply) = getJson("/api/account/delete/telegram-status/$id", pollToken)
+        when {
+            status == null -> TelegramDeletionPoll.Offline
+            status == 401 || status == 404 -> TelegramDeletionPoll.Expired
+            status !in 200..299 || reply == null -> TelegramDeletionPoll.Offline
+            else -> when (reply["status"]?.jsonPrimitive?.contentOrNull) {
+                "deleted" -> TelegramDeletionPoll.Deleted
+                "pending" -> TelegramDeletionPoll.Pending
+                else -> TelegramDeletionPoll.Expired
+            }
+        }
+    }
+
+    private fun getJson(path: String, token: String?): Pair<Int?, kotlinx.serialization.json.JsonObject?> {
+        val builder = Request.Builder().url("${baseUrl.trimEnd('/')}$path").get()
+        token?.let { builder.header("Authorization", "Bearer $it") }
+        return runCatching {
+            client.newCall(builder.build()).execute().use { response ->
+                val parsed = runCatching { json.parseToJsonElement(response.body?.string().orEmpty()).jsonObject }.getOrNull()
+                response.code to parsed
+            }
+        }.getOrDefault(null to null)
+    }
+
     private fun signInStep(path: String, body: kotlinx.serialization.json.JsonObject): SignInResult {
         val (status, reply) = postJson(path, null, body)
         if (status == null || status !in 200..299 || reply == null) return SignInResult.Failed(status, reply.errorCode())
+        return signInReply(status, reply)
+    }
+
+    /** An account (tokens), or a sign-up ticket for a new person. */
+    private fun signInReply(status: Int, reply: kotlinx.serialization.json.JsonObject): SignInResult {
         if (reply["status"]?.jsonPrimitive?.contentOrNull == "signup_required") {
             val ticket = reply["signup_ticket"]?.jsonPrimitive?.contentOrNull ?: return SignInResult.Failed(status, "invalid_response")
             return SignInResult.SignupRequired(

@@ -191,4 +191,85 @@ class SignInControllerTest {
             hosted.shutdown()
         }
     }
+
+    private val telegramStart = """{"id":"s1","bot_username":"Bot","deep_link":"https://t.me/Bot?start=ph_x","poll_token":"pt","expires_at":"x"}"""
+
+    @Test
+    fun `Telegram sign-in waits for Start and Allow, then signs in`() = runTest {
+        server.enqueue(json(201, telegramStart))
+        server.enqueue(json(200, """{"status":"pending"}"""))
+        server.enqueue(json(200, """{"status":"waiting_confirm"}"""))
+        server.enqueue(json(200, """{"status":"signed_in","access_token":"a1","refresh_token":"r1","household_id":"h1","display_name":"Home"}"""))
+        val c = controller()
+        assertEquals("https://t.me/Bot?start=ph_x", c.startTelegram())
+        val start = server.takeRequest()
+        assertEquals("/api/auth/telegram/start", start.path)
+        assertEquals("""{"platform":"android","device_label":"Phone"}""", start.body.readUtf8())
+        assertEquals(SignInStep.TelegramWait("s1", "pt", "https://t.me/Bot?start=ph_x"), c.step)
+
+        assertTrue(c.pollTelegram())
+        val poll = server.takeRequest()
+        assertEquals("/api/auth/telegram/status/s1", poll.path)
+        assertEquals("Bearer pt", poll.getHeader("Authorization"))
+        assertTrue(c.pollTelegram())
+        assertEquals(true, (c.step as SignInStep.TelegramWait).confirming)
+        assertEquals(false, c.pollTelegram())
+        assertEquals("a1", signedIn.single().token)
+        assertEquals(SignInStep.Start, c.step)
+    }
+
+    @Test
+    fun `a new Telegram account goes to Create your account without an email`() = runTest {
+        server.enqueue(json(201, telegramStart))
+        server.enqueue(json(200, """{"status":"signup_required","signup_ticket":"t1","name":"Max"}"""))
+        val c = controller()
+        c.startTelegram()
+        assertEquals(false, c.pollTelegram())
+        assertEquals(SignInStep.CreateAccount("t1", "", "Max"), c.step)
+    }
+
+    @Test
+    fun `Don't allow, expiry and a used result end the Telegram sign-in with a message`() = runTest {
+        for (reply in listOf(json(200, """{"status":"denied"}"""), json(200, """{"status":"expired"}"""), json(410, """{"error":"used"}"""))) {
+            server.enqueue(json(201, telegramStart))
+            server.enqueue(reply)
+            val c = controller()
+            c.startTelegram()
+            assertEquals(false, c.pollTelegram())
+            assertEquals(SignInStep.Start, c.step)
+            assertTrue(c.message != null)
+        }
+        assertTrue(signedIn.isEmpty())
+    }
+
+    @Test
+    fun `an answer that arrives after Cancel is ignored`() = runTest {
+        server.enqueue(json(201, telegramStart))
+        server.enqueue(json(200, """{"status":"signed_in","access_token":"a1"}""").setHeadersDelay(300, TimeUnit.MILLISECONDS))
+        val c = controller()
+        c.startTelegram()
+        val polling = async(start = CoroutineStart.UNDISPATCHED) { c.pollTelegram() }
+        c.back()
+        assertEquals(false, polling.await())
+        assertTrue(signedIn.isEmpty())
+    }
+
+    @Test
+    fun `no bot on the server says so and stays on the start screen`() = runTest {
+        server.enqueue(json(503, """{"error":"telegram_bot_unavailable"}"""))
+        val c = controller()
+        assertNull(c.startTelegram())
+        assertEquals(SignInStep.Start, c.step)
+        assertEquals(res.getString(R.string.telegram_sign_in_unavailable), c.message)
+    }
+
+    @Test
+    fun `methods expose the Telegram bot`() = runTest {
+        server.enqueue(json(200, """{"api_version":1,"edition":"hosted","auth":{"mode":"account"}}"""))
+        server.enqueue(json(200, """{"mode":"account","email_code":true,"telegram_bot":{"username":"CablegramLoginBot"}}"""))
+        server.enqueue(json(200, legal))
+        val c = controller()
+        c.load()
+        assertEquals("CablegramLoginBot", c.methods?.telegramBot?.username)
+    }
 }
