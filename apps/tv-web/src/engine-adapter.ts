@@ -114,9 +114,9 @@ export function openEngine(video: HTMLVideoElement, source: string | ByteSource,
 }
 
 /** What to tell the viewer, or null when the engine failed in a way plain <video> might still survive. */
-export function engineFailureMessage(e: PlayerError): string | null {
+export function engineFailureMessage(e: PlayerError, telegramThroughPhone = false): string | null {
   switch (e.kind) {
-    case "source_http": return relayMessage(e.status ?? null, e.code);
+    case "source_http": return relayMessage(e.status ?? null, e.code, telegramThroughPhone);
     case "source_network": return relayMessage(null, undefined);
     case "telegram_flood": return "Telegram is limiting downloads right now. Try again in a few minutes.";
     case "telegram_auth":

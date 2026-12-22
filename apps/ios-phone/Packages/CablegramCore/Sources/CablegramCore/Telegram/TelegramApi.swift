@@ -5,6 +5,9 @@ import Foundation
 
 /// The part of Telegram (TDLib) Cablegram uses, behind a protocol so the session logic and the stream reader can be tested without
 /// the native library. `TdlibTelegramApi` is the real one.
+/// TDLib's connection state (`updateConnectionState`); `unknown` until TDLib reports one.
+public enum TgConnection: String, Sendable { case unknown, waitingForNetwork, connectingToProxy, connecting, updating, ready }
+
 public protocol TelegramApi: Sendable {
     var authStates: AsyncStream<TgAuthState> { get }
     var fileUpdates: AsyncStream<TgFile> { get }
@@ -12,6 +15,8 @@ public protocol TelegramApi: Sendable {
     var deletedMessages: AsyncStream<TgDeletedMessages> { get }
     /// A message's text or caption was edited (a bot that posts a placeholder first, say); `date` is 0.
     var editedMessages: AsyncStream<TgMessage> { get }
+    /// TDLib's link to Telegram's servers now: tells "no network on this device" from "Telegram can't be reached" (#252).
+    var connection: TgConnection { get }
 
     func start(_ parameters: TgParameters) async throws
     func requestQrLogin() async throws

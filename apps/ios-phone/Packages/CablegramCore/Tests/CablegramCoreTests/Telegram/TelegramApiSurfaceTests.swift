@@ -29,6 +29,8 @@ import Testing
         "useProxy", "pingProxy",
         // Updates (Kotlin getters `getAuthStates`, ... are properties here).
         "authStates", "fileUpdates", "newMessages", "deletedMessages", "editedMessages",
+        // TDLib's connection state, read only for problem reports (#252): no chat, file or account data.
+        "connection",
     ]
 
     /// Names of the `func`s and `var`s declared in `public protocol TelegramApi`.

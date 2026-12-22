@@ -415,6 +415,18 @@ describe("preflight", () => {
     expect(relayMessage(429, "relay_streams_exceeded")).toMatch(/Too many relay streams/);
     expect(await preflight("u", async () => { throw new Error("offline"); })).toEqual({ status: null });
   });
+
+  it("never gives a Telegram title through the phone the local-file advice (#252)", async () => {
+    const { isPhoneTelegramUrl, relayMessage } = await import("../src/api");
+    expect(isPhoneTelegramUrl("https://api.cablegram.app/relay/v1/p/abc/telegram/AgADabcdEFGH?token=t&rt=r")).toBe(true);
+    expect(isPhoneTelegramUrl("https://192.168.1.4:8765/telegram/AgADabcdEFGH?link=l")).toBe(true);
+    expect(isPhoneTelegramUrl("https://api.cablegram.app/relay/v1/p/abc/media/x?rt=r")).toBe(false);
+    expect(relayMessage(404, "telegram_not_found", true)).toMatch(/Telegram library channel/);
+    expect(relayMessage(503, "telegram_unavailable", true)).toMatch(/couldn't reach Telegram/);
+    expect(relayMessage(404, "not_found", true)).toMatch(/Telegram video/);
+    expect(relayMessage(404, "not_found", true)).not.toMatch(/Add the video again/);
+    expect(relayMessage(404, "not_found")).toMatch(/Add the video again/);
+  });
 });
 
 describe("server capabilities and runtime server URL", () => {

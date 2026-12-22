@@ -165,6 +165,10 @@ fun PlayerScreen(
     // may not manage two hardware decoders.
     var streamOpened by remember(playback.url) { mutableStateOf(false) }
     var startupSwitched by remember(playback.url) { mutableStateOf(false) }
+    // #252: the path that was playing has been re-opened once since playback last moved.
+    var currentReopened by remember(playback.url) { mutableStateOf(false) }
+    // The other path or a re-open was tried at least once, for the failure report (#252).
+    var recoveryTried by remember(playback.url) { mutableStateOf(false) }
     // Retry reopens the title; it resumes where playback last moved, not at a seek target that never played.
     var retryCount by remember(playback.url) { mutableIntStateOf(0) }
     var reachedMs by remember(playback.url) { mutableLongStateOf(0L) }
@@ -239,6 +243,39 @@ fun PlayerScreen(
         } finally {
             switchingSource = false
         }
+    }
+
+    /**
+     * #252: the other path failed after a stall or a lost stream, but the path that was playing may be back (a phone
+     * returning from the background). Re-open it at [resumeAtMs], once until playback moves again, before the viewer
+     * gets the Retry panel.
+     */
+    suspend fun reopenCurrent(resumeAtMs: Long): Boolean {
+        if (switchingSource || currentReopened) return false
+        val current = activePlayback.url ?: return false
+        // Telegram on this TV reports its own failures; the player switches away from it instead.
+        if (isTelegramLocalUrl(current)) return false
+        currentReopened = true
+        switchingSource = true
+        try {
+            val (code, _) = probeSource(playbackHttp, current, activePlayback.headers, REOPEN_PROBE_MS)
+            if (code == null || code !in 200..299) return false
+            val resumeAt = (resumeAtMs - 2_000).coerceAtLeast(0)
+            player.load(PlayerSource(current, resumeAt, activePlayback.mimeType, activePlayback.headers, activePlayback.smartSubtitles()))
+            lastSourceError = null
+            transition = null
+            Log.i(PLAYBACK_LOG_TAG, "Re-opened the current source at ${resumeAt / 1000}s")
+            return true
+        } finally {
+            switchingSource = false
+        }
+    }
+
+    /** The other path, or else the same one again (#252). */
+    suspend fun recoverSource(resumeAtMs: Long? = null): Boolean {
+        val at = resumeAtMs ?: player.positionMs
+        recoveryTried = true
+        return switchSource(at) || reopenCurrent(at)
     }
 
     fun exit() {
@@ -631,7 +668,7 @@ fun PlayerScreen(
                     applySubtitleDelay()
                     trackGeneration++
                 }
-                is PlayerEvent.Fatal -> if (!switchSource()) {
+                is PlayerEvent.Fatal -> if (!recoverSource()) {
                     error = lastSourceError ?: event.message
                     onPlayerEvent(event, player.positionMs, player.durationMs)
                 }
@@ -644,7 +681,7 @@ fun PlayerScreen(
                     val durationMs = currentDurationMs
                     if (!isLive && durationMs > 0 && lastPositionMs < durationMs - PREMATURE_END_MARGIN_MS) {
                         Log.w(PLAYBACK_LOG_TAG, "Stream ended early at ${lastPositionMs / 1000}s of ${durationMs / 1000}s")
-                        if (!switchSource(resumeAtMs = lastPositionMs)) {
+                        if (!recoverSource(resumeAtMs = lastPositionMs)) {
                             error = lastSourceError ?: lostSourceMessage(activePlayback.url)
                         }
                         return@collect
@@ -686,13 +723,13 @@ fun PlayerScreen(
                 timer = NoProgressTimer(timerLimit)
             }
             val stalled = streamStalled(hasStarted, settling, isPlaying, error != null, switchingSource, position, lastPosition)
-            if (!stalled && position != lastPosition) { reachedMs = position; afterHold = false }
+            if (!stalled && position != lastPosition) { reachedMs = position; afterHold = false; currentReopened = false }
             lastPosition = position
             // After a seek the hold has already waited; a stream still frozen then gets the shorter limit.
             val limitReached = if (afterHold) seekTimer.tick(stalled) else timer.tick(stalled)
             if (limitReached) {
                 afterHold = false
-                if (!switchSource(resumeAtMs = reachedMs)) {
+                if (!recoverSource(resumeAtMs = reachedMs)) {
                     error = lastSourceError ?: lostSourceMessage(activePlayback.url)
                 }
             }
@@ -732,7 +769,20 @@ fun PlayerScreen(
     }
     // CAB-15: a failed playback stops: no sound or picture left running, and the screen no longer reports "playing".
     LaunchedEffect(error) {
-        if (error == null) return@LaunchedEffect
+        val failure = error ?: return@LaunchedEffect
+        // #252: which path failed and how, so Telegram, the phone, the TV and Cablegram's server can be told apart.
+        val url = activePlayback.url
+        val transport = classifyTransport(url, isLive)
+        app.cablegram.diagnostics.TvPlaybackProblems.report(context) { online ->
+            app.cablegram.diagnostics.TvPlaybackProblem(
+                transport = transport.name.lowercase(),
+                telegramViaPhone = url != null && isPhoneTelegramUrl(url),
+                message = failure,
+                recoveryTried = recoveryTried,
+                tvOnline = online,
+                telegramConnection = if (transport == Transport.TELEGRAM) app.cablegram.telegram.TelegramConnectionWatch.latest else null,
+            )
+        }
         player.pause()
         isPlaying = false
         transition = null
@@ -1724,6 +1774,8 @@ private const val PREMATURE_END_MARGIN_MS = 5_000L
 /** How often a title playing through the relay checks whether the phone answers on this Wi-Fi again. */
 internal const val LAN_RETURN_CHECK_MS = 60_000L
 private const val LAN_RETURN_PROBE_MS = 3_000L
+/** #252: how long the path that was playing gets to answer before it is re-opened. */
+private const val REOPEN_PROBE_MS = 5_000L
 
 /**
  * The LAN path to return to: only while playing through the relay with the phone's address on this Wi-Fi as the other path
@@ -1807,7 +1859,7 @@ internal fun transportNoticeFor(url: String): String = when {
 }
 
 /** What the viewer can do when the relay refuses (spec 003, contracts/relay-protocol.md). */
-internal fun relayMessage(code: Int?, error: String?): String = when {
+internal fun relayMessage(code: Int?, error: String?, telegram: Boolean = false): String = when {
     // A 5xx without the relay's own error code comes from the proxy: the relay service is down.
     error == null && code != null && code >= 500 -> "Cablegram's relay isn't reachable right now. Put the phone and TV on the same Wi‑Fi, or try again in a few minutes."
     // Connected to the relay, but no answer in time: the relay was waiting on the phone, so the TV's internet is fine.
@@ -1820,7 +1872,7 @@ internal fun relayMessage(code: Int?, error: String?): String = when {
     error == "relay_quota_exceeded" -> "This month's relay traffic is used up. Put the phone and TV on the same Wi‑Fi, or upgrade your plan."
     error == "relay_streams_exceeded" -> "Too many relay streams are running on your account. Stop one and try again."
     error == "phone_timeout" || error == "phone_disconnected" || code == 502 || code == 504 -> "Your phone didn't respond. Check that Cablegram is open on the phone."
-    else -> preflightMessage(code)
+    else -> preflightMessage(code, telegram = telegram, error = error)
 }
 
 /** Status and relay error code of a small Range request; status null when unreachable. */
@@ -1876,10 +1928,12 @@ internal suspend fun reachableSource(
     if (!isRelayUrl(url)) {
         // Drive's first byte can take longer than the LAN probe allows; a slow answer is not an unreachable phone.
         if (!quick || isCloudLocalUrl(url)) return preflightPlaybackUrl(client, url, headers)
-        val (code, _) = probeSource(client, url, headers, 3_000)
+        val (code, error) = probeSource(client, url, headers, 3_000)
         val cloud = isCloudSource(url, headers)
         return if (code != null && code in 200..299) null
         else if (cloud) preflightMessage(code ?: 0, cloud = true).takeIf { code != null } ?: "Can't reach your cloud storage right now."
+        // The phone answered for a Telegram title: say what it said (#252), not that it can't be reached.
+        else if (code != null && isPhoneTelegramUrl(url)) preflightMessage(code, telegram = true, error = error)
         else "Can't reach your phone on this Wi‑Fi."
     }
     repeat(40) {
@@ -1890,7 +1944,7 @@ internal suspend fun reachableSource(
         }
         if (error != "mobile_data_pending") {
             onNotice(null)
-            return relayMessage(code, error)
+            return relayMessage(code, error, telegram = isPhoneTelegramUrl(url))
         }
         onNotice(WAITING_FOR_PHONE_NOTICE)
         delay(3_000)
@@ -1899,13 +1953,22 @@ internal suspend fun reachableSource(
     return "Your phone didn't allow streaming over mobile data."
 }
 
-/** What the viewer can do about a failed stream, instead of a bare "HTTP 404". */
-internal fun preflightMessage(code: Int, cloud: Boolean = false): String = when {
+/**
+ * What the viewer can do about a failed stream, instead of a bare "HTTP 404". [telegram]: a Telegram title the phone
+ * streams from its own session, which is never a file on the phone (#252); [error] is the phone's error code.
+ */
+internal fun preflightMessage(code: Int, cloud: Boolean = false, telegram: Boolean = false, error: String? = null): String = when {
     // A request that carries a bearer token is for the household's own cloud storage (Google Drive), not the phone.
     cloud && code == 404 -> "This video is no longer in your cloud storage. Remove it from the library or save it again."
     cloud && code == 401 -> "Your cloud storage needs you to sign in again. Open Storage on the phone."
     cloud && (code == 403 || code == 429) -> "Your cloud storage is limiting downloads of this video. Try again in a little while."
     cloud -> "Your cloud storage couldn't send this video (error $code). Try again in a moment."
+    error == "telegram_not_signed_in" -> "Telegram isn't connected on this TV or your phone."
+    telegram && error == "telegram_unavailable" -> "Your phone couldn't reach Telegram just now. Check that the phone is online, then try again."
+    telegram && error == "telegram_not_found" -> "This video is no longer in your Telegram library channel. Remove it from the library, or post it to the channel again."
+    // A phone from before #252 also answered 404 when it could not check.
+    telegram && code == 404 -> "Your phone couldn't find this Telegram video. Check that it's still in your library channel, then try again."
+    telegram && code >= 500 -> "Your phone couldn't send this Telegram video (error $code). Try again in a moment."
     code == 404 -> "This video isn't on your phone anymore. Import it again on the phone, or remove it from the library."
     code == 401 || code == 403 -> "Your phone didn't allow this playback. Open Cablegram on the phone and try again."
     else -> "Your phone couldn't send this video (error $code). Try again in a moment."
@@ -1929,7 +1992,11 @@ private suspend fun preflightPlaybackUrl(client: OkHttpClient, url: String, head
                         null
                     } else {
                         Log.e(PLAYBACK_LOG_TAG, "Playback preflight HTTP ${response.code} $safeUrl")
-                        preflightMessage(response.code, cloud = isCloudSource(url, headers))
+                        val error = runCatching {
+                            kotlinx.serialization.json.Json.parseToJsonElement(response.body?.string().orEmpty())
+                                .let { (it as? kotlinx.serialization.json.JsonObject)?.get("error")?.jsonPrimitive?.content }
+                        }.getOrNull()
+                        preflightMessage(response.code, cloud = isCloudSource(url, headers), telegram = isPhoneTelegramUrl(url), error = error)
                     }
                 }
             } catch (error: Exception) {

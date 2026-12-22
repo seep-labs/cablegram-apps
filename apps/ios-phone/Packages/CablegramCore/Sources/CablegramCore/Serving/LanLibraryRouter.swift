@@ -16,6 +16,15 @@ public struct TelegramFileRef: Sendable, Equatable {
     public init(fileId: Int, size: Int64, mime: String) { self.fileId = fileId; self.size = size; self.mime = mime }
 }
 
+/// What looking up a Telegram video found (#252): a lookup that could not be done is not the same as a video that isn't there.
+public enum TelegramLookup: Sendable {
+    case found(TelegramFileRef)
+    /// Not in the household's library channel, or removed there.
+    case notFound
+    /// The control plane or Telegram didn't answer, or the session was still starting: the TV should try again.
+    case unavailable
+}
+
 /// What the media server needs to serve `/telegram/<file unique id>`.
 public protocol TelegramMedia: Sendable {
     /// True when this phone has no usable Telegram session: never linked here, signed out, or waiting for the user (number, code,
@@ -23,6 +32,8 @@ public protocol TelegramMedia: Sendable {
     var signedOut: Bool { get async }
     /// Resolves Telegram's unique file id (the part after `tgfile:`) to a readable file, or nil.
     func resolve(uniqueId: String) async -> TelegramFileRef?
+    /// Like `resolve`, but tells "not there" apart from "couldn't check" (#252). The default knows only `resolve`.
+    func lookup(uniqueId: String) async -> TelegramLookup
     /// Up to `want` bytes at `position`, or nil if Telegram delivered nothing in time.
     func read(fileId: Int, position: Int64, want: Int) async -> Data?
     /// Nothing more will be read from `fileId` for now: stop its download and drop what is stored.
@@ -31,6 +42,10 @@ public protocol TelegramMedia: Sendable {
 
 public extension TelegramMedia {
     var signedOut: Bool { get async { false } }
+    func lookup(uniqueId: String) async -> TelegramLookup {
+        if let file = await resolve(uniqueId: uniqueId) { return .found(file) }
+        return .notFound
+    }
 }
 
 /// The bytes `[start, end]` of a Telegram file, read in `chunk`-sized pieces.
@@ -180,9 +195,14 @@ public final class LanLibraryRouter: Sendable {
     private func serveTelegram(_ request: HTTPRequest, uniqueId: String, isHead: Bool) async -> HTTPResponse {
         guard let telegram, await !telegram.signedOut else { return .error(503, "telegram_not_signed_in") }
         guard Self.isTelegramId(uniqueId) else { return .error(404, "not_found") }
-        guard let file = await telegram.resolve(uniqueId: uniqueId), file.size > 0 else {
-            // A session that was still starting may have ended up asking for a sign-in.
-            return await telegram.signedOut ? .error(503, "telegram_not_signed_in") : .error(404, "not_found")
+        let file: TelegramFileRef
+        switch await telegram.lookup(uniqueId: uniqueId) {
+        case let .found(found) where found.size > 0: file = found
+        case .unavailable: return .error(503, "telegram_unavailable")
+        default:
+            // A session that was still starting may have ended up asking for a sign-in. A Telegram video is never a file on this
+            // phone, so the TV gets its own code for "not in the channel" (#252).
+            return await telegram.signedOut ? .error(503, "telegram_not_signed_in") : .error(404, "telegram_not_found")
         }
         let range = TelegramByteRange.parse(request.headers["range"], size: file.size)
         let start: Int64, end: Int64, status: Int

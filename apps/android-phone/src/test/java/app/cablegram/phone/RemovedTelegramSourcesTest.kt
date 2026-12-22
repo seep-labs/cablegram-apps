@@ -4,6 +4,7 @@ import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -22,11 +23,12 @@ class RemovedTelegramSourcesTest {
     }
 
     @Test
-    fun `nothing is served before the list could be loaded once`() = runBlocking {
+    fun `nothing is served before the list could be loaded once, and the caller hears it was unavailable`() {
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setResponseCode(503))
             val removed = RemovedTelegramSources(CatalogClient(server.url("/").toString()), Tokens("jwt"))
-            assertTrue("fails closed", removed.contains("tgfile:anything"))
+            // #252: fails closed, but as "try again", not as "removed".
+            assertThrows(TelegramLookupUnavailable::class.java) { runBlocking { removed.contains("tgfile:anything") } }
         }
     }
 }

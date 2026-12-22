@@ -28,6 +28,7 @@ class FakeTelegramApi : TelegramApi {
         failNext?.let { failNext = null; throw it }
     }
 
+    override var connection: TgConnection = TgConnection.Unknown
     override suspend fun start(parameters: TgParameters) = record("start")
     override suspend fun requestQrLogin() = record("requestQrLogin")
     override suspend fun setPhoneNumber(phone: String) = record("setPhoneNumber:$phone")

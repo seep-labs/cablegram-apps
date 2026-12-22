@@ -108,8 +108,12 @@ class LanLibraryServer(
                 val media = telegram?.takeUnless { it.signedOut } ?: return telegramNotSignedIn()
                 val uniqueId = path.removePrefix("/telegram/").takeIf { it.matches(UNIQUE_ID) } ?: return notFound()
                 // A session that was still starting may have ended up asking for a sign-in.
-                val file = media.resolve(uniqueId) ?: return if (media.signedOut) telegramNotSignedIn() else notFound()
-                if (file.size <= 0) return notFound()
+                val file = try {
+                    media.resolve(uniqueId)
+                } catch (_: TelegramLookupUnavailable) {
+                    return telegramUnavailable()
+                } ?: return if (media.signedOut) telegramNotSignedIn() else telegramNotFound()
+                if (file.size <= 0) return telegramNotFound()
                 val response = when (val range = ByteRange.parse(session.headers["range"], file.size)) {
                     is ByteRange.Unsatisfiable -> unsatisfiable(file.size)
                     is ByteRange.Partial -> newFixedLengthResponse(
@@ -202,6 +206,14 @@ class LanLibraryServer(
 
     private fun notInLibrary() =
         newFixedLengthResponse(Response.Status.NOT_FOUND, "application/json", """{"error":"not_in_library"}""")
+
+    /** Not in the household's library channel, or removed there: a Telegram video is never a file on this phone (#252). */
+    private fun telegramNotFound() =
+        newFixedLengthResponse(Response.Status.NOT_FOUND, "application/json", """{"error":"telegram_not_found"}""")
+
+    /** The phone couldn't check the video just now (control plane or Telegram unreachable): worth trying again. */
+    private fun telegramUnavailable() =
+        newFixedLengthResponse(Response.Status.SERVICE_UNAVAILABLE, "application/json", """{"error":"telegram_unavailable"}""")
 
     private fun telegramNotSignedIn() =
         newFixedLengthResponse(Response.Status.SERVICE_UNAVAILABLE, "application/json", """{"error":"telegram_not_signed_in"}""")

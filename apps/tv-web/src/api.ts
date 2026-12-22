@@ -104,8 +104,21 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-/** Why a playback URL failed, in the Android TV app's words (PlayerScreen.kt relayMessage). */
-export function relayMessage(status: number | null, error: string | undefined): string {
+/** A Telegram title the phone streams from its own session, over the LAN or the relay (PlayerScreen.kt isPhoneTelegramUrl). */
+export function isPhoneTelegramUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  try {
+    return /^(\/relay\/v1\/p\/[^/]+|\/lan\/[0-9a-f]+)?\/telegram\/[A-Za-z0-9_-]+$/.test(new URL(url, "http://x").pathname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Why a playback URL failed, in the Android TV app's words (PlayerScreen.kt relayMessage). [telegram]: a Telegram title
+ * through the phone, which is never a file on the phone (#252).
+ */
+export function relayMessage(status: number | null, error: string | undefined, telegram = false): string {
   if (status == null) return "Can't reach Cablegram from this TV. Check the TV's internet connection.";
   if (!error && status >= 500) return "Cablegram's relay isn't reachable right now. Try again in a few minutes.";
   switch (error) {
@@ -118,11 +131,15 @@ export function relayMessage(status: number | null, error: string | undefined): 
     case "approval_required": return "Playback wasn't approved on the phone.";
     case "not_in_library": return "This video isn't on your phone. Add the video again on your phone.";
     case "telegram_not_signed_in": return "Telegram isn't connected on this TV or your phone.";
+    case "telegram_unavailable": return "Your phone couldn't reach Telegram just now. Check that the phone is online, then try again.";
+    case "telegram_not_found": return "This video is no longer in your Telegram library channel. Remove it from the library, or post it to the channel again.";
   }
   if (error === "phone_timeout" || error === "phone_disconnected" || status === 502 || status === 504) {
     return "Your phone didn't respond. Check that Cablegram is open on the phone.";
   }
   if (status === 401 || status === 403) return "This TV isn't allowed to play this video any more. Pair it again from your phone.";
+  // A phone from before #252 also answered 404 when it could not check.
+  if (status === 404 && telegram) return "Your phone couldn't find this Telegram video. Check that it's still in your library channel, then try again.";
   if (status === 404) return "This video isn't on your phone. Add the video again on your phone.";
   if (status === 503 && error === "telegram_not_signed_in") return "Telegram isn't connected on this TV or your phone.";
   return "This video can't play right now.";

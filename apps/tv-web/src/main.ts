@@ -1,7 +1,7 @@
 import "./abort-polyfill"; // first, before anything creates an AbortController
 import "./style.css";
 import { keepFitted } from "./fit-window";
-import { ApiError, createApi, preflight, relayMessage, relayUrl, servingPhone, withChannelPosters } from "./api";
+import { ApiError, createApi, isPhoneTelegramUrl, preflight, relayMessage, relayUrl, servingPhone, withChannelPosters } from "./api";
 import { API_BASE, LOADING_CLIP_URL, WEB_APP_BASE } from "./config";
 import {
   ASPECTS, AUTO_HIDE_MS, formatSpeed, formatTime, hideControls, initialHud, menuOpen, menuOptions, reduceHud, SCRUB_COMMIT_MS,
@@ -2775,7 +2775,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
         return;
       }
       if (started) void save("stopped");
-      const message = failure ? relayMessage(failure.status, failure.error)
+      const message = failure ? relayMessage(failure.status, failure.error, isPhoneTelegramUrl(url))
         : "This TV can't play this video's format. It plays on the Android TV app.";
       errorScreen("Couldn't play this video", message,
         [button("Back to library", () => libraryScreen()), button("Try again", () => void startPlayback(t), "panel")], () => libraryScreen());
@@ -2791,7 +2791,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
         const at = started ? video.currentTime : startAt;
         engine?.destroy();
         engine = null;
-        const message = engineFailureMessage(e);
+        const message = engineFailureMessage(e, !telegram && isPhoneTelegramUrl(url));
         if (message === null && url) {
           // A format the engine can't handle: the TV's own player may still manage it.
           playerScreen(t, p, url, at, 0, smart, "plain");

@@ -10,21 +10,40 @@ public final class TdlibTelegramApi: TelegramApi, @unchecked Sendable {
     private var discoveredLibraryBotIds = Set<Int64>()
     private let folderUpdates = Broadcaster<Void>()
     private var folderTask: Task<Void, Never>?
+    private var connectionNow: TgConnection = .unknown
+    public var connection: TgConnection { lock.withLock { connectionNow } }
     /// One organizer (and so one mutex) per client, as in Kotlin.
     private lazy var organizer = CablegramFolderOrganizer(store: FolderStore(api: self))
 
     public init(transport: any TdTransport) {
         td = transport
-        // Folder metadata arrives as an update; keep the latest from the first moment, as Android does.
+        // Folder metadata and the connection state arrive as updates; keep the latest from the first moment, as Android does.
         let updates = transport.updates
         folderTask = Task { [weak self] in
-            for await update in updates where update.type == "updateChatFolders" {
-                self?.setFolders(update.objects("chat_folders").map { Self.folderInfo($0) })
+            for await update in updates {
+                switch update.type {
+                case "updateChatFolders": self?.setFolders(update.objects("chat_folders").map { Self.folderInfo($0) })
+                case "updateConnectionState": if let state = update.object("state") { self?.setConnection(Self.connection(state)) }
+                default: break
+                }
             }
         }
     }
 
     deinit { folderTask?.cancel() }
+
+    private func setConnection(_ state: TgConnection) { lock.withLock { connectionNow = state } }
+
+    static func connection(_ state: TdObject) -> TgConnection {
+        switch state.type {
+        case "connectionStateWaitingForNetwork": .waitingForNetwork
+        case "connectionStateConnectingToProxy": .connectingToProxy
+        case "connectionStateConnecting": .connecting
+        case "connectionStateUpdating": .updating
+        case "connectionStateReady": .ready
+        default: .unknown
+        }
+    }
 
     private func setFolders(_ folders: [TgChatFolderInfo]) {
         lock.withLock { knownFolderInfos = folders }

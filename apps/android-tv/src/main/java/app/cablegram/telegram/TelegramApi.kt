@@ -16,6 +16,8 @@ interface TelegramApi {
     val deletedMessages: Flow<TgDeletedMessages>
     /** A message's text or caption was edited (a bot that posts a placeholder first, say); `date` is 0. */
     val editedMessages: Flow<TgMessage>
+    /** TDLib's link to Telegram's servers now: tells "no network on this device" from "Telegram can't be reached" (#252). */
+    val connection: TgConnection
 
     suspend fun start(parameters: TgParameters)
     suspend fun requestQrLogin()
@@ -177,3 +179,6 @@ data class TgSessionInfo(
     val deviceModel: String,
     val logInDate: Long,
 )
+
+/** TDLib's connection state (`updateConnectionState`); Unknown until TDLib reports one. */
+enum class TgConnection { Unknown, WaitingForNetwork, ConnectingToProxy, Connecting, Updating, Ready }

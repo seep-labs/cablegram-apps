@@ -28,6 +28,18 @@ class RelayMessagesTest {
         assertTrue(relayMessage(null, null).contains("TV's internet"))
     }
 
+    @Test fun `a Telegram title through the phone never gets the local-file advice (#252)`() {
+        val gone = relayMessage(404, "telegram_not_found", telegram = true)
+        assertTrue(gone.contains("Telegram library channel") && !gone.contains("Import it again"))
+        assertTrue(relayMessage(503, "telegram_unavailable", telegram = true).contains("couldn't reach Telegram"))
+        assertTrue(relayMessage(503, "telegram_not_signed_in", telegram = true).contains("Telegram isn't connected"))
+        // An older phone answered a bare 404 even when it couldn't check: no "import it again" either.
+        val older = relayMessage(404, "not_found", telegram = true)
+        assertTrue(older.contains("Telegram video") && !older.contains("Import it again"))
+        // A file the phone imported keeps its own advice.
+        assertTrue(preflightMessage(404).contains("Import it again"))
+    }
+
     @Test fun `playback URLs in logs hide tokens, passes and relay tickets`() {
         val logged = playbackUrlForLog("https://h/relay/v1/p/a/media/b?token=cap&pass=p&rt=ticket")
         assertEquals(false, logged.contains("cap") || logged.contains("=p&") || logged.contains("ticket"))
