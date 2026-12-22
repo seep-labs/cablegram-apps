@@ -157,7 +157,10 @@ export function createApi({ base, storage = globalThis.localStorage, fetch: fetc
   /** Keeps the tokens when a sign-in step returned them; a new person gets `{ status: "signup_required", … }` instead. */
   function keep(result) {
     if (result?.access_token) {
-      write({ access_token: result.access_token, refresh_token: result.refresh_token, household_name: result.display_name || "" });
+      write({
+        access_token: result.access_token, refresh_token: result.refresh_token, household_name: result.display_name || "",
+        ...(result.household_id ? { household_id: result.household_id } : {}),
+      });
     }
     return result;
   }
@@ -167,6 +170,8 @@ export function createApi({ base, storage = globalThis.localStorage, fetch: fetc
   return {
     get signedIn() { return !!memory?.refresh_token; },
     get householdName() { return memory?.household_name || ""; },
+    /** Set by sign-ins since phone Telegram sign-in; older sessions have none. */
+    get householdId() { return memory?.household_id || null; },
     get baseUrl() { return root; },
     get defaultBaseUrl() { return defaultRoot; },
     setBaseUrl(nextBase) {
@@ -214,6 +219,28 @@ export function createApi({ base, storage = globalThis.localStorage, fetch: fetc
     pendingJoinRequests: async () => (await send("/api/auth/join-requests/pending")).requests || [],
     answerJoinRequest: (id, allow) =>
       send(`/api/auth/join-requests/${encodeURIComponent(id)}/${allow ? "approve" : "deny"}`, { method: "POST", body: {} }),
+    /**
+     * Sign in with Telegram (contracts/telegram-tv-sign-in.md §8): `{ id, deep_link, poll_token, expires_at }`. The body is
+     * strict, so it carries no `client`; the server gives a `platform: "web"` start a web session.
+     */
+    telegramStart: () => send("/api/auth/telegram/start", { method: "POST", auth: false, body: { platform: "web" } }),
+    /**
+     * `{ status: pending | waiting_confirm | denied | expired }`, or the result once: `signed_in` (tokens kept) or
+     * `signup_required` (a ticket without an email). A result already handed out answers 410, reported as `expired`.
+     */
+    async telegramStatus(id, pollToken) {
+      try {
+        return keep(await send(`/api/auth/telegram/status/${encodeURIComponent(id)}`, { auth: false, headers: { authorization: `Bearer ${pollToken}` } }));
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 410) return { status: "expired" };
+        throw e;
+      }
+    },
+    /** The account's email; null for an account made with Telegram. */
+    accountEmail: async () => (await send("/api/auth/email")).email ?? null,
+    /** Adds an email to an account that has none: a code goes to it, then `verifyAddEmail` attaches it. */
+    startAddEmail: (email) => send("/api/me/email/start", { method: "POST", body: { email } }),
+    verifyAddEmail: (email, code) => send("/api/me/email/verify", { method: "POST", body: { email, code } }),
     /** Creates the account after the person accepted the Terms and confirmed they are 18 or older. */
     signUp: async (ticket, name, legal) => keep(await post("/api/auth/signup", {
       signup_ticket: ticket,
@@ -235,6 +262,8 @@ export function createApi({ base, storage = globalThis.localStorage, fetch: fetc
       return {
         tvs: (me.devices || []).filter((d) => d.kind === "tv" && !d.revoked_at),
         termsRequired: me.legal?.acceptance_required === true,
+        /** False for an account made with Telegram (no email); null when the server doesn't say. */
+        hasEmail: me.user && "email" in me.user ? me.user.email != null : null,
         profileLock: me.household?.profile_lock === true,
         /** CAB-67: minutes an allowed profile stays open without use on a TV shared with other accounts. */
         sharedTvIdleMinutes: me.household?.shared_tv_idle_minutes ?? 240,
