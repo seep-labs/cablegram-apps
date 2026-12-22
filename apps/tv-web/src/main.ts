@@ -1762,30 +1762,7 @@ function settingsPanel(): HTMLElement {
         }
       } catch { /* ignore */ }
     }, "panel"),
-    button("Delete Telegram-only account", async () => {
-      if (!current || import.meta.env.VITE_TG_DIRECT !== "1") return;
-      const tgSession = savedSession(current.account.sessionId, localStorage);
-      if (!tgSession) return;
-      try {
-        const cfg = await api.telegramClientConfig();
-        const del = await api.deleteAccountTelegramStart();
-        const tg = await telegramModule();
-        if (!tg) return;
-        await tg.sendBotStartWithSession(cfg, tgSession, del.botUsername, del.startParam);
-        for (let i = 0; i < 30; i++) {
-          await new Promise((r) => setTimeout(r, 2000));
-          const st = await api.deleteAccountTelegramStatus(del.id, del.pollToken);
-          if (st.status === "deleted") {
-            new DiscoveryStore(current.account.sessionId, localStorage).clear();
-            forgetAccount(current.account.sessionId, Promise.resolve(cfg));
-            current = null;
-            void pair(false);
-            return;
-          }
-          if (st.status === "expired") break;
-        }
-      } catch { /* ignore */ }
-    }, "panel"),
+    button("Delete account", () => void deleteAccountScreen(), "panel"),
     h("div", "settings-heading", "Help"),
     button("Diagnostics", () => diagnosticsScreen(), "panel"),
     h("div", "settings-heading", "Legal"),
@@ -1806,6 +1783,68 @@ function settingsPanel(): HTMLElement {
 // ---- Licence and notices -----------------------------------------------------------------------------------------
 
 /** The repository's NOTICE (legal/NOTICE in the build). The text has focus: Up and Down scroll it, Down at its end reaches Back, Back closes. */
+/**
+ * Delete the open account, confirmed in the Cablegram bot (accounts made with Telegram have no email for a code). This
+ * TV's own Telegram session presses Start when it has one; the QR opens the bot on a phone otherwise. The bot then asks
+ * Delete account / Cancel. Waits up to 5 minutes.
+ */
+async function deleteAccountScreen(back: () => void = () => libraryScreen()) {
+  if (!current) return;
+  const account = current.account;
+  let run = true;
+  const leave = () => { run = false; back(); };
+  const status = h("div", "pairing-note", "");
+  let del: Awaited<ReturnType<typeof api.deleteAccountTelegramStart>>;
+  try {
+    del = await api.deleteAccountTelegramStart();
+  } catch {
+    errorScreen("Can't delete this account here", "Check the TV's internet connection, or delete it in the Cablegram phone app or at cablegram.app.", [], back);
+    return;
+  }
+  const link = `https://t.me/${del.botUsername}?start=${del.startParam}`;
+  show([h("div", "pairing", undefined, [
+    h("div", "pairing-text", undefined, [
+      brandMark(),
+      h("div", "screen-title", "Delete this account?"),
+      h("div", "pairing-sub", "Open Telegram and tap Delete account in the Cablegram bot. The account, its library, profiles and TV sign-ins are deleted. This can't be undone."),
+      h("div", "row-buttons", undefined, [button("Cancel", leave, "raised", true)]),
+      status,
+    ]),
+    h("div", "qr-card", undefined, [
+      h("div", "qr-white", undefined, [qrCanvas(link, 576, 1)]),
+      h("div", "qr-caption", "No message from the bot?"),
+      h("div", "qr-caption-small", "Scan with your phone, tap Start, then Delete account"),
+    ]),
+  ])], leave);
+
+  // This TV's Telegram session presses Start, so the question appears in the owner's Telegram right away.
+  const tgSession = import.meta.env.VITE_TG_DIRECT === "1" ? savedSession(account.sessionId, localStorage) : null;
+  let cfg: { apiId: number; apiHash: string } | null = null;
+  if (tgSession) {
+    try {
+      cfg = await api.telegramClientConfig();
+      const tg = await telegramModule();
+      if (tg) await tg.sendBotStartWithSession(cfg, tgSession, del.botUsername, del.startParam);
+    } catch { /* the QR still works */ }
+  }
+  for (let i = 0; i < 150 && run; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    if (!run) return;
+    let st: string;
+    try { st = (await api.deleteAccountTelegramStatus(del.id, del.pollToken)).status; } catch { continue; }
+    if (st === "deleted") {
+      new DiscoveryStore(account.sessionId, localStorage).clear();
+      forgetAccount(account.sessionId, cfg ? Promise.resolve(cfg) : undefined);
+      if (current?.account.sessionId === account.sessionId) current = null;
+      void pair(false);
+      return;
+    }
+    if (st === "cancelled") { status.textContent = "Cancelled in Telegram. Nothing was deleted."; return; }
+    if (st === "expired") break;
+  }
+  if (run) status.textContent = "That didn't work or took too long. Nothing was deleted.";
+}
+
 function legalScreen(back: () => void = () => libraryScreen()) {
   const text = focusable("div", "legal-text", () => {}, [], "Loading…");
   text.setAttribute("data-autofocus", "");

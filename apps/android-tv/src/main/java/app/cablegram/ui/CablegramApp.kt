@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -80,6 +81,7 @@ import app.cablegram.MainActivity
 import app.cablegram.R
 import app.cablegram.ScreenState
 import app.cablegram.data.DeviceSession
+import app.cablegram.data.TvAccountDeletion
 import app.cablegram.data.Profile
 import app.cablegram.data.validationError
 import kotlinx.serialization.json.jsonPrimitive
@@ -287,6 +289,10 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                 is ScreenState.SessionActions -> SessionActionsScreen(
                     screen.message, viewModel::showProfilePicker, viewModel::signOutProfile, viewModel::closeSessionActions,
                     sharedTv = viewModel.sharedTv, onUnpair = viewModel::unpairFromHere,
+                    telegramOnlyAccount = viewModel.telegramOnlyAccount,
+                    deletion = viewModel.accountDeletion,
+                    onDeleteAccount = viewModel::deleteTelegramOnlyAccount,
+                    onCancelDeletion = viewModel::cancelAccountDeletion,
                 )
                 is ScreenState.Library -> { LibraryScreen(
                     videos = viewModel.libraryVideos,
@@ -724,8 +730,16 @@ private fun SessionActionsScreen(
     onBack: () -> Unit,
     sharedTv: Boolean,
     onUnpair: () -> Unit,
+    telegramOnlyAccount: Boolean = false,
+    deletion: TvAccountDeletion? = null,
+    onDeleteAccount: () -> Unit = {},
+    onCancelDeletion: () -> Unit = {},
 ) {
     val ui = androidx.compose.ui.platform.LocalContext.current.resources
+    if (deletion is TvAccountDeletion.Waiting) {
+        AccountDeletionWait(deletion.link, onCancelDeletion)
+        return
+    }
     BackHandler(onBack = onBack)
     Box(Modifier.fillMaxSize().padding(56.dp), contentAlignment = Alignment.Center) {
         Column(
@@ -757,10 +771,45 @@ private fun SessionActionsScreen(
             Button(onClick = unpair::ask, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.colors(containerColor = Panel)) {
                 Text(if (sharedTv) ui.getString(R.string.ui_remove_this_account_from_this_tv_b0c050) else ui.getString(R.string.ui_unpair_this_tv_c7796b))
             }
+            // An account without an email (made with Telegram on a TV) is deleted here, confirmed in Telegram.
+            if (telegramOnlyAccount) {
+                Button(onClick = onDeleteAccount, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.colors(containerColor = Panel)) {
+                    Text(stringResource(R.string.tv_delete_account))
+                }
+            }
             Button(onClick = onBack, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.colors(containerColor = Panel)) {
                 Text(ui.getString(R.string.ui_back_76900f))
             }
             message?.let { Text(it, color = Warning, fontSize = 13.sp) }
+            when (deletion) {
+                TvAccountDeletion.Cancelled -> Text(stringResource(R.string.tv_delete_account_cancelled), color = Warning, fontSize = 13.sp)
+                TvAccountDeletion.Failed -> Text(stringResource(R.string.tv_delete_account_failed), color = Warning, fontSize = 13.sp)
+                else -> Unit
+            }
+        }
+    }
+}
+
+/** Waiting for Delete account in the Cablegram bot; the QR opens the bot on a phone when this TV holds no Telegram. */
+@Composable
+private fun AccountDeletionWait(link: String, onCancel: () -> Unit) {
+    BackHandler(onBack = onCancel)
+    val qr = remember(link) { createQrBitmap(link, 360).asImageBitmap() }
+    Box(Modifier.fillMaxSize().padding(56.dp), contentAlignment = Alignment.Center) {
+        Row(
+            modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(PanelSoft).border(1.dp, PanelRaised, RoundedCornerShape(18.dp)).padding(42.dp),
+            horizontalArrangement = Arrangement.spacedBy(36.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.width(460.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                Text(stringResource(R.string.tv_delete_account_title), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.tv_delete_account_waiting), color = Color.White, fontSize = 18.sp, lineHeight = 26.sp)
+                Text(stringResource(R.string.tv_delete_account_scan), color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
+                Button(onClick = onCancel, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.colors(containerColor = Panel)) {
+                    Text(stringResource(R.string.ui_cancel_19766e))
+                }
+            }
+            androidx.compose.foundation.Image(qr, contentDescription = null, modifier = Modifier.size(240.dp).clip(RoundedCornerShape(12.dp)))
         }
     }
 }

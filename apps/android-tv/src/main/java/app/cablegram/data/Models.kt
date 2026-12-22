@@ -188,6 +188,13 @@ data class DeleteTelegramStartResult(
     val expiresAt: String,
 )
 
+/** Deleting the account from the TV: waiting for Delete account in the bot ([link] opens it), or how it ended. */
+sealed interface TvAccountDeletion {
+    data class Waiting(val link: String) : TvAccountDeletion
+    data object Cancelled : TvAccountDeletion
+    data object Failed : TvAccountDeletion
+}
+
 data class MeOverview(
     val email: String?,
     val telegramUserId: String?,

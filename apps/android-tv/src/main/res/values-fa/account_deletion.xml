@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Deleting an account without an email from the TV, confirmed in the Cablegram bot. -->
+<resources>
+    <string name="tv_delete_account">"حذف حساب"</string>
+    <string name="tv_delete_account_title">"این حساب حذف شود؟"</string>
+    <string name="tv_delete_account_waiting">"Telegram را باز کنید و در ربات Cablegram روی «حذف حساب» بزنید. حساب، کتابخانه، پروفایل‌ها و ورودهای تلویزیون آن حذف می‌شوند. این کار برگشت‌پذیر نیست."</string>
+    <string name="tv_delete_account_scan">"پیامی از ربات نیامد؟ این را با گوشی اسکن کنید، روی «شروع» و سپس «حذف حساب» بزنید."</string>
+    <string name="tv_delete_account_cancelled">"در Telegram لغو شد. چیزی حذف نشد."</string>
+    <string name="tv_delete_account_failed">"انجام نشد یا بیش از حد طول کشید. چیزی حذف نشد."</string>
+</resources>
