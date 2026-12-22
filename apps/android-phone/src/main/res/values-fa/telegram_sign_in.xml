@@ -17,9 +17,9 @@
     <string name="add_email_not_now">"حالا نه"</string>
     <string name="add_email_in_use">"حساب Cablegram دیگری از این ایمیل استفاده می‌کند."</string>
     <string name="add_email_done">"%1$s اکنون ایمیل حساب شماست."</string>
-    <string name="delete_account_telegram_hint">"حساب شما ایمیل ندارد، پس در Telegram تأیید می‌کنید: در ربات Cablegram روی «شروع» بزنید تا حساب حذف شود."</string>
+    <string name="delete_account_telegram_hint">"حساب شما ایمیل ندارد، پس در Telegram تأیید می‌کنید: در ربات Cablegram روی «شروع» و سپس «حذف حساب» بزنید."</string>
     <string name="delete_account_telegram_button">"تأیید در Telegram"</string>
-    <string name="delete_account_telegram_waiting">"منتظر زدن «شروع» در Telegram…"</string>
+    <string name="delete_account_telegram_waiting">"منتظر زدن «شروع» و سپس «حذف حساب» در Telegram…"</string>
     <string name="delete_account_telegram_failed">"انجام نشد یا بیش از حد طول کشید. دوباره امتحان کنید."</string>
     <string name="telegram_replace_title">"از حساب Telegram دیگری استفاده شود؟"</string>
     <string name="telegram_replace_body">"این حساب Cablegram از Telegram ‏%1$s استفاده می‌کند. اتصال %2$s جای آن را می‌گیرد: تلویزیون‌هایی که با %1$s وارد شده‌اند از Telegram خارج می‌شوند و ویدیوهای کانال کتابخانهٔ %1$s دیگر در دسترس نیستند."</string>

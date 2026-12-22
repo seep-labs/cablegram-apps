@@ -17,9 +17,9 @@
     <string name="add_email_not_now">"Non ora"</string>
     <string name="add_email_in_use">"Un altro account Cablegram usa già questa email."</string>
     <string name="add_email_done">"%1$s è ora l'email del tuo account."</string>
-    <string name="delete_account_telegram_hint">"Il tuo account non ha un'email, quindi confermi in Telegram: tocca Avvia nel bot di Cablegram e l'account viene eliminato."</string>
+    <string name="delete_account_telegram_hint">"Il tuo account non ha un'email, quindi confermi in Telegram: tocca Avvia nel bot di Cablegram, poi Elimina account."</string>
     <string name="delete_account_telegram_button">"Conferma in Telegram"</string>
-    <string name="delete_account_telegram_waiting">"In attesa che tocchi Avvia in Telegram…"</string>
+    <string name="delete_account_telegram_waiting">"In attesa che tocchi Avvia e poi Elimina account in Telegram…"</string>
     <string name="delete_account_telegram_failed">"Non ha funzionato o ci ha messo troppo. Riprova."</string>
     <string name="telegram_replace_title">"Usare un altro account Telegram?"</string>
     <string name="telegram_replace_body">"Questo account Cablegram usa il Telegram di %1$s. Collegare %2$s lo sostituisce: le TV con l'accesso di %1$s escono da Telegram e i video del canale libreria di %1$s non sono più disponibili."</string>

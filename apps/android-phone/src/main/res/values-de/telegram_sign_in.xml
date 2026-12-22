@@ -17,9 +17,9 @@
     <string name="add_email_not_now">"Nicht jetzt"</string>
     <string name="add_email_in_use">"Ein anderes Cablegram-Konto verwendet diese E-Mail-Adresse bereits."</string>
     <string name="add_email_done">"%1$s ist jetzt die E-Mail-Adresse deines Kontos."</string>
-    <string name="delete_account_telegram_hint">"Dein Konto hat keine E-Mail-Adresse, daher bestätigst du in Telegram: Tippe im Cablegram-Bot auf Starten, dann wird das Konto gelöscht."</string>
+    <string name="delete_account_telegram_hint">"Dein Konto hat keine E-Mail-Adresse, daher bestätigst du in Telegram: Tippe im Cablegram-Bot auf Starten und dann auf Konto löschen."</string>
     <string name="delete_account_telegram_button">"In Telegram bestätigen"</string>
-    <string name="delete_account_telegram_waiting">"Warte darauf, dass du in Telegram auf Starten tippst …"</string>
+    <string name="delete_account_telegram_waiting">"Warte darauf, dass du in Telegram auf Starten und dann auf Konto löschen tippst …"</string>
     <string name="delete_account_telegram_failed">"Das hat nicht geklappt oder zu lange gedauert. Versuche es erneut."</string>
     <string name="telegram_replace_title">"Anderes Telegram-Konto verwenden?"</string>
     <string name="telegram_replace_body">"Dieses Cablegram-Konto verwendet das Telegram von %1$s. Wenn du %2$s verbindest, wird es ersetzt: Fernseher, die mit %1$s angemeldet sind, melden sich von Telegram ab, und Videos aus dem Mediathek-Kanal von %1$s sind nicht mehr verfügbar."</string>

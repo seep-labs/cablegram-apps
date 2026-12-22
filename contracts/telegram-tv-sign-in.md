@@ -107,6 +107,10 @@ After pairing via standalone Telegram sign-in, the TV calls `GET /api/me` and ve
 
 - **From TV**: `POST /api/account/delete/telegram-start` (TV JWT, only when user has no email/password or wants bot confirmation) → `{ "id": "uuid", "bot_username": "...", "start_param": "del_...", "expires_at": "..." }`.
   TV sends `/start del_<param>` via `sendBotStartMessage` / `messages.StartBot`, and polls `GET /api/account/delete/telegram-status/:id` (`{ "status": "pending" | "deleted" | "expired" }`).
+- **Confirmation in the bot**: `/start del_<param>` does not delete by itself. The bot asks "Delete your Cablegram
+  account …?" with **Delete account** / **Cancel**; only the Telegram user who pressed Start can answer, once.
+  `telegram-status` answers `pending` until then, `deleted` after Delete, `cancelled` after Cancel, `expired` after 10
+  minutes. Clients stop polling on `deleted`, `cancelled` and `expired`.
 - **From Web (`/delete-account`)**: `POST /api/account/delete/web-telegram-start` (unauthenticated) → `{ "id": "uuid", "deep_link": "https://t.me/<bot>?start=del_...", "expires_at": "..." }` + `GET /api/account/delete/telegram-status/:id` (with poll token). When the user taps Start in Telegram, the webhook verifies the Telegram user owns a Telegram-only (or matching) account and deletes it.
 
 ## 8. Sign in with Telegram on the Phone and the Web Remote

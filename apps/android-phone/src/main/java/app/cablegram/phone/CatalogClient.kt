@@ -1032,6 +1032,7 @@ class CatalogClient(
             else -> when (reply["status"]?.jsonPrimitive?.contentOrNull) {
                 "deleted" -> TelegramDeletionPoll.Deleted
                 "pending" -> TelegramDeletionPoll.Pending
+                "cancelled" -> TelegramDeletionPoll.Cancelled
                 else -> TelegramDeletionPoll.Expired
             }
         }

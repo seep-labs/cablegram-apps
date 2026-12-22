@@ -39,8 +39,8 @@ sealed interface TelegramSignInPoll {
     data class Done(val result: SignInResult) : TelegramSignInPoll
 }
 
-/** One look at a deletion confirmed in Telegram. */
-enum class TelegramDeletionPoll { Pending, Deleted, Expired, Offline }
+/** One look at a deletion confirmed in Telegram: [Cancelled] is Cancel in the bot. */
+enum class TelegramDeletionPoll { Pending, Deleted, Cancelled, Expired, Offline }
 
 @Serializable
 data class GoogleMethod(@SerialName("client_id") val clientId: String)

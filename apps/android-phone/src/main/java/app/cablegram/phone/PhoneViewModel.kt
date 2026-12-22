@@ -1645,6 +1645,8 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                             telegramDeletionFailed = true
                             return@launch
                         }
+                        // Cancel in the bot: the account stays, and the screen offers the button again.
+                        TelegramDeletionPoll.Cancelled -> return@launch
                         TelegramDeletionPoll.Pending, TelegramDeletionPoll.Offline -> delay(2_000)
                     }
                 }

@@ -4101,43 +4101,43 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "لا يوجد بريد إلكتروني لحسابك، لذا يتم التأكيد في Telegram: اضغط على «ابدأ» في بوت Cablegram ليُحذف الحساب."
+            "value": "لا يوجد بريد إلكتروني لحسابك، لذا يتم التأكيد في Telegram: اضغط على «ابدأ» في بوت Cablegram، ثم «حذف الحساب»."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Konto hat keine E-Mail-Adresse, daher bestätigst du in Telegram: Tippe im Cablegram-Bot auf Starten, dann wird das Konto gelöscht."
+            "value": "Dein Konto hat keine E-Mail-Adresse, daher bestätigst du in Telegram: Tippe im Cablegram-Bot auf Starten und dann auf Konto löschen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your account has no email, so you confirm in Telegram: tap Start in the Cablegram bot and the account is deleted."
+            "value": "Your account has no email, so you confirm in Telegram: tap Start in the Cablegram bot, then Delete account."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu cuenta no tiene correo, así que confirmas en Telegram: toca Iniciar en el bot de Cablegram y la cuenta se elimina."
+            "value": "Tu cuenta no tiene correo, así que confirmas en Telegram: toca Iniciar en el bot de Cablegram y luego Eliminar cuenta."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "حساب شما ایمیل ندارد، پس در Telegram تأیید می‌کنید: در ربات Cablegram روی «شروع» بزنید تا حساب حذف شود."
+            "value": "حساب شما ایمیل ندارد، پس در Telegram تأیید می‌کنید: در ربات Cablegram روی «شروع» و سپس «حذف حساب» بزنید."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il tuo account non ha un'email, quindi confermi in Telegram: tocca Avvia nel bot di Cablegram e l'account viene eliminato."
+            "value": "Il tuo account non ha un'email, quindi confermi in Telegram: tocca Avvia nel bot di Cablegram, poi Elimina account."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "У вашего аккаунта нет email, поэтому подтверждение идёт в Telegram: нажмите «Запустить» в боте Cablegram, и аккаунт будет удалён."
+            "value": "У вашего аккаунта нет email, поэтому подтверждение идёт в Telegram: нажмите «Запустить» в боте Cablegram, затем «Удалить аккаунт»."
           }
         }
       }
@@ -4148,43 +4148,43 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "بانتظار أن تضغط على «ابدأ» في Telegram…"
+            "value": "بانتظار أن تضغط على «ابدأ» ثم «حذف الحساب» في Telegram…"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Warte darauf, dass du in Telegram auf Starten tippst …"
+            "value": "Warte darauf, dass du in Telegram auf Starten und dann auf Konto löschen tippst …"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for you to tap Start in Telegram…"
+            "value": "Waiting for you to tap Start, then Delete account, in Telegram…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esperando a que toques Iniciar en Telegram…"
+            "value": "Esperando a que toques Iniciar y luego Eliminar cuenta en Telegram…"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "منتظر زدن «شروع» در Telegram…"
+            "value": "منتظر زدن «شروع» و سپس «حذف حساب» در Telegram…"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "In attesa che tocchi Avvia in Telegram…"
+            "value": "In attesa che tocchi Avvia e poi Elimina account in Telegram…"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ждём, пока вы нажмёте «Запустить» в Telegram…"
+            "value": "Ждём, пока вы нажмёте «Запустить», а затем «Удалить аккаунт» в Telegram…"
           }
         }
       }

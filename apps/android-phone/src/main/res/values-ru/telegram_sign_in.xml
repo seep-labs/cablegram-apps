@@ -17,9 +17,9 @@
     <string name="add_email_not_now">"Не сейчас"</string>
     <string name="add_email_in_use">"Этот email уже используется другим аккаунтом Cablegram."</string>
     <string name="add_email_done">"%1$s теперь email вашего аккаунта."</string>
-    <string name="delete_account_telegram_hint">"У вашего аккаунта нет email, поэтому подтверждение идёт в Telegram: нажмите «Запустить» в боте Cablegram, и аккаунт будет удалён."</string>
+    <string name="delete_account_telegram_hint">"У вашего аккаунта нет email, поэтому подтверждение идёт в Telegram: нажмите «Запустить» в боте Cablegram, затем «Удалить аккаунт»."</string>
     <string name="delete_account_telegram_button">"Подтвердить в Telegram"</string>
-    <string name="delete_account_telegram_waiting">"Ждём, пока вы нажмёте «Запустить» в Telegram…"</string>
+    <string name="delete_account_telegram_waiting">"Ждём, пока вы нажмёте «Запустить», а затем «Удалить аккаунт» в Telegram…"</string>
     <string name="delete_account_telegram_failed">"Не получилось или заняло слишком много времени. Попробуйте ещё раз."</string>
     <string name="telegram_replace_title">"Использовать другой аккаунт Telegram?"</string>
     <string name="telegram_replace_body">"Этот аккаунт Cablegram использует Telegram %1$s. Подключение %2$s заменит его: телевизоры, вошедшие как %1$s, выйдут из Telegram, а видео из канала библиотеки %1$s станут недоступны."</string>
