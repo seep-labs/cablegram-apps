@@ -22,7 +22,7 @@
     <string name="subtitle_style_outline">خط دور</string>
     <string name="subtitle_style_shadow">سایه</string>
     <string name="subtitle_style_sample">زیرنویس روی تلویزیون شما این‌طور دیده می‌شود</string>
-    <string name="subtitle_style_note">با نمایه ذخیره می‌شود و همهٔ تلویزیون‌ها آن را نشان می‌دهند. در Android TV زیرنویس‌های داخل فایل ویدیو پس از راه‌اندازی دوبارهٔ برنامه با ظاهر جدید نمایش داده می‌شوند.</string>
+    <string name="subtitle_style_note">با نمایه ذخیره می‌شود و همهٔ تلویزیون‌ها آن را نشان می‌دهند. در Android TV، فیلمی که زیرنویس داخل فایل خودش را نشان می‌دهد در همان نقطه دوباره باز می‌شود تا ظاهر جدید را بگیرد.</string>
     <string name="subtitle_style_reset">بازگشت به پیش‌فرض</string>
     <string name="subtitle_style_done">تمام</string>
     <string name="subtitle_style_loading">در حال بارگیری نمایه‌ها…</string>

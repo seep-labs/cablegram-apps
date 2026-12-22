@@ -22,7 +22,7 @@
     <string name="subtitle_style_outline">حدّ</string>
     <string name="subtitle_style_shadow">ظل</string>
     <string name="subtitle_style_sample">هكذا تظهر الترجمة على تلفازك</string>
-    <string name="subtitle_style_note">يُحفظ مع الملف الشخصي فتعرضه كل أجهزة التلفاز. على Android TV تظهر الترجمة المضمّنة في ملف الفيديو بالمظهر الجديد بعد إعادة تشغيل التطبيق.</string>
+    <string name="subtitle_style_note">يُحفظ مع الملف الشخصي فتعرضه كل أجهزة التلفاز. على Android TV، يُعاد فتح الفيلم الذي يعرض ترجمة من داخل ملفه في الموضع نفسه ليستخدم المظهر الجديد.</string>
     <string name="subtitle_style_reset">إعادة إلى الافتراضي</string>
     <string name="subtitle_style_done">تم</string>
     <string name="subtitle_style_loading">جارٍ تحميل الملفات الشخصية…</string>

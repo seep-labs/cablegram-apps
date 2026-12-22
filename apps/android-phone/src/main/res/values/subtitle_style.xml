@@ -22,7 +22,7 @@
     <string name="subtitle_style_outline">Outline</string>
     <string name="subtitle_style_shadow">Drop shadow</string>
     <string name="subtitle_style_sample">This is how subtitles look on your TV</string>
-    <string name="subtitle_style_note">Saved with the profile, so every TV shows it. On Android TV, subtitles inside a video file use the new look after the app restarts.</string>
+    <string name="subtitle_style_note">Saved with the profile, so every TV shows it. On Android TV, a film showing subtitles from inside its file reopens at the same place to use the new look.</string>
     <string name="subtitle_style_reset">Reset to default</string>
     <string name="subtitle_style_done">Done</string>
     <string name="subtitle_style_loading">Loading profiles…</string>

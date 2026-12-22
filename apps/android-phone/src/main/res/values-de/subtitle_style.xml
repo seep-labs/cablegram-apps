@@ -22,7 +22,7 @@
     <string name="subtitle_style_outline">Kontur</string>
     <string name="subtitle_style_shadow">Schlagschatten</string>
     <string name="subtitle_style_sample">So sehen Untertitel auf deinem Fernseher aus</string>
-    <string name="subtitle_style_note">Wird mit dem Profil gespeichert, damit jeder Fernseher sie zeigt. Auf Android TV erscheinen Untertitel aus der Videodatei nach einem Neustart der App im neuen Aussehen.</string>
+    <string name="subtitle_style_note">Wird mit dem Profil gespeichert, damit jeder Fernseher sie zeigt. Auf Android TV öffnet sich ein Film mit Untertiteln aus seiner Datei an derselben Stelle neu, um das neue Aussehen zu verwenden.</string>
     <string name="subtitle_style_reset">Auf Standard zurücksetzen</string>
     <string name="subtitle_style_done">Fertig</string>
     <string name="subtitle_style_loading">Profile werden geladen…</string>
