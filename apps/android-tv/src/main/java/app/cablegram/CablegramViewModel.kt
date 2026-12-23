@@ -823,8 +823,11 @@ class CablegramViewModel @JvmOverloads constructor(
                 accountDeletion = TvAccountDeletion.Failed
                 return@launch
             }
-            accountDeletion = TvAccountDeletion.Waiting("https://t.me/${del.botUsername}?start=${del.startParam}")
-            runCatching { telegram.sendBotStart(del.botUsername, del.startParam) }
+            val link = "https://t.me/${del.botUsername}?start=${del.startParam}"
+            accountDeletion = TvAccountDeletion.Waiting(link)
+            // Without a Telegram session on this TV nothing reaches the bot: the screen then asks for the QR code instead.
+            val sent = runCatching { telegram.sendBotStart(del.botUsername, del.startParam) }.getOrDefault(false)
+            if (sent) accountDeletion = TvAccountDeletion.Waiting(link, sentByTv = true)
             repeat(150) {
                 delay(2000)
                 when (runCatching { api.deleteAccountTelegramStatus(del.id, del.pollToken) }.getOrNull()) {

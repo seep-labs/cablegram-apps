@@ -7,4 +7,5 @@
     <string name="tv_delete_account_scan">"Нет сообщения от бота? Отсканируйте это телефоном и нажмите «Удалить аккаунт» в Telegram."</string>
     <string name="tv_delete_account_cancelled">"Отменено в Telegram. Ничего не удалено."</string>
     <string name="tv_delete_account_failed">"Не получилось или заняло слишком много времени. Ничего не удалено."</string>
+    <string name="tv_delete_account_scan_only">"Отсканируйте это телефоном и нажмите «Удалить аккаунт» в Telegram. Аккаунт, его библиотека, профили и входы на телевизорах будут удалены. Это нельзя отменить."</string>
 </resources>

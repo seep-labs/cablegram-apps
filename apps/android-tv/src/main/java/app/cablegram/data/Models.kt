@@ -190,7 +190,8 @@ data class DeleteTelegramStartResult(
 
 /** Deleting the account from the TV: waiting for Delete account in the bot ([link] opens it), or how it ended. */
 sealed interface TvAccountDeletion {
-    data class Waiting(val link: String) : TvAccountDeletion
+    /** [sentByTv]: the TV's own Telegram sent the bot the start; otherwise the person scans the QR code. */
+    data class Waiting(val link: String, val sentByTv: Boolean = false) : TvAccountDeletion
     data object Cancelled : TvAccountDeletion
     data object Failed : TvAccountDeletion
 }

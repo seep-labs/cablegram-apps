@@ -737,19 +737,27 @@ private fun SessionActionsScreen(
 ) {
     val ui = androidx.compose.ui.platform.LocalContext.current.resources
     if (deletion is TvAccountDeletion.Waiting) {
-        AccountDeletionWait(deletion.link, onCancelDeletion)
+        AccountDeletionWait(deletion.link, deletion.sentByTv, onCancelDeletion)
         return
     }
     BackHandler(onBack = onBack)
-    Box(Modifier.fillMaxSize().padding(56.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().padding(40.dp), contentAlignment = Alignment.Center) {
+        // Up to six buttons with Delete account: the panel scrolls with the focus instead of cutting the last ones off.
         Column(
-            modifier = Modifier.width(560.dp).clip(RoundedCornerShape(18.dp)).background(PanelSoft).border(1.dp, PanelRaised, RoundedCornerShape(18.dp)).padding(42.dp),
+            modifier = Modifier.width(560.dp).clip(RoundedCornerShape(18.dp)).background(PanelSoft).border(1.dp, PanelRaised, RoundedCornerShape(18.dp))
+                .verticalScroll(rememberScrollState()).padding(horizontal = 42.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             BrandMark()
             Text(ui.getString(R.string.ui_tv_session_dca893), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
             Text(ui.getString(R.string.ui_choose_an_action_769239), color = Muted, fontSize = 17.sp)
+            // Back from Telegram: the outcome sits at the top, where it is seen without scrolling.
+            when (deletion) {
+                TvAccountDeletion.Cancelled -> Text(stringResource(R.string.tv_delete_account_cancelled), color = Warning, fontSize = 15.sp)
+                TvAccountDeletion.Failed -> Text(stringResource(R.string.tv_delete_account_failed), color = Warning, fontSize = 15.sp)
+                else -> Unit
+            }
             Button(onClick = onSwitchProfile, modifier = Modifier.fillMaxWidth()) {
                 Text(ui.getString(R.string.ui_switch_profile_c1e0da))
             }
@@ -773,7 +781,12 @@ private fun SessionActionsScreen(
             }
             // An account without an email (made with Telegram on a TV) is deleted here, confirmed in Telegram.
             if (telegramOnlyAccount) {
-                Button(onClick = onDeleteAccount, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.colors(containerColor = Panel)) {
+                // Back from the waiting screen, focus returns to this button instead of to nothing.
+                val deleteFocus = remember { FocusRequester() }
+                LaunchedEffect(deletion) {
+                    if (deletion == TvAccountDeletion.Cancelled || deletion == TvAccountDeletion.Failed) runCatching { deleteFocus.requestFocus() }
+                }
+                Button(onClick = onDeleteAccount, modifier = Modifier.fillMaxWidth().focusRequester(deleteFocus), colors = ButtonDefaults.colors(containerColor = Panel)) {
                     Text(stringResource(R.string.tv_delete_account))
                 }
             }
@@ -781,18 +794,13 @@ private fun SessionActionsScreen(
                 Text(ui.getString(R.string.ui_back_76900f))
             }
             message?.let { Text(it, color = Warning, fontSize = 13.sp) }
-            when (deletion) {
-                TvAccountDeletion.Cancelled -> Text(stringResource(R.string.tv_delete_account_cancelled), color = Warning, fontSize = 13.sp)
-                TvAccountDeletion.Failed -> Text(stringResource(R.string.tv_delete_account_failed), color = Warning, fontSize = 13.sp)
-                else -> Unit
-            }
         }
     }
 }
 
 /** Waiting for Delete account in the Cablegram bot; the QR opens the bot on a phone when this TV holds no Telegram. */
 @Composable
-private fun AccountDeletionWait(link: String, onCancel: () -> Unit) {
+private fun AccountDeletionWait(link: String, sentByTv: Boolean, onCancel: () -> Unit) {
     BackHandler(onBack = onCancel)
     val qr = remember(link) { createQrBitmap(link, 360).asImageBitmap() }
     Box(Modifier.fillMaxSize().padding(56.dp), contentAlignment = Alignment.Center) {
@@ -803,8 +811,12 @@ private fun AccountDeletionWait(link: String, onCancel: () -> Unit) {
         ) {
             Column(Modifier.width(460.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 Text(stringResource(R.string.tv_delete_account_title), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.tv_delete_account_waiting), color = Color.White, fontSize = 18.sp, lineHeight = 26.sp)
-                Text(stringResource(R.string.tv_delete_account_scan), color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
+                if (sentByTv) {
+                    Text(stringResource(R.string.tv_delete_account_waiting), color = Color.White, fontSize = 18.sp, lineHeight = 26.sp)
+                    Text(stringResource(R.string.tv_delete_account_scan), color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
+                } else {
+                    Text(stringResource(R.string.tv_delete_account_scan_only), color = Color.White, fontSize = 18.sp, lineHeight = 26.sp)
+                }
                 Button(onClick = onCancel, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.colors(containerColor = Panel)) {
                     Text(stringResource(R.string.ui_cancel_19766e))
                 }

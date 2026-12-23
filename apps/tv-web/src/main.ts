@@ -1802,18 +1802,20 @@ async function deleteAccountScreen(back: () => void = () => libraryScreen()) {
     return;
   }
   const link = `https://t.me/${del.botUsername}?start=${del.startParam}`;
+  // Until this TV's own Telegram has pressed Start for the person, the QR code is the way in.
+  const sub = h("div", "pairing-sub", "Scan this with your phone, then tap Delete account in Telegram. The account, its library, profiles and TV sign-ins are deleted. This can't be undone.");
+  const captions = h("div", undefined, undefined, []);
   show([h("div", "pairing", undefined, [
     h("div", "pairing-text", undefined, [
       brandMark(),
       h("div", "screen-title", "Delete this account?"),
-      h("div", "pairing-sub", "Open Telegram and tap Delete account in the Cablegram bot. The account, its library, profiles and TV sign-ins are deleted. This can't be undone."),
+      sub,
       h("div", "row-buttons", undefined, [button("Cancel", leave, "raised", true)]),
       status,
     ]),
     h("div", "qr-card", undefined, [
       h("div", "qr-white", undefined, [qrCanvas(link, 576, 1)]),
-      h("div", "qr-caption", "No message from the bot?"),
-      h("div", "qr-caption-small", "Scan with your phone, then tap Delete account in Telegram"),
+      captions,
     ]),
   ])], leave);
 
@@ -1824,7 +1826,16 @@ async function deleteAccountScreen(back: () => void = () => libraryScreen()) {
     try {
       cfg = await api.telegramClientConfig();
       const tg = await telegramModule();
-      if (tg) await tg.sendBotStartWithSession(cfg, tgSession, del.botUsername, del.startParam);
+      if (tg) {
+        await tg.sendBotStartWithSession(cfg, tgSession, del.botUsername, del.startParam);
+        if (run) {
+          sub.textContent = "Open Telegram and tap Delete account in the Cablegram bot. The account, its library, profiles and TV sign-ins are deleted. This can't be undone.";
+          captions.replaceChildren(
+            h("div", "qr-caption", "No message from the bot?"),
+            h("div", "qr-caption-small", "Scan with your phone, then tap Delete account in Telegram"),
+          );
+        }
+      }
     } catch { /* the QR still works */ }
   }
   for (let i = 0; i < 150 && run; i++) {
