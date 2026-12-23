@@ -408,7 +408,7 @@ async function renderTelegramWait() {
     renderSignIn(message(e));
     return;
   }
-  const steps = h("p", {}, "Open the Cablegram bot in Telegram, tap Start, then Allow.");
+  const steps = h("p", {}, "Open the Cablegram bot in Telegram and tap Allow there (if Telegram shows a Start button first, tap it).");
   const statusLine = h("p", { class: "hint", role: "status" }, "Waiting for Telegram…");
   signinPage(
     h("h1", {}, "Confirm in Telegram"),
