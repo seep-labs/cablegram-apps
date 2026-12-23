@@ -1813,7 +1813,7 @@ async function deleteAccountScreen(back: () => void = () => libraryScreen()) {
     h("div", "qr-card", undefined, [
       h("div", "qr-white", undefined, [qrCanvas(link, 576, 1)]),
       h("div", "qr-caption", "No message from the bot?"),
-      h("div", "qr-caption-small", "Scan with your phone, tap Start, then Delete account"),
+      h("div", "qr-caption-small", "Scan with your phone, then tap Delete account in Telegram"),
     ]),
   ])], leave);
 

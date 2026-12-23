@@ -4,7 +4,7 @@
     <string name="tv_delete_account">"Elimina account"</string>
     <string name="tv_delete_account_title">"Eliminare questo account?"</string>
     <string name="tv_delete_account_waiting">"Apri Telegram e tocca Elimina account nel bot di Cablegram. Vengono eliminati l'account, la sua libreria, i profili e gli accessi sulle TV. Non si può annullare."</string>
-    <string name="tv_delete_account_scan">"Nessun messaggio dal bot? Scansiona questo codice con il telefono, tocca Avvia, poi Elimina account."</string>
+    <string name="tv_delete_account_scan">"Nessun messaggio dal bot? Scansiona questo codice con il telefono, poi tocca Elimina account in Telegram."</string>
     <string name="tv_delete_account_cancelled">"Annullato in Telegram. Non è stato eliminato nulla."</string>
     <string name="tv_delete_account_failed">"Non ha funzionato o ci ha messo troppo. Non è stato eliminato nulla."</string>
 </resources>
