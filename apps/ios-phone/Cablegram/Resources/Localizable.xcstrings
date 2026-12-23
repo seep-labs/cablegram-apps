@@ -4101,43 +4101,43 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "لا يوجد بريد إلكتروني لحسابك، لذا يتم التأكيد في Telegram: اضغط على «ابدأ» في بوت Cablegram، ثم «حذف الحساب»."
+            "value": "لا يوجد بريد إلكتروني لحسابك، لذا يتم التأكيد في بوت Cablegram على Telegram: اضغط على «حذف الحساب» هناك (إذا عرض Telegram زر «ابدأ» أولاً، فاضغط عليه)."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Konto hat keine E-Mail-Adresse, daher bestätigst du in Telegram: Tippe im Cablegram-Bot auf Starten und dann auf Konto löschen."
+            "value": "Dein Konto hat keine E-Mail-Adresse, daher bestätigst du im Cablegram-Bot in Telegram: Tippe dort auf Konto löschen (zeigt Telegram zuerst Starten, tippe darauf)."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your account has no email, so you confirm in Telegram: tap Start in the Cablegram bot, then Delete account."
+            "value": "Your account has no email, so you confirm in the Cablegram bot in Telegram: tap Delete account there (if Telegram shows a Start button first, tap it)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu cuenta no tiene correo, así que confirmas en Telegram: toca Iniciar en el bot de Cablegram y luego Eliminar cuenta."
+            "value": "Tu cuenta no tiene correo, así que confirmas en el bot de Cablegram en Telegram: toca Eliminar cuenta allí (si Telegram muestra antes Iniciar, tócalo)."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "حساب شما ایمیل ندارد، پس در Telegram تأیید می‌کنید: در ربات Cablegram روی «شروع» و سپس «حذف حساب» بزنید."
+            "value": "حساب شما ایمیل ندارد، پس در ربات Cablegram در Telegram تأیید می‌کنید: آنجا روی «حذف حساب» بزنید (اگر Telegram اول دکمهٔ «شروع» را نشان داد، روی آن بزنید)."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il tuo account non ha un'email, quindi confermi in Telegram: tocca Avvia nel bot di Cablegram, poi Elimina account."
+            "value": "Il tuo account non ha un'email, quindi confermi nel bot di Cablegram in Telegram: tocca Elimina account (se Telegram mostra prima Avvia, toccalo)."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "У вашего аккаунта нет email, поэтому подтверждение идёт в Telegram: нажмите «Запустить» в боте Cablegram, затем «Удалить аккаунт»."
+            "value": "У вашего аккаунта нет email, поэтому подтверждение идёт в боте Cablegram в Telegram: нажмите там «Удалить аккаунт» (если Telegram сначала покажет «Запустить», нажмите её)."
           }
         }
       }
@@ -4148,43 +4148,43 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "بانتظار أن تضغط على «ابدأ» ثم «حذف الحساب» في Telegram…"
+            "value": "بانتظار أن تضغط على «حذف الحساب» في Telegram…"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Warte darauf, dass du in Telegram auf Starten und dann auf Konto löschen tippst …"
+            "value": "Warte darauf, dass du in Telegram auf Konto löschen tippst …"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for you to tap Start, then Delete account, in Telegram…"
+            "value": "Waiting for you to tap Delete account in Telegram…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esperando a que toques Iniciar y luego Eliminar cuenta en Telegram…"
+            "value": "Esperando a que toques Eliminar cuenta en Telegram…"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "منتظر زدن «شروع» و سپس «حذف حساب» در Telegram…"
+            "value": "منتظر زدن «حذف حساب» در Telegram…"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "In attesa che tocchi Avvia e poi Elimina account in Telegram…"
+            "value": "In attesa che tocchi Elimina account in Telegram…"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ждём, пока вы нажмёте «Запустить», а затем «Удалить аккаунт» в Telegram…"
+            "value": "Ждём, пока вы нажмёте «Удалить аккаунт» в Telegram…"
           }
         }
       }
@@ -18915,43 +18915,43 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "فتح Telegram بوت Cablegram. اضغط على «ابدأ» هناك، ثم «السماح»."
+            "value": "فتح Telegram بوت Cablegram. اضغط على «السماح» هناك (إذا عرض Telegram زر «ابدأ» أولاً، فاضغط عليه)."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telegram hat den Cablegram-Bot geöffnet. Tippe dort auf Starten und dann auf Erlauben."
+            "value": "Telegram hat den Cablegram-Bot geöffnet. Tippe dort auf Erlauben (zeigt Telegram zuerst Starten, tippe darauf)."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telegram opened the Cablegram bot. Tap Start there, then Allow."
+            "value": "Telegram opened the Cablegram bot. Tap Allow there (if Telegram shows a Start button first, tap it)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telegram abrió el bot de Cablegram. Toca Iniciar allí y luego Permitir."
+            "value": "Telegram abrió el bot de Cablegram. Toca Permitir allí (si Telegram muestra antes Iniciar, tócalo)."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telegram ربات Cablegram را باز کرد. آنجا روی «شروع» و سپس «اجازه» بزنید."
+            "value": "Telegram ربات Cablegram را باز کرد. آنجا روی «اجازه» بزنید (اگر Telegram اول دکمهٔ «شروع» را نشان داد، روی آن بزنید)."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telegram ha aperto il bot di Cablegram. Tocca Avvia, poi Consenti."
+            "value": "Telegram ha aperto il bot di Cablegram. Tocca Consenti (se Telegram mostra prima Avvia, toccalo)."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telegram открыл бот Cablegram. Нажмите там «Запустить», затем «Разрешить»."
+            "value": "Telegram открыл бот Cablegram. Нажмите там «Разрешить» (если Telegram сначала покажет «Запустить», нажмите её)."
           }
         }
       }
