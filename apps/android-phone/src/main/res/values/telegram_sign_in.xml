@@ -4,7 +4,7 @@
     <string name="telegram_sign_in_button">"Sign in with Telegram"</string>
     <string name="telegram_sign_in_wait_title">"Confirm in Telegram"</string>
     <string name="telegram_sign_in_wait_start">"Telegram opened the Cablegram bot. Tap Allow there (if Telegram shows a Start button first, tap it)."</string>
-    <string name="telegram_sign_in_wait_allow">"Now tap Allow in Telegram to sign in on this phone."</string>
+    <string name="telegram_sign_in_wait_allow">"Now answer in Telegram to sign in on this phone: tap Allow, or the account to use."</string>
     <string name="telegram_sign_in_open_again">"Open Telegram again"</string>
     <string name="telegram_sign_in_denied">"You didn't allow the sign-in in Telegram."</string>
     <string name="telegram_sign_in_unavailable">"Telegram sign-in isn't available on this server."</string>

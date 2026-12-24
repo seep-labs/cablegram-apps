@@ -4,7 +4,7 @@
     <string name="telegram_sign_in_button">"Mit Telegram anmelden"</string>
     <string name="telegram_sign_in_wait_title">"In Telegram bestätigen"</string>
     <string name="telegram_sign_in_wait_start">"Telegram hat den Cablegram-Bot geöffnet. Tippe dort auf Erlauben (zeigt Telegram zuerst Starten, tippe darauf)."</string>
-    <string name="telegram_sign_in_wait_allow">"Tippe jetzt in Telegram auf Erlauben, um dich auf diesem Handy anzumelden."</string>
+    <string name="telegram_sign_in_wait_allow">"Antworte jetzt in Telegram, um dich auf diesem Handy anzumelden: Tippe auf Erlauben oder auf das gewünschte Konto."</string>
     <string name="telegram_sign_in_open_again">"Telegram erneut öffnen"</string>
     <string name="telegram_sign_in_denied">"Du hast die Anmeldung in Telegram nicht erlaubt."</string>
     <string name="telegram_sign_in_unavailable">"Die Anmeldung mit Telegram ist auf diesem Server nicht verfügbar."</string>

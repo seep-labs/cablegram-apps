@@ -4,7 +4,7 @@
     <string name="telegram_sign_in_button">"Accedi con Telegram"</string>
     <string name="telegram_sign_in_wait_title">"Conferma in Telegram"</string>
     <string name="telegram_sign_in_wait_start">"Telegram ha aperto il bot di Cablegram. Tocca Consenti (se Telegram mostra prima Avvia, toccalo)."</string>
-    <string name="telegram_sign_in_wait_allow">"Ora tocca Consenti in Telegram per accedere su questo telefono."</string>
+    <string name="telegram_sign_in_wait_allow">"Ora rispondi in Telegram per accedere su questo telefono: tocca Consenti o l'account da usare."</string>
     <string name="telegram_sign_in_open_again">"Apri di nuovo Telegram"</string>
     <string name="telegram_sign_in_denied">"Non hai consentito l'accesso in Telegram."</string>
     <string name="telegram_sign_in_unavailable">"L'accesso con Telegram non è disponibile su questo server."</string>
