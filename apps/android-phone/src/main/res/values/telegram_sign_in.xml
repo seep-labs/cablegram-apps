@@ -3,8 +3,8 @@
 <resources>
     <string name="telegram_sign_in_button">"Sign in with Telegram"</string>
     <string name="telegram_sign_in_wait_title">"Confirm in Telegram"</string>
-    <string name="telegram_sign_in_wait_start">"Telegram opened the Cablegram bot. Tap Start there, then Allow."</string>
-    <string name="telegram_sign_in_wait_allow">"Now tap Allow in Telegram to sign in on this phone."</string>
+    <string name="telegram_sign_in_wait_start">"Telegram opened the Cablegram bot. Tap Allow there (if Telegram shows a Start button first, tap it)."</string>
+    <string name="telegram_sign_in_wait_allow">"Now answer in Telegram to sign in on this phone: tap Allow, or the account to use."</string>
     <string name="telegram_sign_in_open_again">"Open Telegram again"</string>
     <string name="telegram_sign_in_denied">"You didn't allow the sign-in in Telegram."</string>
     <string name="telegram_sign_in_unavailable">"Telegram sign-in isn't available on this server."</string>
@@ -17,9 +17,9 @@
     <string name="add_email_not_now">"Not now"</string>
     <string name="add_email_in_use">"Another Cablegram account already uses this email."</string>
     <string name="add_email_done">"%1$s is now your account's email."</string>
-    <string name="delete_account_telegram_hint">"Your account has no email, so you confirm in Telegram: tap Start in the Cablegram bot, then Delete account."</string>
+    <string name="delete_account_telegram_hint">"Your account has no email, so you confirm in the Cablegram bot in Telegram: tap Delete account there (if Telegram shows a Start button first, tap it)."</string>
     <string name="delete_account_telegram_button">"Confirm in Telegram"</string>
-    <string name="delete_account_telegram_waiting">"Waiting for you to tap Start, then Delete account, in Telegram…"</string>
+    <string name="delete_account_telegram_waiting">"Waiting for you to tap Delete account in Telegram…"</string>
     <string name="delete_account_telegram_failed">"That didn't work or took too long. Try again."</string>
     <string name="telegram_replace_title">"Use another Telegram account?"</string>
     <string name="telegram_replace_body">"This Cablegram account uses %1$s's Telegram. Connecting %2$s replaces it: TVs signed in with %1$s sign out of Telegram, and videos from %1$s's library channel are no longer available."</string>

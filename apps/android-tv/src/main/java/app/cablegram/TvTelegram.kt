@@ -172,10 +172,12 @@ class TvTelegram(
 
     fun hasActiveSession(): Boolean = _status.value is TvTelegramStatus.Connected
 
-    suspend fun sendBotStart(botUsername: String, startParam: String, unblock: Boolean = false) {
-        val tg = activeApi ?: return
+    /** False when this TV has no running Telegram session to send it with (for example right after a standalone sign-in). */
+    suspend fun sendBotStart(botUsername: String, startParam: String, unblock: Boolean = false): Boolean {
+        val tg = activeApi ?: return false
         if (unblock) tg.unblockBot(botUsername)
         tg.sendBotStartMessage(botUsername, startParam)
+        return true
     }
 
     fun discoveryGraph(accountId: String): DiscoveryGraph? {

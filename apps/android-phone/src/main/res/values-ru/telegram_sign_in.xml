@@ -3,8 +3,8 @@
 <resources>
     <string name="telegram_sign_in_button">"Войти через Telegram"</string>
     <string name="telegram_sign_in_wait_title">"Подтвердите в Telegram"</string>
-    <string name="telegram_sign_in_wait_start">"Telegram открыл бот Cablegram. Нажмите там «Запустить», затем «Разрешить»."</string>
-    <string name="telegram_sign_in_wait_allow">"Теперь нажмите «Разрешить» в Telegram, чтобы войти на этом телефоне."</string>
+    <string name="telegram_sign_in_wait_start">"Telegram открыл бот Cablegram. Нажмите там «Разрешить» (если Telegram сначала покажет «Запустить», нажмите её)."</string>
+    <string name="telegram_sign_in_wait_allow">"Теперь ответьте в Telegram, чтобы войти на этом телефоне: нажмите «Разрешить» или нужный аккаунт."</string>
     <string name="telegram_sign_in_open_again">"Открыть Telegram снова"</string>
     <string name="telegram_sign_in_denied">"Вы не разрешили вход в Telegram."</string>
     <string name="telegram_sign_in_unavailable">"Вход через Telegram недоступен на этом сервере."</string>
@@ -17,9 +17,9 @@
     <string name="add_email_not_now">"Не сейчас"</string>
     <string name="add_email_in_use">"Этот email уже используется другим аккаунтом Cablegram."</string>
     <string name="add_email_done">"%1$s теперь email вашего аккаунта."</string>
-    <string name="delete_account_telegram_hint">"У вашего аккаунта нет email, поэтому подтверждение идёт в Telegram: нажмите «Запустить» в боте Cablegram, затем «Удалить аккаунт»."</string>
+    <string name="delete_account_telegram_hint">"У вашего аккаунта нет email, поэтому подтверждение идёт в боте Cablegram в Telegram: нажмите там «Удалить аккаунт» (если Telegram сначала покажет «Запустить», нажмите её)."</string>
     <string name="delete_account_telegram_button">"Подтвердить в Telegram"</string>
-    <string name="delete_account_telegram_waiting">"Ждём, пока вы нажмёте «Запустить», а затем «Удалить аккаунт» в Telegram…"</string>
+    <string name="delete_account_telegram_waiting">"Ждём, пока вы нажмёте «Удалить аккаунт» в Telegram…"</string>
     <string name="delete_account_telegram_failed">"Не получилось или заняло слишком много времени. Попробуйте ещё раз."</string>
     <string name="telegram_replace_title">"Использовать другой аккаунт Telegram?"</string>
     <string name="telegram_replace_body">"Этот аккаунт Cablegram использует Telegram %1$s. Подключение %2$s заменит его: телевизоры, вошедшие как %1$s, выйдут из Telegram, а видео из канала библиотеки %1$s станут недоступны."</string>
