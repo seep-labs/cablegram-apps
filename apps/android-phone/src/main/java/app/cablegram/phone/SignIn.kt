@@ -13,6 +13,8 @@ import androidx.credentials.exceptions.GetCredentialException
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import java.security.SecureRandom
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Where the person is in signing in (spec 007). */
 sealed interface SignInStep {
@@ -146,6 +148,22 @@ class SignInController(
         } finally {
             busy = false
         }
+    }
+
+    /** Set by [telegramResumed]: skips the rest of the pause between two looks. */
+    private val lookAtTelegramNow = Channel<Unit>(Channel.CONFLATED)
+
+    /** Looks every 2 seconds until the Telegram sign-in ends. */
+    suspend fun waitForTelegram() {
+        while (pollTelegram()) withTimeoutOrNull(2_000) { lookAtTelegramNow.receive() }
+    }
+
+    /**
+     * Back in Cablegram from Telegram: look again at once. A look already on its way is never cancelled: the server hands
+     * out the signed-in answer only once, so dropping it would end the sign-in with "That took too long".
+     */
+    fun telegramResumed() {
+        lookAtTelegramNow.trySend(Unit)
     }
 
     /** One look at the Telegram sign-in; true while it should be asked again. */
