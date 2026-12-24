@@ -590,7 +590,7 @@ fun PlayerScreen(
     LaunchedEffect(hud.controlsVisible, hud.menuOpen, hud.focus, isPlaying, userInteractionCount) {
         if (hud.controlsVisible && isPlaying && !hud.menuOpen && hud.focus != ControlsFocus.TIMELINE) {
             delay(PlaybackHud.AUTO_HIDE_MS)
-            hud = hud.copy(controlsVisible = false, previewPositionMs = null, holdMultiplier = 1)
+            hud = hud.copy(controlsVisible = false, previewPositionMs = null, skimmed = false, holdMultiplier = 1)
         }
     }
     // The timeline never holds the screen: skimmed steps land after a short quiet spell, and an idle timeline lets go.
@@ -603,7 +603,7 @@ fun PlayerScreen(
             player.seekTo(preview)
             currentPositionMs = preview
         }
-        hud = hud.copy(focus = ControlsFocus.PLAY_PAUSE, previewPositionMs = null, holdMultiplier = 1)
+        hud = hud.copy(focus = ControlsFocus.PLAY_PAUSE, previewPositionMs = null, skimmed = false, holdMultiplier = 1)
     }
     LaunchedEffect(player) { player.isSettling.collect { settling = it } }
     LaunchedEffect(player) { player.isStruggling.collect { struggling = it } }

@@ -306,4 +306,21 @@
     <string name="tv_sort_year">"سال"</string>
     <string name="telegram_signed_in_as_other_account">"این تلویزیون با حساب %1$s وارد تلگرام شد، اما این حساب Cablegram از %2$s استفاده می‌کند؛ پس دوباره خارج شد. با %2$s وارد شوید."</string>
     <string name="ui_badge_unavailable">"در دسترس نیست"</string>
+    <string name="tv_hint_play">"تأیید برای پخش"</string>
+    <string name="tv_hint_resume">"تأیید برای ادامهٔ پخش"</string>
+    <string name="tv_hint_episodes">"تأیید برای دیدن قسمت‌ها"</string>
+    <string name="tv_hint_list_add">"نگه داشتن تأیید: افزودن به فهرست من"</string>
+    <string name="tv_hint_list_remove">"نگه داشتن تأیید: حذف از فهرست من"</string>
+    <string name="tv_series">"سریال"</string>
+    <string name="tv_episode_number">"قسمت %1$d"</string>
+    <string name="tv_time_left">"%1$s مانده"</string>
+    <string name="tv_choose_genre">"انتخاب ژانر"</string>
+    <plurals name="tv_episodes">
+        <item quantity="one">"%1$d قسمت"</item>
+        <item quantity="other">"%1$d قسمت"</item>
+    </plurals>
+    <plurals name="tv_seasons">
+        <item quantity="one">"%1$d فصل"</item>
+        <item quantity="other">"%1$d فصل"</item>
+    </plurals>
 </resources>

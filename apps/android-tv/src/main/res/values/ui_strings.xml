@@ -320,4 +320,21 @@
     <string name="ui_unknown_playback_failure_message" formatted="false">"This video can\'t play right now. Try again in a moment."</string>
     <string name="telegram_signed_in_as_other_account">"This TV was signed in to Telegram as %1$s, but this Cablegram account uses %2$s, so it signed out again. Sign in with %2$s."</string>
     <string name="ui_badge_unavailable">"Unavailable"</string>
+    <string name="tv_hint_play">"OK to play"</string>
+    <string name="tv_hint_resume">"OK to resume"</string>
+    <string name="tv_hint_episodes">"OK for episodes"</string>
+    <string name="tv_hint_list_add">"Hold OK to add to My List"</string>
+    <string name="tv_hint_list_remove">"Hold OK to remove from My List"</string>
+    <string name="tv_series">"TV series"</string>
+    <string name="tv_episode_number">"Episode %1$d"</string>
+    <string name="tv_time_left">"%1$s left"</string>
+    <string name="tv_choose_genre">"Choose a genre"</string>
+    <plurals name="tv_episodes">
+        <item quantity="one">"%1$d episode"</item>
+        <item quantity="other">"%1$d episodes"</item>
+    </plurals>
+    <plurals name="tv_seasons">
+        <item quantity="one">"%1$d season"</item>
+        <item quantity="other">"%1$d seasons"</item>
+    </plurals>
 </resources>

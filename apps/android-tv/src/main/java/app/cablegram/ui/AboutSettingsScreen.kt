@@ -218,14 +218,10 @@ internal fun AboutSettingsPanel(
                 Text(if (showLegal) ui.getString(R.string.ui_hide_licence_and_notices_35e525) else ui.getString(R.string.ui_licence_and_notices_ded184))
             }
             if (showLegal) {
-                val notice = remember { LegalText.notice(context) }
-                Text(
-                    notice,
-                    color = Muted,
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp,
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                )
+                // The panel itself scrolls; a second scroller in here crashed the app. A remote scrolls by moving focus,
+                // so each paragraph takes focus in turn.
+                val paragraphs = remember { LegalText.paragraphs(LegalText.notice(context)) }
+                paragraphs.forEach { NoticeParagraph(it) }
             }
         }
         Column(
@@ -265,6 +261,23 @@ internal fun AboutSettingsPanel(
             }
         }
     }
+}
+
+@Composable
+private fun NoticeParagraph(text: String) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    Text(
+        text,
+        color = if (focused) Paper else Muted,
+        fontSize = 11.sp,
+        lineHeight = 15.sp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(2.dp, if (focused) Cyan else Color.Transparent, RoundedCornerShape(8.dp))
+            .focusable(interactionSource = interaction)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    )
 }
 
 @Composable

@@ -306,4 +306,21 @@
     <string name="tv_sort_year">"Anno"</string>
     <string name="telegram_signed_in_as_other_account">"Questa TV ha effettuato l\'accesso a Telegram come %1$s, ma questo account Cablegram usa %2$s, quindi si è disconnessa. Accedi con %2$s."</string>
     <string name="ui_badge_unavailable">"Non disponibile"</string>
+    <string name="tv_hint_play">"OK per riprodurre"</string>
+    <string name="tv_hint_resume">"OK per riprendere"</string>
+    <string name="tv_hint_episodes">"OK per gli episodi"</string>
+    <string name="tv_hint_list_add">"Tieni premuto OK: aggiungi alla lista"</string>
+    <string name="tv_hint_list_remove">"Tieni premuto OK: rimuovi dalla lista"</string>
+    <string name="tv_series">"Serie TV"</string>
+    <string name="tv_episode_number">"Episodio %1$d"</string>
+    <string name="tv_time_left">"%1$s rimanenti"</string>
+    <string name="tv_choose_genre">"Scegli un genere"</string>
+    <plurals name="tv_episodes">
+        <item quantity="one">"%1$d episodio"</item>
+        <item quantity="other">"%1$d episodi"</item>
+    </plurals>
+    <plurals name="tv_seasons">
+        <item quantity="one">"%1$d stagione"</item>
+        <item quantity="other">"%1$d stagioni"</item>
+    </plurals>
 </resources>
