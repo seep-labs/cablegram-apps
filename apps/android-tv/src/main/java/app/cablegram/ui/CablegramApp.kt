@@ -47,7 +47,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
@@ -80,6 +82,7 @@ import app.cablegram.MainActivity
 import app.cablegram.R
 import app.cablegram.ScreenState
 import app.cablegram.data.DeviceSession
+import app.cablegram.data.TvAccountDeletion
 import app.cablegram.data.Profile
 import app.cablegram.data.validationError
 import kotlinx.serialization.json.jsonPrimitive
@@ -287,6 +290,10 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                 is ScreenState.SessionActions -> SessionActionsScreen(
                     screen.message, viewModel::showProfilePicker, viewModel::signOutProfile, viewModel::closeSessionActions,
                     sharedTv = viewModel.sharedTv, onUnpair = viewModel::unpairFromHere,
+                    telegramOnlyAccount = viewModel.telegramOnlyAccount,
+                    deletion = viewModel.accountDeletion,
+                    onDeleteAccount = viewModel::deleteTelegramOnlyAccount,
+                    onCancelDeletion = viewModel::cancelAccountDeletion,
                 )
                 is ScreenState.Library -> { LibraryScreen(
                     videos = viewModel.libraryVideos,
@@ -724,18 +731,36 @@ private fun SessionActionsScreen(
     onBack: () -> Unit,
     sharedTv: Boolean,
     onUnpair: () -> Unit,
+    telegramOnlyAccount: Boolean = false,
+    deletion: TvAccountDeletion? = null,
+    onDeleteAccount: () -> Unit = {},
+    onCancelDeletion: () -> Unit = {},
 ) {
     val ui = androidx.compose.ui.platform.LocalContext.current.resources
+    // Back from the waiting screen, however it ended, focus returns to Delete account instead of to nothing.
+    var backFromDeletion by remember { mutableStateOf(false) }
+    if (deletion is TvAccountDeletion.Waiting) {
+        LaunchedEffect(Unit) { backFromDeletion = true }
+        AccountDeletionWait(deletion.link, deletion.sentByTv, onCancelDeletion)
+        return
+    }
     BackHandler(onBack = onBack)
-    Box(Modifier.fillMaxSize().padding(56.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().padding(40.dp), contentAlignment = Alignment.Center) {
+        // Up to six buttons with Delete account: the panel scrolls with the focus instead of cutting the last ones off.
         Column(
-            modifier = Modifier.width(560.dp).clip(RoundedCornerShape(18.dp)).background(PanelSoft).border(1.dp, PanelRaised, RoundedCornerShape(18.dp)).padding(42.dp),
+            modifier = Modifier.width(560.dp).clip(RoundedCornerShape(18.dp)).background(PanelSoft).border(1.dp, PanelRaised, RoundedCornerShape(18.dp))
+                .verticalScroll(rememberScrollState()).padding(horizontal = 42.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             BrandMark()
             Text(ui.getString(R.string.ui_tv_session_dca893), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-            Text(ui.getString(R.string.ui_choose_an_action_769239), color = Muted, fontSize = 17.sp)
+            // Back from Telegram: the outcome takes the subtitle's place, so it is seen without scrolling the logo away.
+            when (deletion) {
+                TvAccountDeletion.Cancelled -> Text(stringResource(R.string.tv_delete_account_cancelled), color = Warning, fontSize = 15.sp)
+                TvAccountDeletion.Failed -> Text(stringResource(R.string.tv_delete_account_failed), color = Warning, fontSize = 15.sp)
+                else -> Text(ui.getString(R.string.ui_choose_an_action_769239), color = Muted, fontSize = 17.sp)
+            }
             Button(onClick = onSwitchProfile, modifier = Modifier.fillMaxWidth()) {
                 Text(ui.getString(R.string.ui_switch_profile_c1e0da))
             }
@@ -757,10 +782,54 @@ private fun SessionActionsScreen(
             Button(onClick = unpair::ask, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.colors(containerColor = Panel)) {
                 Text(if (sharedTv) ui.getString(R.string.ui_remove_this_account_from_this_tv_b0c050) else ui.getString(R.string.ui_unpair_this_tv_c7796b))
             }
+            // An account without an email (made with Telegram on a TV) is deleted here, confirmed in Telegram.
+            if (telegramOnlyAccount) {
+                val deleteFocus = remember { FocusRequester() }
+                LaunchedEffect(Unit) { if (backFromDeletion) runCatching { deleteFocus.requestFocus() } }
+                Button(onClick = onDeleteAccount, modifier = Modifier.fillMaxWidth().focusRequester(deleteFocus), colors = ButtonDefaults.colors(containerColor = Panel)) {
+                    Text(stringResource(R.string.tv_delete_account))
+                }
+            }
             Button(onClick = onBack, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.colors(containerColor = Panel)) {
                 Text(ui.getString(R.string.ui_back_76900f))
             }
             message?.let { Text(it, color = Warning, fontSize = 13.sp) }
+        }
+    }
+}
+
+/** Waiting for Delete account in the Cablegram bot; the QR opens the bot on a phone when this TV holds no Telegram. */
+@Composable
+private fun AccountDeletionWait(link: String, sentByTv: Boolean, onCancel: () -> Unit) {
+    BackHandler(onBack = onCancel)
+    val qr = remember(link) { createQrBitmap(link, 360).asImageBitmap() }
+    val cancelFocus = remember { FocusRequester() }
+    // Cancel is the only button: when the menu's button goes away Android would focus it before it is drawn, and it would
+    // never show the highlight. So it takes focus only from here on.
+    var focusable by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        focusable = true
+        runCatching { cancelFocus.requestFocus() }
+    }
+    Box(Modifier.fillMaxSize().padding(56.dp), contentAlignment = Alignment.Center) {
+        Row(
+            modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(PanelSoft).border(1.dp, PanelRaised, RoundedCornerShape(18.dp)).padding(42.dp),
+            horizontalArrangement = Arrangement.spacedBy(36.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.width(460.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                Text(stringResource(R.string.tv_delete_account_title), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                if (sentByTv) {
+                    Text(stringResource(R.string.tv_delete_account_waiting), color = Color.White, fontSize = 18.sp, lineHeight = 26.sp)
+                    Text(stringResource(R.string.tv_delete_account_scan), color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
+                } else {
+                    Text(stringResource(R.string.tv_delete_account_scan_only), color = Color.White, fontSize = 18.sp, lineHeight = 26.sp)
+                }
+                Button(onClick = onCancel, modifier = Modifier.fillMaxWidth().focusRequester(cancelFocus).focusProperties { canFocus = focusable }, colors = ButtonDefaults.colors(containerColor = Panel)) {
+                    Text(stringResource(R.string.ui_cancel_19766e))
+                }
+            }
+            androidx.compose.foundation.Image(qr, contentDescription = null, modifier = Modifier.size(240.dp).clip(RoundedCornerShape(12.dp)))
         }
     }
 }
