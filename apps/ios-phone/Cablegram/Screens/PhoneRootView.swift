@@ -38,6 +38,11 @@ struct PhoneRootView: View {
         .sheet(isPresented: Binding(get: { viewModel.tv.pendingPair != nil && !viewModel.needsAccount && !viewModel.termsRequired }, set: { if !$0 { viewModel.tv.cancelPendingPair() } })) {
             PairTrustDialog(viewModel: viewModel)
         }
+        // Signed in to an account without an email (made with Telegram): suggest adding one, once.
+        .sheet(isPresented: Binding(get: { viewModel.addEmailSuggested && !viewModel.needsAccount && !viewModel.termsRequired && !viewModel.telegram.sheetOpen },
+                                    set: { if !$0 { viewModel.addEmailSuggested = false } })) {
+            AddEmailSuggestionSheet(viewModel: viewModel)
+        }
         .fullScreenCover(isPresented: Binding(get: { viewModel.artworkEditor.draft != nil }, set: { if !$0 { viewModel.artworkEditor.close() } })) {
             ArtworkEditorScreen(controller: viewModel.artworkEditor, viewModel: viewModel)
         }

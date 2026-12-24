@@ -174,6 +174,16 @@ struct TelegramConnectSheet: View {
         .accessibilityElement(children: .contain).accessibilityIdentifier(MaestroIds.telegramSheet)
         .preferredColorScheme(.dark)
         .fullScreenCover(isPresented: $proxyOpen) { TelegramProxySheet(viewModel: viewModel) { proxyOpen = false } }
+        // Connecting a different Telegram than the account uses (for example the one a TV signed in with).
+        .alert(L("telegram_replace_title"), isPresented: Binding(get: { telegram.replacePrompt != nil }, set: { if !$0 && telegram.replacePrompt != nil { telegram.answerReplace(false) } })) {
+            if let prompt = telegram.replacePrompt {
+                Button(L("telegram_replace_keep", prompt.currentName), role: .cancel) { telegram.answerReplace(false) }
+                Button(L("telegram_replace_anyway"), role: .destructive) { telegram.answerReplace(true) }
+                    .accessibilityIdentifier("telegram_replace_anyway")
+            }
+        } message: {
+            if let prompt = telegram.replacePrompt { Text(verbatim: L("telegram_replace_body", prompt.currentName, prompt.newName)) }
+        }
     }
 }
 

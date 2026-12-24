@@ -164,11 +164,66 @@ public struct CatalogClient: Sendable {
         return legal?["acceptance_required"] as? Bool ?? false
     }
 
+    /// Sign in with Telegram: the bot link for this phone to open (the person presses Start, then Allow).
+    public func startTelegramSignIn(deviceLabel: String?) async -> Result<TelegramBotStart, SignInFailure> {
+        var body: [String: Any] = ["platform": "ios"]
+        if let label = deviceLabel?.trimmingCharacters(in: .whitespacesAndNewlines), !label.isEmpty { body["device_label"] = String(label.prefix(60)) }
+        let reply = await send("POST", "/api/auth/telegram/start", json: body)
+        guard reply.status == 201, let started = Self.botStart(reply.object) else {
+            return .failure(SignInFailure(status: reply.status, error: reply.errorCode ?? (reply.status == 201 ? "invalid_response" : nil)))
+        }
+        return .success(started)
+    }
+
+    public func pollTelegramSignIn(id: String, pollToken: String) async -> TelegramSignInPoll {
+        let reply = await send("GET", "/api/auth/telegram/status/\(id)", token: pollToken, renew: false)
+        guard let status = reply.status else { return .offline }
+        if status == 410 || status == 401 || status == 404 { return .expired }
+        guard reply.isSuccess, let object = reply.object else { return .offline }
+        switch object["status"] as? String {
+        case "pending": return .waiting(confirming: false)
+        case "waiting_confirm": return .waiting(confirming: true)
+        case "denied": return .denied
+        case "expired": return .expired
+        default: return .done(signInReply(reply, object))
+        }
+    }
+
+    /// Delete an account that has no email: the person confirms in the Cablegram bot instead of with a mailed code.
+    public func startTelegramDeletion() async -> TelegramBotStart? {
+        let reply = await send("POST", "/api/account/delete/web-telegram-start", json: [:])
+        return reply.status == 201 ? Self.botStart(reply.object) : nil
+    }
+
+    public func pollTelegramDeletion(id: String, pollToken: String) async -> TelegramDeletionPoll {
+        let reply = await send("GET", "/api/account/delete/telegram-status/\(id)", token: pollToken, renew: false)
+        guard let status = reply.status else { return .offline }
+        if status == 401 || status == 404 { return .expired }
+        guard reply.isSuccess, let object = reply.object else { return .offline }
+        switch object["status"] as? String {
+        case "deleted": return .deleted
+        case "pending": return .pending
+        case "cancelled": return .cancelled
+        default: return .expired
+        }
+    }
+
+    private static func botStart(_ object: [String: Any]?) -> TelegramBotStart? {
+        guard let object, let id = object["id"] as? String, let link = object["deep_link"] as? String,
+              let token = object["poll_token"] as? String else { return nil }
+        return TelegramBotStart(id: id, deepLink: link, pollToken: token)
+    }
+
     private func signInStep(_ path: String, _ body: [String: Any]) async -> SignInResult {
         let reply = await send("POST", path, json: body)
         guard reply.isSuccess, let object = reply.object else {
             return .failed(SignInFailure(status: reply.status, error: reply.errorCode))
         }
+        return signInReply(reply, object)
+    }
+
+    /// An account (tokens), or a sign-up ticket for a new person.
+    private func signInReply(_ reply: APIReply, _ object: [String: Any]) -> SignInResult {
         if object["status"] as? String == "signup_required" {
             guard let ticket = object["signup_ticket"] as? String else {
                 return .failed(SignInFailure(status: reply.status, error: "invalid_response"))
