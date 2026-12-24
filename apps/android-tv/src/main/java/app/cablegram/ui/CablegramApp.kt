@@ -12,10 +12,13 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,10 +40,12 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -961,6 +966,10 @@ private fun LoadingScreen(label: String? = null) {
     }
 }
 
+/** Compose's plain rule: leave the scroll position alone while the focused item is fully visible. */
+@OptIn(ExperimentalFoundationApi::class)
+private val ScrollOnlyIfHidden = object : BringIntoViewSpec {}
+
 @Composable
 private fun PairingScreen(
     session: DeviceSession,
@@ -1010,139 +1019,152 @@ private fun PairingScreen(
     val pairLink = session.phoneQrUrl ?: session.qrUrl
     val qrBitmap = remember(pairLink) { createQrBitmap(pairLink, 520, margin = 1) }
     val scroll = rememberScrollState()
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scroll)
-            .padding(horizontal = 56.dp, vertical = 40.dp),
-        horizontalArrangement = Arrangement.spacedBy(40.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            BrandMark()
-            if (accountWasDeleted) {
-                Spacer(Modifier.height(14.dp))
-                Text(stringResource(R.string.tv_account_deleted), color = Warning, fontSize = 17.sp)
-                Spacer(Modifier.height(10.dp))
-            } else {
-                Spacer(Modifier.height(28.dp))
-            }
-            Text(ui.getString(R.string.ui_pair_this_tv_a16f6b), color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
-            Spacer(Modifier.height(8.dp))
-            Text(ui.getString(R.string.ui_scan_the_code_with_your_phone_s_camera_or_type_this_pi_f54954), color = Muted, fontSize = 17.sp, lineHeight = 24.sp)
-            Spacer(Modifier.height(26.dp))
-            LtrControls {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    session.pin.forEach { digit ->
-                        Box(
-                            Modifier
-                                .size(width = 58.dp, height = 74.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(PanelRaised)
-                                .border(1.dp, Outline, RoundedCornerShape(12.dp)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(digit.toString(), color = Acid, fontSize = 40.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+    // Large text, long translations or a third row of buttons make this screen taller than the TV. Tighten the
+    // spacing then, and stay tight: what fits now would not fit with the wide spacing back.
+    var compact by remember { mutableStateOf(false) }
+    LaunchedEffect(scroll) {
+        snapshotFlow { scroll.maxValue }.collect { if (it > 0 && it != Int.MAX_VALUE) compact = true }
+    }
+    val gap = if (compact) 14.dp else 26.dp
+    // A TV scrolls the focused button towards the middle by default, which pushed the logo off the top as soon as the
+    // screen overflowed. Scroll only as far as the button needs.
+    @OptIn(ExperimentalFoundationApi::class)
+    CompositionLocalProvider(LocalBringIntoViewSpec provides ScrollOnlyIfHidden) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scroll)
+                .padding(horizontal = 56.dp, vertical = if (compact) 27.dp else 40.dp),
+            horizontalArrangement = Arrangement.spacedBy(40.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                BrandMark()
+                if (accountWasDeleted) {
+                    Spacer(Modifier.height(14.dp))
+                    Text(stringResource(R.string.tv_account_deleted), color = Warning, fontSize = 17.sp)
+                    Spacer(Modifier.height(10.dp))
+                } else {
+                    Spacer(Modifier.height(if (compact) 14.dp else 28.dp))
+                }
+                Text(ui.getString(R.string.ui_pair_this_tv_a16f6b), color = Color.White, fontSize = if (compact) 34.sp else 40.sp, lineHeight = if (compact) 40.sp else 47.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
+                Spacer(Modifier.height(8.dp))
+                Text(ui.getString(R.string.ui_scan_the_code_with_your_phone_s_camera_or_type_this_pi_f54954), color = Muted, fontSize = 17.sp, lineHeight = 24.sp)
+                Spacer(Modifier.height(gap))
+                LtrControls {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        session.pin.forEach { digit ->
+                            Box(
+                                Modifier
+                                    .size(width = 58.dp, height = if (compact) 64.dp else 74.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(PanelRaised)
+                                    .border(1.dp, Outline, RoundedCornerShape(12.dp)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(digit.toString(), color = Acid, fontSize = 40.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
-            }
-            Spacer(Modifier.height(26.dp))
-            // Up to five buttons: wrap them. In a Row the last one was squeezed to a sliver, its label one letter per
-            // line, which made the screen taller than the TV and scrolled the PIN and QR code half out of view.
-            @OptIn(ExperimentalLayoutApi::class)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val newPinFocus = remember { FocusRequester() }
-                var newPinFocused by remember { mutableStateOf(false) }
-                LaunchedEffect(session.sessionId) {
-                    // tv-material Buttons draw focus from interactions collected in
-                    // their own effect; focusing in the same frame (this effect runs
-                    // first) leaves a focused button without its highlight. Wait a
-                    // frame, and retry because slow TVs may still be transitioning.
-                    repeat(20) {
-                        kotlinx.coroutines.delay(100)
-                        if (newPinFocused) return@LaunchedEffect
-                        runCatching { newPinFocus.requestFocus() }
+                Spacer(Modifier.height(gap))
+                // Up to five buttons: wrap them. In a Row the last one was squeezed to a sliver, its label one letter per
+                // line, which made the screen taller than the TV and scrolled the PIN and QR code half out of view.
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)) {
+                    val newPinFocus = remember { FocusRequester() }
+                    var newPinFocused by remember { mutableStateOf(false) }
+                    LaunchedEffect(session.sessionId) {
+                        // tv-material Buttons draw focus from interactions collected in
+                        // their own effect; focusing in the same frame (this effect runs
+                        // first) leaves a focused button without its highlight. Wait a
+                        // frame, and retry because slow TVs may still be transitioning.
+                        repeat(20) {
+                            kotlinx.coroutines.delay(100)
+                            if (newPinFocused) return@LaunchedEffect
+                            runCatching { newPinFocus.requestFocus() }
+                        }
+                    }
+                    Button(
+                        onClick = onRetry,
+                        modifier = Modifier.focusRequester(newPinFocus).onFocusChanged { newPinFocused = it.hasFocus },
+                        colors = ButtonDefaults.colors(containerColor = PanelRaised),
+                    ) {
+                        Text(ui.getString(R.string.ui_new_pin_6d8849))
+                    }
+                    if (offerTelegramSignIn) {
+                        Button(onClick = onTelegramSignIn, colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
+                            Text(ui.getString(R.string.tg_sign_in_title))
+                        }
+                    }
+                    if (offerReviewerSignIn) {
+                        Button(onClick = { enteringReviewerCode = true }, colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
+                            Text(ui.getString(R.string.reviewer_sign_in))
+                        }
+                    }
+                    if (ownServerUrl == null) {
+                        Button(onClick = { enteringServer = true }, colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
+                            Text(ui.getString(R.string.ui_use_your_own_server_622a50))
+                        }
+                    } else {
+                        Button(onClick = onReturnToCablegram, colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
+                            Text(ui.getString(R.string.ui_return_to_cablegram_e2e1d7))
+                        }
+                    }
+                    if (canCancel) {
+                        Button(onClick = onBack, colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
+                            Text(ui.getString(R.string.ui_cancel_19766e))
+                        }
                     }
                 }
-                Button(
-                    onClick = onRetry,
-                    modifier = Modifier.focusRequester(newPinFocus).onFocusChanged { newPinFocused = it.hasFocus },
-                    colors = ButtonDefaults.colors(containerColor = PanelRaised),
-                ) {
-                    Text(ui.getString(R.string.ui_new_pin_6d8849))
-                }
-                if (offerTelegramSignIn) {
-                    Button(onClick = onTelegramSignIn, colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
-                        Text(ui.getString(R.string.tg_sign_in_title))
-                    }
-                }
-                if (offerReviewerSignIn) {
-                    Button(onClick = { enteringReviewerCode = true }, colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
-                        Text(ui.getString(R.string.reviewer_sign_in))
-                    }
-                }
-                if (ownServerUrl == null) {
-                    Button(onClick = { enteringServer = true }, colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
-                        Text(ui.getString(R.string.ui_use_your_own_server_622a50))
-                    }
-                } else {
-                    Button(onClick = onReturnToCablegram, colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
-                        Text(ui.getString(R.string.ui_return_to_cablegram_e2e1d7))
-                    }
-                }
-                if (canCancel) {
-                    Button(onClick = onBack, colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
-                        Text(ui.getString(R.string.ui_cancel_19766e))
-                    }
-                }
-            }
-            Spacer(Modifier.height(26.dp))
-            Text(
-                ui.getString(R.string.ui_keep_the_phone_and_tv_on_the_same_wi_fi_your_videos_st_898a8b),
-                color = Slate,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                ui.getString(R.string.ui_this_tv_036568, tvLanIp ?: ui.getString(R.string.ui_no_wi_fi_address_yet_614231)),
-                color = Muted,
-                fontSize = 14.sp,
-                fontFamily = FontFamily.Monospace,
-            )
-            if (ownServerUrl != null) {
-                Spacer(Modifier.height(6.dp))
-                Text(ui.getString(R.string.ui_server_1_s_dfe9cc, ownServerUrl), color = Muted, fontSize = 14.sp, fontFamily = FontFamily.Monospace)
-            }
-        }
-        Column(
-            modifier = Modifier
-                .clip(RoundedCornerShape(24.dp))
-                .background(PanelSoft)
-                .border(1.dp, Outline, RoundedCornerShape(24.dp))
-                .padding(26.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(300.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White)
-                    .padding(6.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    bitmap = qrBitmap.asImageBitmap(),
-                    contentDescription = ui.getString(R.string.ui_phone_pairing_qr_code_6fc5a0),
-                    modifier = Modifier.fillMaxSize(),
-                    filterQuality = FilterQuality.None,
+                Spacer(Modifier.height(gap))
+                Text(
+                    ui.getString(R.string.ui_keep_the_phone_and_tv_on_the_same_wi_fi_your_videos_st_898a8b),
+                    color = Slate,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
                 )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    ui.getString(R.string.ui_this_tv_036568, tvLanIp ?: ui.getString(R.string.ui_no_wi_fi_address_yet_614231)),
+                    color = Muted,
+                    fontSize = 14.sp,
+                    fontFamily = FontFamily.Monospace,
+                )
+                if (ownServerUrl != null) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(ui.getString(R.string.ui_server_1_s_dfe9cc, ownServerUrl), color = Muted, fontSize = 14.sp, fontFamily = FontFamily.Monospace)
+                }
             }
-            Spacer(Modifier.height(14.dp))
-            Text(ui.getString(R.string.ui_scan_with_your_phone_s_camera_91a2f3), color = Muted, fontSize = 15.sp)
-            Spacer(Modifier.height(4.dp))
-            Text(ui.getString(R.string.ui_or_open_app_cablegram_app_and_enter_the_pin_8e31cb), color = Slate, fontSize = 13.sp)
+            Column(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(PanelSoft)
+                    .border(1.dp, Outline, RoundedCornerShape(24.dp))
+                    .padding(26.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(300.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.White)
+                        .padding(6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        bitmap = qrBitmap.asImageBitmap(),
+                        contentDescription = ui.getString(R.string.ui_phone_pairing_qr_code_6fc5a0),
+                        modifier = Modifier.fillMaxSize(),
+                        filterQuality = FilterQuality.None,
+                    )
+                }
+                Spacer(Modifier.height(14.dp))
+                // No wider than the QR code: a long line here narrowed the other side until the last PIN digit was squeezed.
+                Text(ui.getString(R.string.ui_scan_with_your_phone_s_camera_91a2f3), color = Muted, fontSize = 15.sp, lineHeight = 20.sp, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 300.dp))
+                Spacer(Modifier.height(4.dp))
+                Text(ui.getString(R.string.ui_or_open_app_cablegram_app_and_enter_the_pin_8e31cb), color = Slate, fontSize = 13.sp, lineHeight = 18.sp, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 300.dp))
+            }
         }
     }
 }

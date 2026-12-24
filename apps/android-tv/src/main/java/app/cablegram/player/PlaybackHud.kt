@@ -110,6 +110,8 @@ data class PlaybackHudState(
     val menuIndex: Int = 0,
     val settingsRow: SettingsRow = SettingsRow.SPEED,
     val previewPositionMs: Long? = null,
+    /** True once LEFT or RIGHT moved [previewPositionMs]; merely passing through the timeline must not seek. */
+    val skimmed: Boolean = false,
     val seekFlashDeltaMs: Long? = null,
     val holdMultiplier: Int = 1,
 ) {
@@ -174,6 +176,7 @@ private fun fullscreenSeek(
         overlay = OverlayMenu.CLOSED,
         focus = ControlsFocus.TIMELINE,
         previewPositionMs = target,
+        skimmed = true,
         holdMultiplier = PlaybackHud.holdMultiplier(repeatCount),
         seekFlashDeltaMs = null,
     ) to emptyList()
@@ -256,31 +259,30 @@ private fun reduceTimeline(
     return when (key) {
         DpadKey.LEFT -> {
             val next = (current - step).coerceAtLeast(0L)
-            state.copy(previewPositionMs = next, holdMultiplier = multiplier, seekFlashDeltaMs = null) to emptyList()
+            state.copy(previewPositionMs = next, skimmed = true, holdMultiplier = multiplier, seekFlashDeltaMs = null) to emptyList()
         }
         DpadKey.RIGHT -> {
             val next = if (duration > 0) (current + step).coerceAtMost(duration) else current + step
-            state.copy(previewPositionMs = next, holdMultiplier = multiplier, seekFlashDeltaMs = null) to emptyList()
+            state.copy(previewPositionMs = next, skimmed = true, holdMultiplier = multiplier, seekFlashDeltaMs = null) to emptyList()
         }
-        DpadKey.UP -> state.copy(
-            focus = ControlsFocus.PLAY_PAUSE,
-            previewPositionMs = null,
-            holdMultiplier = 1,
-        ) to emptyList()
-        DpadKey.DOWN -> state.copy(
-            focus = ControlsFocus.AUDIO_SUBTITLES,
-            previewPositionMs = null,
-            holdMultiplier = 1,
-        ) to emptyList()
+        DpadKey.UP -> leaveTimeline(state, ControlsFocus.PLAY_PAUSE)
+        DpadKey.DOWN -> leaveTimeline(state, ControlsFocus.AUDIO_SUBTITLES)
         DpadKey.OK -> {
             val target = current.coerceAtLeast(0L)
-            state.copy(previewPositionMs = null, holdMultiplier = 1) to listOf(
+            state.copy(previewPositionMs = null, skimmed = false, holdMultiplier = 1) to listOf(
                 HudEffect.SeekTo(target),
                 HudEffect.Play,
             )
         }
         DpadKey.BACK -> hideControls(state) to emptyList()
     }
+}
+
+/** Moving off the timeline keeps a skimmed position, playing or paused as before. BACK is the way to drop it. */
+private fun leaveTimeline(state: PlaybackHudState, focus: ControlsFocus): Pair<PlaybackHudState, List<HudEffect>> {
+    val target = state.previewPositionMs?.takeIf { state.skimmed }
+    return state.copy(focus = focus, previewPositionMs = null, skimmed = false, holdMultiplier = 1) to
+        listOfNotNull(target?.let { HudEffect.SeekTo(it) })
 }
 
 private fun reduceMenu(
@@ -377,6 +379,7 @@ private fun showControls(state: PlaybackHudState) = state.copy(
     overlay = OverlayMenu.CLOSED,
     focus = ControlsFocus.PLAY_PAUSE,
     previewPositionMs = null,
+    skimmed = false,
     seekFlashDeltaMs = null,
     holdMultiplier = 1,
 )
@@ -386,6 +389,7 @@ private fun hideControls(state: PlaybackHudState) = state.copy(
     overlay = OverlayMenu.CLOSED,
     focus = ControlsFocus.PLAY_PAUSE,
     previewPositionMs = null,
+    skimmed = false,
     seekFlashDeltaMs = null,
     holdMultiplier = 1,
 )
@@ -393,6 +397,7 @@ private fun hideControls(state: PlaybackHudState) = state.copy(
 private fun enterTimeline(state: PlaybackHudState, ctx: PlaybackHudContext) = state.copy(
     focus = ControlsFocus.TIMELINE,
     previewPositionMs = ctx.positionMs,
+    skimmed = false,
     holdMultiplier = 1,
     seekFlashDeltaMs = null,
 )

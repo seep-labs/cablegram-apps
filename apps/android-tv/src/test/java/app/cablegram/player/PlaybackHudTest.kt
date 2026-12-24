@@ -63,12 +63,35 @@ class PlaybackHudTest {
     }
 
     @Test
-    fun `timeline up returns to play pause without seeking`() {
+    fun `leaving the timeline keeps a skimmed position`() {
+        for ((key, focus) in listOf(DpadKey.UP to ControlsFocus.PLAY_PAUSE, DpadKey.DOWN to ControlsFocus.AUDIO_SUBTITLES)) {
+            var state = reducePlaybackHud(PlaybackHudState(), DpadKey.UP, 0, ctx).first
+            state = reducePlaybackHud(state, DpadKey.DOWN, 0, ctx).first
+            state = reducePlaybackHud(state, DpadKey.RIGHT, 0, ctx).first
+            val (after, effects) = reducePlaybackHud(state, key, 0, ctx)
+            assertEquals(focus, after.focus)
+            assertEquals(listOf(HudEffect.SeekTo(ctx.positionMs + 10_000L)), effects)
+            assertEquals(null, after.previewPositionMs)
+            assertFalse(after.skimmed)
+        }
+    }
+
+    @Test
+    fun `passing through the timeline while playing never seeks`() {
+        var state = reducePlaybackHud(PlaybackHudState(), DpadKey.UP, 0, ctx).first
+        state = reducePlaybackHud(state, DpadKey.DOWN, 0, ctx).first
+        val later = ctx.copy(positionMs = ctx.positionMs + 2_000L)
+        assertTrue(reducePlaybackHud(state, DpadKey.DOWN, 0, later).second.isEmpty())
+        assertTrue(reducePlaybackHud(state, DpadKey.UP, 0, later).second.isEmpty())
+    }
+
+    @Test
+    fun `timeline back drops a skimmed position`() {
         var state = reducePlaybackHud(PlaybackHudState(), DpadKey.UP, 0, ctx).first
         state = reducePlaybackHud(state, DpadKey.DOWN, 0, ctx).first
         state = reducePlaybackHud(state, DpadKey.RIGHT, 0, ctx).first
-        val (after, effects) = reducePlaybackHud(state, DpadKey.UP, 0, ctx)
-        assertEquals(ControlsFocus.PLAY_PAUSE, after.focus)
+        val (after, effects) = reducePlaybackHud(state, DpadKey.BACK, 0, ctx)
+        assertFalse(after.controlsVisible)
         assertTrue(effects.isEmpty())
         assertEquals(null, after.previewPositionMs)
     }

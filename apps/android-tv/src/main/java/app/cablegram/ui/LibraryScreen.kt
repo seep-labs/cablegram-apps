@@ -1,5 +1,6 @@
 package app.cablegram.ui
 
+import android.content.res.Resources
 import app.cablegram.R
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.activity.compose.BackHandler
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,7 +40,6 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -74,8 +75,10 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.zIndex
 import androidx.tv.material3.Button
 import androidx.tv.material3.Text
@@ -148,6 +151,9 @@ internal fun LibraryScreen(
     }
     var listNotice by remember { mutableStateOf<String?>(null) }
     val homeFocus = remember { FocusRequester() }
+    val filtersFocus = remember { FocusRequester() }
+    val shelvesFocus = remember { FocusRequester() }
+    var genreListOpen by remember { mutableStateOf(false) }
     val profileFocus = remember { FocusRequester() }
     var sidebarFocused by remember { mutableStateOf(false) }
     var profileFocused by remember { mutableStateOf(false) }
@@ -291,12 +297,9 @@ internal fun LibraryScreen(
                         if (type == "titles") gridReturn = false
                         onTypeSelected(type)
                     },
-                    onGenreCycle = {
-                        if (genres.isNotEmpty()) {
-                            val current = selectedGenre?.let(genres::indexOf) ?: -1
-                            selectedGenre = if (current == genres.lastIndex) null else genres[(current + 1) % genres.size]
-                        }
-                    },
+                    filtersFocus = filtersFocus,
+                    shelvesFocus = shelvesFocus.takeIf { shelves.isNotEmpty() && selectedType != "titles" },
+                    onGenre = { if (genres.isNotEmpty()) genreListOpen = true },
                 )
                 if (rail == RailDestination.Telegram && telegramSectionContent != null) {
                     telegramSectionContent {
@@ -386,21 +389,27 @@ internal fun LibraryScreen(
                     )
                     return@Column
                 }
-                HeroHeader(
-                    title = hero?.title ?: when (rail) {
-                        RailDestination.Player -> ui.getString(R.string.ui_nothing_in_progress_44a3cc)
-                        RailDestination.Library -> ui.getString(R.string.ui_your_list_is_empty_6a2cf9)
-                        else -> ui.getString(R.string.ui_your_library_1ad842)
-                    },
-                    metadata = hero?.metadataParts() ?: emptyList(),
-                    overview = if (hero != null) hero.overview else when (rail) {
-                        RailDestination.Library -> ui.getString(R.string.ui_hold_ok_on_any_title_to_save_it_here_8857f0)
-                        else -> ui.getString(R.string.ui_movies_and_shows_from_your_phone_appear_here_db03ba)
-                    },
-                    hint = hero?.actionHint(),
-                    progress = hero?.progress ?: 0f,
-                    remaining = hero?.remainingLabel(),
-                )
+                // Continue Watching above other rows is kept low, so the next row (Recently Added) shows without pressing Down.
+                val compact = shelves.size > 1 && shelves.first().id == "continue"
+                // An empty library says it all in its card. The header above it left too little height for "Check again".
+                if (videos.isNotEmpty()) {
+                    HeroHeader(
+                        title = hero?.title ?: when (rail) {
+                            RailDestination.Player -> ui.getString(R.string.ui_nothing_in_progress_44a3cc)
+                            RailDestination.Library -> ui.getString(R.string.ui_your_list_is_empty_6a2cf9)
+                            else -> ui.getString(R.string.ui_your_library_1ad842)
+                        },
+                        metadata = hero?.metadataParts(ui) ?: emptyList(),
+                        overview = if (hero != null) hero.overview else when (rail) {
+                            RailDestination.Library -> ui.getString(R.string.ui_hold_ok_on_any_title_to_save_it_here_8857f0)
+                            else -> ui.getString(R.string.ui_movies_and_shows_from_your_phone_appear_here_db03ba)
+                        },
+                        hint = hero?.actionHint(ui),
+                        progress = hero?.progress ?: 0f,
+                        remaining = hero?.remainingLabel(ui),
+                        compact = compact,
+                    )
+                }
                 when {
                     videos.isEmpty() -> EmptyLibrary(onRefresh, Modifier.weight(1f))
                     shelves.isEmpty() -> EmptySearchResult(
@@ -416,6 +425,10 @@ internal fun LibraryScreen(
                         shelves = shelves,
                         focusId = restoredFocusId,
                         menuFocus = homeFocus,
+                        filtersFocus = filtersFocus.takeIf { rail == RailDestination.Home },
+                        filterKey = "$selectedType/$selectedGenre",
+                        shelvesFocus = shelvesFocus,
+                        compactContinue = compact,
                         onPlay = onPlay,
                         onSelectShow = selectShow,
                         onToggleMyList = toggleMyList,
@@ -423,6 +436,16 @@ internal fun LibraryScreen(
                     )
                 }
             }
+        }
+        if (genreListOpen) {
+            GenreListDialog(
+                title = ui.getString(R.string.tv_choose_genre),
+                allLabel = ui.getString(R.string.ui_all_a52ace),
+                genres = genres,
+                selected = selectedGenre,
+                onSelect = { selectedGenre = it; genreListOpen = false },
+                onDismiss = { genreListOpen = false },
+            )
         }
         listNotice?.let { message ->
             Text(
@@ -513,6 +536,81 @@ private fun Modifier.rowStartMenuFocus(menuFocus: FocusRequester, index: Int): M
     }
 }
 
+/** Up from a first-row poster goes to the filters above it; left to itself, focus lands on the side menu. */
+private fun Modifier.upToFilters(filtersFocus: FocusRequester?): Modifier =
+    if (filtersFocus == null) this else focusProperties { up = filtersFocus }
+
+/** Every genre at once, opened on the current one. The texts are passed in: a dialog's own context has the TV's language. */
+@Composable
+private fun GenreListDialog(
+    title: String,
+    allLabel: String,
+    genres: List<String>,
+    selected: String?,
+    onSelect: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val options = remember(genres) { listOf<String?>(null) + genres }
+    val current = options.indexOf(selected).coerceAtLeast(0)
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = (current - 2).coerceAtLeast(0))
+    val currentFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        repeat(8) {
+            withFrameNanos { }
+            if (runCatching { currentFocus.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
+        }
+    }
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .width(360.dp)
+                .heightIn(max = 440.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(Panel)
+                .border(1.dp, Outline, RoundedCornerShape(20.dp))
+                .padding(horizontal = 20.dp, vertical = 20.dp),
+        ) {
+            Text(title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, bottom = 12.dp))
+            LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                itemsIndexed(options) { index, genre ->
+                    GenreOption(
+                        label = genre ?: allLabel,
+                        selected = index == current,
+                        modifier = if (index == current) Modifier.focusRequester(currentFocus) else Modifier,
+                        onClick = { onSelect(genre) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GenreOption(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(if (focused) Paper else Color.Transparent)
+            .onFocusChanged { focused = it.hasFocus }
+            .clickable(interactionSource = null, indication = null, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            color = if (focused) Ink else if (selected) Cyan else Paper,
+            fontSize = 17.sp,
+            fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (selected) Text("✓", color = if (focused) Ink else Cyan, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
 @Composable
 private fun LibraryTopBar(
     title: String,
@@ -521,7 +619,10 @@ private fun LibraryTopBar(
     showFilters: Boolean,
     menuFocus: FocusRequester,
     onTypeSelected: (String) -> Unit,
-    onGenreCycle: () -> Unit,
+    filtersFocus: FocusRequester,
+    /** Where Down from the filters goes; null when no rows show under them. */
+    shelvesFocus: FocusRequester?,
+    onGenre: () -> Unit,
 ) {
     val ui = androidx.compose.ui.platform.LocalContext.current.resources
     Row(
@@ -532,16 +633,27 @@ private fun LibraryTopBar(
         Spacer(Modifier.width(28.dp))
         if (showFilters) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterPill(ui.getString(R.string.ui_all_a52ace), selected = selectedType == "all", menuFocus = menuFocus) { onTypeSelected("all") }
-                FilterPill(ui.getString(R.string.ui_movies_dff924), selected = selectedType == "movie", menuFocus = menuFocus) { onTypeSelected("movie") }
-                FilterPill(ui.getString(R.string.ui_tv_shows_6adcc6), selected = selectedType == "tv", menuFocus = menuFocus) { onTypeSelected("tv") }
-                FilterPill(ui.getString(R.string.tv_all_titles), selected = selectedType == "titles", menuFocus = menuFocus) { onTypeSelected("titles") }
+                val toShelves = if (shelvesFocus != null) Modifier.focusProperties { down = shelvesFocus } else Modifier
+                listOf(
+                    "all" to R.string.ui_all_a52ace,
+                    "movie" to R.string.ui_movies_dff924,
+                    "tv" to R.string.ui_tv_shows_6adcc6,
+                    "titles" to R.string.tv_all_titles,
+                ).forEach { (type, label) ->
+                    FilterPill(
+                        ui.getString(label),
+                        selected = selectedType == type,
+                        menuFocus = menuFocus,
+                        modifier = if (selectedType == type) toShelves.focusRequester(filtersFocus) else toShelves,
+                    ) { onTypeSelected(type) }
+                }
                 FilterPill(
                     label = ui.getString(R.string.ui_genre_8dc737, selectedGenre ?: ui.getString(R.string.ui_all_a52ace)),
                     selected = selectedGenre != null,
                     outlined = true,
                     menuFocus = menuFocus,
-                    onClick = onGenreCycle,
+                    modifier = toShelves,
+                    onClick = onGenre,
                 )
             }
         } else {
@@ -568,6 +680,9 @@ private fun Clock() {
     Text(now.format(DateTimeFormatter.ofPattern(pattern, locale)), color = Paper.copy(alpha = 0.82f), fontSize = 18.sp, fontWeight = FontWeight.Medium)
 }
 
+/** The title and overview keep clear of the artwork; the hint line below them may need the whole width when translated. */
+private const val HERO_TEXT_WIDTH = 0.64f
+
 @Composable
 private fun HeroHeader(
     title: String,
@@ -576,28 +691,32 @@ private fun HeroHeader(
     hint: String? = null,
     progress: Float = 0f,
     remaining: String? = null,
+    /** A lower header with a one-line overview, for Home when Continue Watching has another row under it. */
+    compact: Boolean = false,
 ) {
+    val gap = if (compact) 6.dp else 10.dp
     // Fixed height: moving focus between titles must not shift the shelves.
     Column(
         modifier = Modifier
-            .fillMaxWidth(0.64f)
-            .height(164.dp)
-            .padding(top = 10.dp),
+            .fillMaxWidth()
+            .height(if (compact) 122.dp else 164.dp)
+            .padding(top = gap),
         verticalArrangement = Arrangement.Bottom,
     ) {
         Text(
             title,
             color = Color.White,
-            fontSize = 36.sp,
-            lineHeight = 40.sp,
+            fontSize = if (compact) 30.sp else 36.sp,
+            lineHeight = if (compact) 34.sp else 40.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.4).sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(HERO_TEXT_WIDTH),
         )
         if (metadata.isNotEmpty()) {
             Row(
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = if (compact) 6.dp else 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -612,14 +731,14 @@ private fun HeroHeader(
                 color = Paper.copy(alpha = 0.78f),
                 fontSize = 15.sp,
                 lineHeight = 21.sp,
-                maxLines = 2,
+                maxLines = if (compact) 1 else 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 10.dp),
+                modifier = Modifier.fillMaxWidth(HERO_TEXT_WIDTH).padding(top = gap),
             )
         }
         if (remaining != null || hint != null) {
             Row(
-                modifier = Modifier.padding(top = 10.dp),
+                modifier = Modifier.padding(top = gap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (remaining != null) {
@@ -638,7 +757,7 @@ private fun HeroHeader(
             }
         }
     }
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(if (compact) 14.dp else 6.dp))
 }
 
 @Composable
@@ -871,12 +990,13 @@ private fun FilterPill(
     selected: Boolean,
     outlined: Boolean = false,
     menuFocus: FocusRequester? = null,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(50)
     Box(
-        modifier = Modifier
+        modifier = modifier
             .then(if (menuFocus != null) Modifier.moveFocusToMenu(menuFocus) else Modifier)
             .clip(shape)
             .background(
@@ -914,6 +1034,12 @@ private fun LibraryShelves(
     shelves: List<LibraryShelf>,
     focusId: String?,
     menuFocus: FocusRequester,
+    /** Where Up from the first row goes; null when no filters show. */
+    filtersFocus: FocusRequester?,
+    /** The current type and genre: a new one starts at the top again. */
+    filterKey: String,
+    shelvesFocus: FocusRequester,
+    compactContinue: Boolean,
     onPlay: (Video) -> Unit,
     onSelectShow: (TvShow) -> Unit,
     onFocused: (LibraryEntry) -> Unit,
@@ -933,13 +1059,23 @@ private fun LibraryShelves(
         }
         restoreSettled = true
     }
+    val listState = rememberLazyListState()
+    var shownFilter by remember { mutableStateOf(filterKey) }
+    LaunchedEffect(filterKey) {
+        if (shownFilter == filterKey) return@LaunchedEffect
+        shownFilter = filterKey
+        listState.scrollToItem(0)
+    }
     LazyColumn(
-        modifier = modifier.fillMaxWidth(),
+        state = listState,
+        modifier = modifier.fillMaxWidth().focusRequester(shelvesFocus),
         verticalArrangement = Arrangement.spacedBy(4.dp),
         contentPadding = PaddingValues(bottom = 36.dp),
     ) {
-        items(shelves, key = { it.id }) { shelf ->
+        itemsIndexed(shelves, key = { _, shelf -> shelf.id }) { shelfIndex, shelf ->
             LabeledPosterRow(
+                landscape = compactContinue && shelf.id == "continue",
+                upFocus = filtersFocus.takeIf { shelfIndex == 0 },
                 title = when (shelf.id) {
                     "continue" -> ui.getString(R.string.ui_continue_watching_81ebbe)
                     "recent" -> ui.getString(R.string.ui_recently_added_96ec5d)
@@ -1053,8 +1189,13 @@ private fun TitlesGrid(
 /** A portrait poster's width, which the grid's columns are counted in. */
 private val GRID_CARD_WIDTH = 128.dp
 
+/** A wide Continue Watching card: 99 dp high, against 192 dp for a portrait poster. */
+private val CONTINUE_CARD_WIDTH = 176.dp
+
 @Composable
 private fun LabeledPosterRow(
+    landscape: Boolean,
+    upFocus: FocusRequester?,
     title: String,
     entries: List<LibraryEntry>,
     focusId: String?,
@@ -1103,8 +1244,11 @@ private fun LabeledPosterRow(
                     is MovieEntry -> PosterCard(
                         title = entry.title,
                         caption = entry.title,
-                        poster = entry.video.posterModel(),
-                        fallbackPoster = entry.video.posterFallbackModel(),
+                        poster = if (landscape) entry.video.landscapeModel() else entry.video.posterModel(),
+                        fallbackPoster = if (landscape && entry.video.landscapeModel() != entry.video.posterModel()) entry.video.posterModel() else entry.video.posterFallbackModel(),
+                        landscape = landscape,
+                        cardWidth = if (landscape) CONTINUE_CARD_WIDTH else null,
+                        upFocus = upFocus,
                         progress = entry.progress,
                         preparing = entry.video.tier == "ingesting",
                         prepareProgress = entry.video.ingestProgress,
@@ -1120,8 +1264,11 @@ private fun LabeledPosterRow(
                     is ShowEntry -> PosterCard(
                         title = entry.title,
                         caption = entry.title,
-                        poster = entry.show.poster,
-                        fallbackPoster = entry.show.posterFallback,
+                        poster = if (landscape) entry.show.landscapeArt else entry.show.poster,
+                        fallbackPoster = if (landscape && entry.show.landscapeArt != entry.show.poster) entry.show.poster else entry.show.posterFallback,
+                        landscape = landscape,
+                        cardWidth = if (landscape) CONTINUE_CARD_WIDTH else null,
+                        upFocus = upFocus,
                         progress = entry.progress,
                         preparing = false,
                         prepareProgress = null,
@@ -1163,17 +1310,17 @@ private fun EpisodeRow(
     val episode = (hero as? MovieEntry)?.video
     HeroHeader(
         title = show.title,
-        metadata = episode?.metadataParts() ?: ShowEntry(show).metadataParts(),
+        metadata = episode?.metadataParts() ?: ShowEntry(show).metadataParts(ui),
         overview = episode?.let { listOfNotNull(it.episodeTitle, it.overview).joinToString(" — ").ifBlank { null } }
             ?: ShowEntry(show).overview,
         hint = ui.getString(R.string.ui_ok_to_play_back_for_all_titles_df524e),
         progress = hero?.progress ?: 0f,
-        remaining = hero?.remainingLabel(),
+        remaining = hero?.remainingLabel(ui),
     )
     Row(verticalAlignment = Alignment.CenterVertically) {
         FilterPill(ui.getString(R.string.ui_all_titles_531868), selected = false, outlined = true, menuFocus = menuFocus, onClick = onBack)
         Text(
-            show.seasonSummary(),
+            show.seasonSummary(ui),
             color = Muted,
             fontSize = 14.sp,
             modifier = Modifier.padding(start = 16.dp),
@@ -1189,7 +1336,7 @@ private fun EpisodeRow(
         itemsIndexed(show.episodes, key = { _, item -> item.id }) { index, item ->
             PosterCard(
                 title = item.showTitle(),
-                caption = item.episodeCaption(),
+                caption = item.episodeCaption(ui),
                 poster = if (item.isPrivate) privateThumbnail(item.id) else item.backdropUrl ?: item.posterUrl ?: show.poster,
                 fallbackPoster = if (item.isPrivate || item.backdropUrl != null) null else item.posterFallbackModel() ?: show.posterFallback,
                 progress = item.progressFraction(),
@@ -1225,6 +1372,9 @@ private fun PosterCard(
     preparing: Boolean,
     prepareProgress: Int? = null,
     landscape: Boolean = false,
+    cardWidth: Dp? = null,
+    /** Where Up goes, when it must not be left to the nearest item. */
+    upFocus: FocusRequester? = null,
     badge: String? = null,
     /** Where the title plays from, top left under any episode badge. */
     sourceBadge: String? = null,
@@ -1255,9 +1405,10 @@ private fun PosterCard(
     val shape = RoundedCornerShape(12.dp)
     Column(
         modifier = Modifier
-            .width(if (landscape) 240.dp else 128.dp)
+            .width(cardWidth ?: if (landscape) 240.dp else 128.dp)
             .zIndex(if (focused) 1f else 0f)
             .then(if (menuFocus != null) Modifier.rowStartMenuFocus(menuFocus, rowIndex) else Modifier)
+            .upToFilters(upFocus)
             .focusRequester(focusRequester)
             .onFocusChanged {
                 // Track the whole card; focus lives on clickable's own focus target.
@@ -1564,9 +1715,9 @@ private sealed interface LibraryEntry {
     val backdropUrl: String?
     /** Watched fraction shown on the card and hero (0 when not started). */
     val progress: Float
-    fun metadataParts(): List<String>
-    fun remainingLabel(): String?
-    fun actionHint(): String
+    fun metadataParts(ui: Resources): List<String>
+    fun remainingLabel(ui: Resources): String?
+    fun actionHint(ui: Resources): String
     fun myListVideoIds(): List<String>
 }
 
@@ -1578,11 +1729,11 @@ private data class MovieEntry(val video: Video) : LibraryEntry {
     override val overview = video.overview
     override val backdropUrl = video.backdropUrl
     override val progress = video.progressFraction()
-    override fun metadataParts() = video.metadataParts()
-    override fun remainingLabel() = video.remainingLabel()
-    override fun actionHint() = listOf(
-        if ((video.resumePositionSeconds ?: 0) > 0) "OK to resume" else "OK to play",
-        if (inMyList) "Hold OK to remove from list" else "Hold OK to add to My List",
+    override fun metadataParts(ui: Resources) = video.metadataParts()
+    override fun remainingLabel(ui: Resources) = video.remainingLabel(ui)
+    override fun actionHint(ui: Resources) = listOf(
+        ui.getString(if ((video.resumePositionSeconds ?: 0) > 0) R.string.tv_hint_resume else R.string.tv_hint_play),
+        ui.getString(if (inMyList) R.string.tv_hint_list_remove else R.string.tv_hint_list_add),
     ).joinToString("  ·  ")
     override fun myListVideoIds() = listOf(video.id)
 }
@@ -1595,17 +1746,17 @@ private data class ShowEntry(val show: TvShow) : LibraryEntry {
     override val overview = show.heroEpisode().overview
     override val backdropUrl = show.episodes.firstNotNullOfOrNull { it.backdropUrl }
     override val progress = show.heroEpisode().progressFraction()
-    override fun metadataParts() = listOfNotNull(
-        "TV series",
-        show.seasonSummary(),
+    override fun metadataParts(ui: Resources) = listOfNotNull(
+        ui.getString(R.string.tv_series),
+        show.seasonSummary(ui),
         show.episodes.flatMap { it.genres }.distinct().take(2).joinToString(", ").ifBlank { null },
     )
-    override fun remainingLabel() = show.heroEpisode().takeIf { (it.resumePositionSeconds ?: 0) > 0 }?.let { episode ->
-        listOfNotNull(episode.episodeBadge(), episode.remainingLabel()).joinToString(" · ")
+    override fun remainingLabel(ui: Resources) = show.heroEpisode().takeIf { (it.resumePositionSeconds ?: 0) > 0 }?.let { episode ->
+        listOfNotNull(episode.episodeBadge(), episode.remainingLabel(ui)).joinToString(" · ")
     }
-    override fun actionHint() = listOf(
-        "OK for episodes",
-        if (inMyList) "Hold OK to remove from list" else "Hold OK to add to My List",
+    override fun actionHint(ui: Resources) = listOf(
+        ui.getString(R.string.tv_hint_episodes),
+        ui.getString(if (inMyList) R.string.tv_hint_list_remove else R.string.tv_hint_list_add),
     ).joinToString("  ·  ")
     override fun myListVideoIds() = show.episodes.map { it.id }
 }
@@ -1618,16 +1769,18 @@ private data class TvShow(val id: String, val episodes: List<Video>) {
     val poster: Any? = posterUrl ?: episodes.firstOrNull { it.isPrivate }?.let { privateThumbnail(id) }
     /** #245: that episode's fallback, when its poster (a channel photo on the phone) can't be loaded. */
     val posterFallback: Any? = withPoster?.posterFallbackModel()
+    /** Wide artwork for a landscape card: a public episode's backdrop, else the poster. */
+    val landscapeArt: Any? = episodes.firstOrNull { !it.isPrivate && !it.backdropUrl.isNullOrBlank() }?.backdropUrl ?: poster
     val addedAt: String = episodes.maxOf { it.addedAtTimestamp }
     fun heroEpisode(): Video = episodes.maxBy { it.resumePositionSeconds ?: 0 }
 
     /** The episode to land on: the one in progress, else the first unwatched. */
     fun nextEpisode(): Video? = episodes.firstOrNull { (it.resumePositionSeconds ?: 0) > 0 } ?: episodes.firstOrNull()
 
-    fun seasonSummary(): String {
+    fun seasonSummary(ui: Resources): String {
         val seasons = episodes.mapNotNull { it.seasonNumber }.distinct().size
-        val count = if (episodes.size == 1) "1 episode" else "${episodes.size} episodes"
-        return if (seasons > 1) "$seasons seasons · $count" else count
+        val count = ui.getQuantityString(R.plurals.tv_episodes, episodes.size, episodes.size)
+        return if (seasons > 1) "${ui.getQuantityString(R.plurals.tv_seasons, seasons, seasons)} · $count" else count
     }
 }
 
@@ -1683,8 +1836,11 @@ internal fun Video.episodeBadge(): String? = when {
     else -> null
 }
 
-internal fun Video.episodeCaption(): String =
-    episodeTitle?.takeIf { it.isNotBlank() } ?: episodeNumber?.let { "Episode $it" } ?: displayTitle()
+internal fun Video.episodeCaption(ui: Resources): String =
+    episodeTitle?.takeIf { it.isNotBlank() } ?: episodeNumber?.let { ui.getString(R.string.tv_episode_number, it) } ?: displayTitle()
+
+/** A landscape card's artwork: the backdrop, else the poster (a private title keeps its stand-in). */
+private fun Video.landscapeModel(): Any? = if (isPrivate) posterModel() else backdropUrl?.takeIf { it.isNotBlank() } ?: posterModel()
 
 /** "1h 52m" / "48m". */
 internal fun formatRuntime(seconds: Int): String {
@@ -1692,11 +1848,11 @@ internal fun formatRuntime(seconds: Int): String {
     return if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "${minutes.coerceAtLeast(1)}m"
 }
 
-internal fun Video.remainingLabel(): String? {
+internal fun Video.remainingLabel(ui: Resources): String? {
     val position = resumePositionSeconds ?: return null
     val duration = durationSeconds ?: return null
     if (position <= 0 || duration <= 0 || position >= duration) return null
-    return "${formatRuntime(duration - position)} left"
+    return ui.getString(R.string.tv_time_left, formatRuntime(duration - position))
 }
 
 private fun Video.progressFraction(): Float {

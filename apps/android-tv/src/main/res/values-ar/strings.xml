@@ -306,4 +306,29 @@
     <string name="tv_sort_year">"السنة"</string>
     <string name="telegram_signed_in_as_other_account">"سجّل هذا التلفاز الدخول إلى Telegram باسم %1$s، لكن حساب Cablegram هذا يستخدم %2$s، لذا سجّل الخروج مجددًا. سجّل الدخول باستخدام %2$s."</string>
     <string name="ui_badge_unavailable">"غير متاح"</string>
+    <string name="tv_hint_play">"موافق للتشغيل"</string>
+    <string name="tv_hint_resume">"موافق للاستئناف"</string>
+    <string name="tv_hint_episodes">"موافق لعرض الحلقات"</string>
+    <string name="tv_hint_list_add">"اضغط مطوّلًا على «موافق» للإضافة إلى قائمتي"</string>
+    <string name="tv_hint_list_remove">"اضغط مطوّلًا على «موافق» للإزالة من قائمتي"</string>
+    <string name="tv_series">"مسلسل"</string>
+    <string name="tv_episode_number">"الحلقة %1$d"</string>
+    <string name="tv_time_left">"متبقٍ %1$s"</string>
+    <string name="tv_choose_genre">"اختر نوعًا"</string>
+    <plurals name="tv_episodes">
+        <item quantity="zero">"%1$d حلقة"</item>
+        <item quantity="one">"حلقة واحدة"</item>
+        <item quantity="two">"حلقتان"</item>
+        <item quantity="few">"%1$d حلقات"</item>
+        <item quantity="many">"%1$d حلقة"</item>
+        <item quantity="other">"%1$d حلقة"</item>
+    </plurals>
+    <plurals name="tv_seasons">
+        <item quantity="zero">"%1$d موسم"</item>
+        <item quantity="one">"موسم واحد"</item>
+        <item quantity="two">"موسمان"</item>
+        <item quantity="few">"%1$d مواسم"</item>
+        <item quantity="many">"%1$d موسمًا"</item>
+        <item quantity="other">"%1$d موسم"</item>
+    </plurals>
 </resources>
