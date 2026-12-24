@@ -75,6 +75,9 @@ fun PhoneApp(viewModel: PhoneViewModel) {
         PrivacyPrompt(viewModel)
     }
     if (viewModel.artworkEditor.draft != null) ArtworkEditorScreen(viewModel.artworkEditor)
+    // Not over the sign-in, Terms or Delete account screens.
+    if (!viewModel.needsAccount && !viewModel.termsRequired && !viewModel.deletingAccount) AddEmailSuggestion(viewModel)
+    TelegramReplaceDialog(viewModel)
 }
 
 @Composable

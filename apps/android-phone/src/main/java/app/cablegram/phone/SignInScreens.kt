@@ -61,6 +61,36 @@ internal fun SignInScreen(viewModel: PhoneViewModel) {
         is SignInStep.Code -> CodeForm(viewModel, step)
         is SignInStep.CreateAccount -> CreateAccountForm(viewModel, step)
         is SignInStep.JoinWait -> JoinWaitForm(viewModel, step)
+        is SignInStep.TelegramWait -> TelegramWaitForm(viewModel, step)
+    }
+}
+
+/** Sign in with Telegram: the bot asks in Telegram; this screen waits for Start, then Allow. */
+@Composable
+private fun TelegramWaitForm(viewModel: PhoneViewModel, step: SignInStep.TelegramWait) {
+    val ui = LocalContext.current.resources
+    val context = androidx.activity.compose.LocalActivity.current ?: LocalContext.current
+    BackHandler { viewModel.cancelTelegramSignIn() }
+    // Coming back from Telegram: look at once.
+    androidx.lifecycle.compose.LifecycleResumeEffect(step.id) {
+        viewModel.telegramSignInResumed()
+        onPauseOrDispose { }
+    }
+    SignInPage {
+        BrandMark()
+        ScreenHeading(
+            ui.getString(R.string.telegram_sign_in_wait_title),
+            ui.getString(if (step.confirming) R.string.telegram_sign_in_wait_allow else R.string.telegram_sign_in_wait_start),
+        )
+        CircularProgressIndicator(Modifier.size(28.dp).maestro("telegram_sign_in_waiting"), strokeWidth = 3.dp)
+        viewModel.signIn.message?.let { StatusNote(it) }
+        OutlinedButton(
+            onClick = { viewModel.reopenTelegramSignIn(context) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).maestro("telegram_sign_in_reopen"),
+        ) { Text(ui.getString(R.string.telegram_sign_in_open_again)) }
+        TextButton(onClick = viewModel::cancelTelegramSignIn, modifier = Modifier.fillMaxWidth().maestro("telegram_sign_in_cancel")) {
+            Text(ui.getString(R.string.ui_cancel_19766e))
+        }
     }
 }
 
@@ -199,6 +229,19 @@ private fun StartForm(viewModel: PhoneViewModel) {
                 Spacer(Modifier.width(12.dp))
                 Text(ui.getString(R.string.ui_continue_with_google_cce937))
             }
+        }
+        if (signIn.methods?.telegramBot != null) {
+            OutlinedButton(
+                onClick = { viewModel.signInWithTelegram(context) },
+                enabled = !signIn.busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).maestro("sign_in_telegram"),
+            ) {
+                Image(painterResource(R.drawable.ic_telegram_sign_in), contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(ui.getString(R.string.telegram_sign_in_button))
+            }
+        }
+        if (signIn.methods?.google != null || signIn.methods?.telegramBot != null) {
             Text(ui.getString(R.string.ui_or_717551), color = VlcMuted, modifier = Modifier.align(Alignment.CenterHorizontally))
         }
         OutlinedTextField(
@@ -266,7 +309,11 @@ private fun CreateAccountForm(viewModel: PhoneViewModel, step: SignInStep.Create
     BackHandler { signIn.back() }
     SignInPage {
         BrandMark()
-        ScreenHeading(ui.getString(R.string.ui_create_your_account_9e7093), ui.getString(R.string.ui_for_f4a63c, step.email))
+        ScreenHeading(
+            ui.getString(R.string.ui_create_your_account_9e7093),
+            // A Telegram sign-up has no email.
+            if (step.email.isBlank()) ui.getString(R.string.telegram_sign_up_subtitle) else ui.getString(R.string.ui_for_f4a63c, step.email),
+        )
         OutlinedTextField(
             value = name,
             onValueChange = { name = it.take(80) },
