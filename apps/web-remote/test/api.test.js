@@ -294,3 +294,70 @@ test("a timing is saved for a track inside the file, or for the saved subtitle w
   assert.equal(fetch.calls[3].method, "PATCH");
   assert.deepEqual(fetch.calls[3].body, { offset: 1.5, scale: 1.001 });
 });
+
+test("Telegram sign-in starts as the web platform and polls with the poll token, keeping tokens once signed in", async () => {
+  const fetch = fakeFetch(
+    [201, { id: "s-1", deep_link: "https://t.me/CablegramBot?start=ph_x", poll_token: "pt", expires_at: "later" }],
+    [200, { status: "pending" }],
+    [200, { status: "waiting_confirm" }],
+    [200, { status: "signed_in", access_token: "a1", refresh_token: "r1", display_name: "Home", household_id: "h-1" }],
+  );
+  const storage = memoryStorage();
+  const api = createApi({ base: BASE, storage, fetch });
+  const started = await api.telegramStart();
+  assert.equal(fetch.calls[0].url, `${BASE}/api/auth/telegram/start`);
+  assert.deepEqual(fetch.calls[0].body, { platform: "web" });
+  assert.equal(started.poll_token, "pt");
+  assert.equal((await api.telegramStatus("s-1", "pt")).status, "pending");
+  assert.equal(fetch.calls[1].url, `${BASE}/api/auth/telegram/status/s-1`);
+  assert.equal(fetch.calls[1].headers.authorization, "Bearer pt");
+  assert.equal((await api.telegramStatus("s-1", "pt")).status, "waiting_confirm");
+  assert.equal(api.signedIn, false);
+  assert.equal((await api.telegramStatus("s-1", "pt")).status, "signed_in");
+  assert.equal(api.signedIn, true);
+  assert.equal(api.householdName, "Home");
+  assert.equal(api.householdId, "h-1");
+});
+
+test("Telegram sign-in: a new person gets a ticket without an email; a result already handed out reads as expired", async () => {
+  const fetch = fakeFetch(
+    [200, { status: "signup_required", signup_ticket: "t-1", name: "Sam" }],
+    [410, { error: "used" }],
+    [503, { error: "telegram_bot_unavailable" }],
+  );
+  const api = createApi({ base: BASE, storage: memoryStorage(), fetch });
+  const result = await api.telegramStatus("s-1", "pt");
+  assert.equal(result.status, "signup_required");
+  assert.equal(result.email, undefined);
+  assert.equal(api.signedIn, false);
+  assert.deepEqual(await api.telegramStatus("s-1", "pt"), { status: "expired" });
+  await assert.rejects(api.telegramStart(), (e) => e instanceof ApiError && e.code === "telegram_bot_unavailable");
+});
+
+test("adding an email to an account without one: read it, send a code, verify", async () => {
+  const fetch = fakeFetch([200, { email: null, verified: false }], [202, { sent: true }], [200, { email: "a@b.co", verified: true }]);
+  const storage = memoryStorage();
+  storage.setItem("cablegram.session", JSON.stringify({ access_token: "a1", refresh_token: "r1" }));
+  const api = createApi({ base: BASE, storage, fetch });
+  assert.equal(await api.accountEmail(), null);
+  assert.equal(fetch.calls[0].headers.authorization, "Bearer a1");
+  await api.startAddEmail("a@b.co");
+  assert.equal(fetch.calls[1].url, `${BASE}/api/me/email/start`);
+  assert.deepEqual(fetch.calls[1].body, { email: "a@b.co" });
+  await api.verifyAddEmail("a@b.co", "123456");
+  assert.deepEqual(fetch.calls[2].body, { email: "a@b.co", code: "123456" });
+});
+
+test("account() says whether the account has an email, and nothing when the server doesn't tell", async () => {
+  const storage = memoryStorage();
+  storage.setItem("cablegram.session", JSON.stringify({ access_token: "a1", refresh_token: "r1" }));
+  const fetch = fakeFetch(
+    [200, { devices: [], user: { email: null, telegram_user_id: "42" } }],
+    [200, { devices: [], user: { email: "a@b.co" } }],
+    [200, { devices: [] }],
+  );
+  const api = createApi({ base: BASE, storage, fetch });
+  assert.equal((await api.account()).hasEmail, false);
+  assert.equal((await api.account()).hasEmail, true);
+  assert.equal((await api.account()).hasEmail, null);
+});

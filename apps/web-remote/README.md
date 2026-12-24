@@ -9,6 +9,10 @@ as before.
 ## What it does
 
 - Signs in to a Cablegram account (as `client: "web"`) and pairs a TV with the 6-digit code the TV shows.
+- **Sign in with Telegram**: the Cablegram bot asks "Sign in on a web browser?" and the person taps Start, then
+  Allow. It signs in to the account that uses that Telegram (for example one made on a TV), or creates one without an
+  email; such an account is offered **Add email** once. The bot only proves who the person is: no Telegram session
+  comes to the browser. See [contracts/telegram-tv-sign-in.md](../../contracts/telegram-tv-sign-in.md) §8.
 - Plays titles from the household library on the TV, and sends remote commands: play, pause, stop, seek,
   next, previous, volume, mute, and the arrow keys with OK.
 - Answers "Let *TV* use your Telegram?" when a TV signs in. **Allow** opens Telegram, which asks you to

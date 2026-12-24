@@ -1,0 +1,27 @@
+# Web remote: Sign in with Telegram creates an account without an email, then suggests adding one.
+# Start the mock first: node test/e2e/mock-control-plane.mjs
+# Run: maestro test --platform web test/e2e/telegram-sign-in.yaml
+url: http://localhost:8099
+---
+- openLink: http://localhost:8099
+- tapOn: Sign in with Telegram
+- assertVisible: "Confirm in Telegram"
+- assertVisible: "Open Telegram"
+# The mock answers pending, then waiting_confirm (Start tapped), then signup_required.
+- extendedWaitUntil:
+    visible: "Create your account"
+    timeout: 15000
+- assertVisible: "With your Telegram account."
+- tapOn:
+    id: agree
+- tapOn: Create account
+- assertVisible: "Add an email"
+- tapOn: Email
+- inputText: tg@b.co
+- tapOn: Email me a code
+- assertVisible: "We sent a 6-digit code to tg@b.co."
+- tapOn: 6-digit code
+- inputText: "123456"
+- tapOn: Add email
+- assertVisible: "tg@b.co is now your account's email."
+- assertVisible: "Library"

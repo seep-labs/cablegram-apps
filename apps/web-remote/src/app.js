@@ -50,6 +50,8 @@ const ICONS = {
   volume: '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
   muted: '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  // Telegram's mark: a paper plane in a circle.
+  telegram: '<circle cx="12" cy="12" r="11" fill="#2AABEE" stroke="none"/><path fill="#fff" stroke="none" d="M5.4 11.7l11.2-4.3c.5-.2 1 .1.8.9l-1.9 9c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-3 5.4-4.9c.2-.2 0-.3-.4-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.2-.9z"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   chevron: '<path d="M7 10l5 5 5-5"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
@@ -64,10 +66,13 @@ function icon(name) {
 const state = {
   tvs: [], tv: remembered(), library: [], loaded: false, libraryError: "", link: null, pending: [], profileRequests: [], joinRequests: [], lock: null, idle: null,
   tab: TABS[location.hash.slice(1)] ? location.hash.slice(1) : "library", query: "", muted: false, volume: 50,
+  hasEmail: null,
   serverCaps: null,
 };
 let pollTimer = null;
 let joinPollTimer = null;
+/** Sign in with Telegram: the waiting screen's poll (`{ timer, check }`), so a return to the page can check at once. */
+let telegramWait = null;
 const serverCapsCache = new Map();
 
 async function getServerCaps(force = false) {
@@ -116,6 +121,8 @@ function message(error) {
     case "google_not_configured": return "Google sign-in isn't available on this server.";
     case "disposable_email": return "Use a permanent email address.";
     case "forbidden_for_web_client": return "This can't be done from the web app.";
+    case "telegram_bot_unavailable": return "Telegram sign-in isn't available on this server.";
+    case "email_in_use": return "Another Cablegram account already uses this email.";
     case "unknown_target_device": return "That TV isn't paired any more.";
     case "pin_expired": return "That code expired. Scan the new code on the TV, or type the new PIN.";
     case "invalid_pin": return "That code didn't match. Check the code on the TV and try again.";
@@ -169,11 +176,18 @@ function stopJoinPolling() {
   joinPollTimer = null;
 }
 
+function stopTelegramWait() {
+  if (telegramWait) clearInterval(telegramWait.timer);
+  telegramWait = null;
+}
+
 function signinPage(...children) {
   stopPolling();
   stopJoinPolling();
+  stopTelegramWait();
   stopTracking();
   closeSheet();
+  state.hasEmail = null;
   const scanned = pendingPair(tabStore);
   mount(h("div", { class: "signin" },
     h("img", { class: "logo", src: "icons/icon-192.png", alt: "" }),
@@ -333,9 +347,10 @@ async function renderSignIn(error = "", email = "") {
     return;
   }
   const googleSlot = h("div", { class: "google" });
+  const telegramSlot = h("div", { class: "telegram-slot" });
   const input = h("input", { type: "email", autocomplete: "email", placeholder: "Email", required: true, "aria-label": "Email", value: email });
   const submit = h("button", { class: "primary wide", type: "submit" }, "Email me a code");
-  const errorLine = h("p", { class: "error", role: "alert" }, error);
+  const errorLine = h("p", { class: "error", role: "alert" });
   const form = h("form", {
     onsubmit: async (event) => {
       event.preventDefault();
@@ -355,9 +370,12 @@ async function renderSignIn(error = "", email = "") {
   signinPage(
     h("h1", {}, "Cablegram Remote"),
     h("p", {}, "Choose videos and control your TV from this phone."),
+    // Why the last attempt ended: at the top, as the form is below the fold on a phone.
+    error && h("p", { class: "error", role: "alert" }, error),
     apps,
     apps && h("h2", {}, "Or use Cablegram in this browser"),
     googleSlot,
+    telegramSlot,
     form,
     errorLine,
     h("p", { class: "hint" }, "How Cablegram uses your data: ", link(docs.privacy.url, "Privacy Policy"), "."),
@@ -365,6 +383,73 @@ async function renderSignIn(error = "", email = "") {
     installHint(),
   );
   showGoogleButton(googleSlot, (text) => { errorLine.textContent = text; });
+  showTelegramButton(telegramSlot);
+}
+
+// ---- Sign in with Telegram (contracts/telegram-tv-sign-in.md §8) ----
+
+/** Shown when the server has the Cablegram bot: it signs in to the account using that Telegram, or creates one. */
+async function showTelegramButton(slot) {
+  let methods;
+  try { methods = await api.methods(); } catch { return; }
+  if (!methods?.telegram_bot) return;
+  slot.append(h("button", { type: "button", class: "telegram-button", onclick: () => renderTelegramWait() },
+    icon("telegram"), h("span", {}, "Sign in with Telegram")));
+}
+
+/**
+ * The bot asks in Telegram (Start, then Allow); this page waits for the answer. Telegram opens from a link the person
+ * taps here: a browser blocks a window opened after the start request, and an installed web app may open no window.
+ */
+async function renderTelegramWait() {
+  signinPage(h("h1", {}, "Sign in with Telegram"), h("p", {}, "Contacting Cablegram…"));
+  let started;
+  try {
+    started = await api.telegramStart();
+  } catch (e) {
+    renderSignIn(message(e));
+    return;
+  }
+  const steps = h("p", {}, "Open the Cablegram bot in Telegram and tap Allow there (if Telegram shows a Start button first, tap it).");
+  const statusLine = h("p", { class: "hint", role: "status" }, "Waiting for Telegram…");
+  signinPage(
+    h("h1", {}, "Confirm in Telegram"),
+    steps,
+    h("a", { class: "button primary wide", href: started.deep_link, target: "_blank", rel: "noopener" }, "Open Telegram"),
+    statusLine,
+    h("p", { class: "center" }, h("a", { href: "#", onclick: (e) => { e.preventDefault(); renderSignIn(); } }, "Cancel")),
+  );
+  let checking = false;
+  const check = async () => {
+    if (checking || !telegramWait) return;
+    checking = true;
+    try {
+      const result = await api.telegramStatus(started.id, started.poll_token);
+      if (!telegramWait) return; // cancelled meanwhile
+      switch (result?.status) {
+        case "waiting_confirm":
+          // One account: Allow. Several using this Telegram: the bot shows a button for each instead.
+          steps.textContent = "Now answer in Telegram to sign in here: tap Allow. If it lists several accounts, tap the one to use.";
+          break;
+        case "denied":
+          renderSignIn("You didn't allow the sign-in in Telegram.");
+          break;
+        case "expired":
+          renderSignIn("That took too long. Start again.");
+          break;
+        case "signed_in":
+        case "signup_required":
+          stopTelegramWait();
+          signedIn(result);
+          break;
+        default: break; // pending: Start not tapped yet
+      }
+    } catch (e) {
+      if (!(e instanceof ApiError)) statusLine.textContent = "Can't reach Cablegram. Still trying…";
+      else renderSignIn(message(e));
+    } finally { checking = false; }
+  };
+  telegramWait = { timer: setInterval(check, 2_000), check };
 }
 
 /** The code from the email signs a known person in, or leads a new person to Create your account. */
@@ -451,7 +536,8 @@ async function renderCreateAccount(ticket, error = "") {
   );
   signinPage(
     h("h1", {}, "Create your account"),
-    h("p", {}, `For ${ticket.email}.`),
+    // A Telegram sign-up has no email.
+    h("p", {}, ticket.email ? `For ${ticket.email}.` : "With your Telegram account."),
     form,
     errorLine,
     h("p", { class: "hint" }, "How Cablegram uses your data: ", link(docs.privacy.url, "Privacy Policy"), "."),
@@ -574,6 +660,7 @@ async function start() {
     state.tvs = account.tvs;
     state.lock = account.profileLock;
     state.idle = account.sharedTvIdleMinutes;
+    state.hasEmail = isDeviceAuth() ? null : account.hasEmail;
   } catch (e) {
     if (signedOut(e)) return;
     toast(message(e));
@@ -581,10 +668,14 @@ async function start() {
   if (!state.tvs.some((tv) => tv.id === state.tv)) state.tv = state.tvs[0]?.id ?? null;
   render();
   offerPendingPair();
+  suggestAddEmail();
   refreshLibrary();
   refreshTelegram();
   startPolling();
 }
+
+/** The library changed under an open sheet (a new account's "Add an email" opens before the first answer): draw it once closed. */
+let redrawAfterSheet = false;
 
 /** Redraws only when the library changed, and never under an open sheet or a search being typed. */
 async function refreshLibrary() {
@@ -598,8 +689,10 @@ async function refreshLibrary() {
   }
   const first = !state.loaded;
   state.loaded = true;
-  if (state.tab !== "library" || document.getElementById("sheet")) return;
-  if (first || JSON.stringify([state.library, state.libraryError]) !== before) render();
+  if (!first && JSON.stringify([state.library, state.libraryError]) === before) return;
+  if (state.tab !== "library") return;
+  if (document.getElementById("sheet")) redrawAfterSheet = true;
+  else render();
 }
 
 /** Updates only the TV requests and Telegram parts of the page, and only when they changed: a full redraw would wipe a code being typed. */
@@ -740,15 +833,87 @@ function openTvPicker() {
   );
 }
 
+// ---- An email for an account made with Telegram ----
+
+const ADD_EMAIL_SUGGESTED = "cablegram.addEmailSuggested";
+
+/** Once per account in this browser: an account without an email is offered to add one, so it isn't lost with Telegram. */
+function suggestAddEmail() {
+  if (state.hasEmail !== false || document.getElementById("sheet")) return;
+  const key = `${ADD_EMAIL_SUGGESTED}.${api.householdId || "account"}`;
+  try {
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, "1");
+  } catch { return; }
+  openAddEmail(true);
+}
+
+/** An address, then the 6-digit code mailed to it. */
+function openAddEmail(suggested = false) {
+  const errorLine = h("p", { class: "error", role: "alert" });
+  const intro = [
+    h("h3", { class: "sheet-title" }, "Add an email"),
+    h("p", {}, "Your account has no email. Add one so you can still sign in if you lose access to Telegram."),
+  ];
+  const askAddress = (value = "") => {
+    const input = h("input", { type: "email", autocomplete: "email", placeholder: "Email", required: true, "aria-label": "Email", value });
+    const submit = h("button", { class: "primary wide", type: "submit" }, "Email me a code");
+    openSheet(...intro, h("form", {
+      onsubmit: async (event) => {
+        event.preventDefault();
+        submit.disabled = true;
+        const address = input.value.trim();
+        try {
+          await api.startAddEmail(address);
+          askCode(address);
+        } catch (e) {
+          if (signedOut(e)) return;
+          errorLine.textContent = message(e);
+          submit.disabled = false;
+        }
+      },
+    }, input, submit), errorLine, suggested && h("button", { class: "wide", onclick: dismissSheet }, "Not now"));
+    input.focus();
+  };
+  const askCode = (address) => {
+    errorLine.textContent = "";
+    const code = h("input", {
+      inputmode: "numeric", pattern: "[0-9]{6}", maxlength: "6", autocomplete: "one-time-code", required: true,
+      placeholder: "6-digit code", "aria-label": "6-digit code from the email",
+    });
+    const submit = h("button", { class: "primary wide", type: "submit" }, "Add email");
+    openSheet(...intro, h("p", {}, `We sent a 6-digit code to ${address}.`), h("form", {
+      onsubmit: async (event) => {
+        event.preventDefault();
+        submit.disabled = true;
+        try {
+          await api.verifyAddEmail(address, code.value.trim());
+          state.hasEmail = true;
+          closeSheet();
+          render();
+          toast(`${address} is now your account's email.`);
+        } catch (e) {
+          if (signedOut(e)) return;
+          errorLine.textContent = message(e);
+          submit.disabled = false;
+        }
+      },
+    }, code, submit), errorLine,
+    h("p", { class: "center" }, h("a", { href: "#", onclick: (e) => { e.preventDefault(); askAddress(address); } }, "Use a different email")));
+    code.focus();
+  };
+  askAddress();
+}
+
 // ---- Sheet ----
 
 function openSheet(...children) {
   closeSheet();
   const sheet = h("div", { class: "sheet", role: "dialog", "aria-modal": "true" },
-    h("button", { class: "close", "aria-label": "Close", onclick: closeSheet }, icon("close")),
+    h("button", { class: "close", "aria-label": "Close", onclick: dismissSheet }, icon("close")),
     ...children,
   );
-  const scrim = h("div", { id: "sheet", class: "scrim", onclick: (e) => { if (e.target === scrim) closeSheet(); } }, sheet);
+  const scrim = h("div", { id: "sheet", class: "scrim", onclick: (e) => { if (e.target === scrim) dismissSheet(); } }, sheet);
   document.body.append(scrim);
   document.body.classList.add("locked");
 }
@@ -756,6 +921,14 @@ function openSheet(...children) {
 function closeSheet() {
   document.getElementById("sheet")?.remove();
   document.body.classList.remove("locked");
+}
+
+/** The person closed the sheet: also draws what changed under it. */
+function dismissSheet() {
+  closeSheet();
+  if (!redrawAfterSheet) return;
+  redrawAfterSheet = false;
+  if (state.tab === "library") render();
 }
 
 // ---- Library ----
@@ -1074,6 +1247,9 @@ function tvsView() {
       h("div", { class: "list-row" },
         h("span", { class: "grow" }, api.householdName || "Cablegram"),
         h("button", { class: "small", onclick: async () => { await api.logout(); renderSignIn(); } }, "Sign out")),
+      state.hasEmail === false && h("div", { class: "list-row" },
+        h("span", { class: "grow" }, "No email on this account"),
+        h("button", { class: "small", onclick: () => openAddEmail() }, "Add email")),
       api.baseUrl !== api.defaultBaseUrl && h("div", { class: "list-row" },
         h("span", { class: "grow" }, `Server: ${api.baseUrl}`),
         h("button", { class: "small", onclick: () => selectServer(null) }, "Return to Cablegram")),
@@ -1140,7 +1316,7 @@ function offerPendingPair() {
     h("p", {}, `${link.tv} will show your library, and this phone can control it. Only connect a TV you can see in front of you.`),
     connect,
     errorLine,
-    h("button", { class: "wide", onclick: () => { clearPendingPair(tabStore); closeSheet(); } }, "Not now"),
+    h("button", { class: "wide", onclick: () => { clearPendingPair(tabStore); dismissSheet(); } }, "Not now"),
   );
 }
 
@@ -1270,9 +1446,10 @@ function telegramHelp() {
 // ---- Boot ----
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") dismissSheet(); });
 addEventListener("pagehide", stopTracking);
 document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) telegramWait?.check(); // back from Telegram: no need to wait for the next poll
   if (document.hidden || !api.signedIn) return;
   refreshTelegram();
   refreshLibrary();
