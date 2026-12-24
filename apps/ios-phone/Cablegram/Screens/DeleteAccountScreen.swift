@@ -19,7 +19,7 @@ struct DeleteAccountScreen: View {
             VStack(alignment: .leading, spacing: 18) {
                 ScreenHeading(title: L("delete_account_title"), subtitle: L("delete_account_intro"))
                 SectionCard(title: L("delete_account_removed_heading")) {
-                    Bullet(key: "delete_account_removed_account")
+                    Bullet(key: viewModel.accountHasEmail == false ? "delete_account_removed_account_no_email" : "delete_account_removed_account")
                     Bullet(key: "delete_account_removed_household")
                     Bullet(key: "delete_account_removed_library")
                     Bullet(key: "delete_account_removed_telegram")
@@ -110,6 +110,7 @@ private struct TelegramDeletion: View {
                 .buttonStyle(PrimaryButtonStyle(destructive: true))
                 .accessibilityIdentifier("delete_account_telegram")
         }
+        if viewModel.telegramDeletionCancelled { StatusNote(message: L("delete_account_telegram_cancelled")) }
         if viewModel.telegramDeletionFailed { StatusNote(message: L("delete_account_telegram_failed")) }
     }
 }

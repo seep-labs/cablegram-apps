@@ -4,7 +4,7 @@
     <string name="telegram_sign_in_button">"ورود با Telegram"</string>
     <string name="telegram_sign_in_wait_title">"در Telegram تأیید کنید"</string>
     <string name="telegram_sign_in_wait_start">"Telegram ربات Cablegram را باز کرد. آنجا روی «اجازه» بزنید (اگر Telegram اول دکمهٔ «شروع» را نشان داد، روی آن بزنید)."</string>
-    <string name="telegram_sign_in_wait_allow">"حالا در Telegram پاسخ دهید تا در این گوشی وارد شوید: روی «اجازه» یا حساب موردنظر بزنید."</string>
+    <string name="telegram_sign_in_wait_allow">"حالا در Telegram پاسخ دهید تا در این گوشی وارد شوید: روی «اجازه» بزنید. اگر چند حساب نشان داده شد، روی حساب موردنظر بزنید."</string>
     <string name="telegram_sign_in_open_again">"باز کردن دوبارهٔ Telegram"</string>
     <string name="telegram_sign_in_denied">"ورود را در Telegram اجازه ندادید."</string>
     <string name="telegram_sign_in_unavailable">"ورود با Telegram روی این سرور در دسترس نیست."</string>
@@ -21,6 +21,8 @@
     <string name="delete_account_telegram_button">"تأیید در Telegram"</string>
     <string name="delete_account_telegram_waiting">"منتظر زدن «حذف حساب» در Telegram…"</string>
     <string name="delete_account_telegram_failed">"انجام نشد یا بیش از حد طول کشید. دوباره امتحان کنید."</string>
+    <string name="delete_account_telegram_cancelled">"در Telegram لغو شد. چیزی حذف نشد."</string>
+    <string name="delete_account_removed_account_no_email">"حساب شما"</string>
     <string name="telegram_replace_title">"از حساب Telegram دیگری استفاده شود؟"</string>
     <string name="telegram_replace_body">"این حساب Cablegram از Telegram ‏%1$s استفاده می‌کند. اتصال %2$s جای آن را می‌گیرد: تلویزیون‌هایی که با %1$s وارد شده‌اند از Telegram خارج می‌شوند و ویدیوهای کانال کتابخانهٔ %1$s دیگر در دسترس نیستند."</string>
     <string name="telegram_replace_keep">"نگه داشتن %1$s"</string>

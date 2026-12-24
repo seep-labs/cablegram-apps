@@ -1040,6 +1040,7 @@ final class PhoneViewModel {
         // Accounts without an email confirm in Telegram instead of with a mailed code.
         loadAccountEmail()
         telegramDeletionFailed = false
+        telegramDeletionCancelled = false
         accountDeletion.reset()
         deletionCodeSentTo = nil
         deletionCodeFailed = false
@@ -1074,6 +1075,8 @@ final class PhoneViewModel {
     /// True while the person confirms deleting the account in Telegram (accounts without an email).
     private(set) var telegramDeletionWaiting = false
     private(set) var telegramDeletionFailed = false
+    /// Cancel was tapped in the bot: the delete screen says that nothing was deleted.
+    private(set) var telegramDeletionCancelled = false
     @ObservationIgnored private var telegramDeletionTask: Task<Void, Never>?
 
     /// Delete an account that has no email: the Cablegram bot asks Delete account / Cancel (the same flow as the web
@@ -1081,6 +1084,7 @@ final class PhoneViewModel {
     func deleteAccountWithTelegram() {
         guard !telegramDeletionWaiting else { return }
         telegramDeletionFailed = false
+        telegramDeletionCancelled = false
         telegramDeletionTask?.cancel()
         telegramDeletionTask = Task {
             guard let started = await catalog().startTelegramDeletion(), let url = URL(string: started.deepLink) else {
@@ -1101,6 +1105,7 @@ final class PhoneViewModel {
                     return
                 // Cancel in the bot: the account stays, and the screen offers the button again.
                 case .cancelled:
+                    telegramDeletionCancelled = true
                     return
                 case .pending, .offline:
                     try? await Task.sleep(for: .seconds(2))

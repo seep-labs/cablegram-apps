@@ -3625,6 +3625,53 @@
         }
       }
     },
+    "delete_account_removed_account_no_email": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حسابك"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Konto"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu cuenta"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حساب شما"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo account"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваш аккаунт"
+          }
+        }
+      }
+    },
     "delete_account_removed_files": {
       "extractionState": "manual",
       "localizations": {
@@ -4044,6 +4091,53 @@
           "stringUnit": {
             "state": "translated",
             "value": "Подтвердить в Telegram"
+          }
+        }
+      }
+    },
+    "delete_account_telegram_cancelled": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُلغي في Telegram. لم يُحذف شيء."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Telegram abgebrochen. Es wurde nichts gelöscht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelled in Telegram. Nothing was deleted."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelado en Telegram. No se eliminó nada."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در Telegram لغو شد. چیزی حذف نشد."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annullato in Telegram. Non è stato eliminato nulla."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отменено в Telegram. Ничего не удалено."
           }
         }
       }
@@ -18868,43 +18962,43 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "أجب الآن في Telegram لتسجيل الدخول على هذا الهاتف: اضغط على «السماح» أو على الحساب الذي تريد استخدامه."
+            "value": "أجب الآن في Telegram لتسجيل الدخول على هذا الهاتف: اضغط على «السماح». إذا ظهرت عدة حسابات، فاضغط على الحساب الذي تريد استخدامه."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Antworte jetzt in Telegram, um dich auf diesem Handy anzumelden: Tippe auf Erlauben oder auf das gewünschte Konto."
+            "value": "Antworte jetzt in Telegram, um dich auf diesem Handy anzumelden: Tippe auf Erlauben. Werden mehrere Konten angezeigt, tippe auf das gewünschte."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Now answer in Telegram to sign in on this phone: tap Allow, or the account to use."
+            "value": "Now answer in Telegram to sign in on this phone: tap Allow. If it lists several accounts, tap the one to use."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ahora responde en Telegram para iniciar sesión en este teléfono: toca Permitir o la cuenta que quieras usar."
+            "value": "Ahora responde en Telegram para iniciar sesión en este teléfono: toca Permitir. Si aparecen varias cuentas, toca la que quieras usar."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "حالا در Telegram پاسخ دهید تا در این گوشی وارد شوید: روی «اجازه» یا حساب موردنظر بزنید."
+            "value": "حالا در Telegram پاسخ دهید تا در این گوشی وارد شوید: روی «اجازه» بزنید. اگر چند حساب نشان داده شد، روی حساب موردنظر بزنید."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ora rispondi in Telegram per accedere su questo telefono: tocca Consenti o l'account da usare."
+            "value": "Ora rispondi in Telegram per accedere su questo telefono: tocca Consenti. Se vedi più account, tocca quello da usare."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Теперь ответьте в Telegram, чтобы войти на этом телефоне: нажмите «Разрешить» или нужный аккаунт."
+            "value": "Теперь ответьте в Telegram, чтобы войти на этом телефоне: нажмите «Разрешить». Если показано несколько аккаунтов, нажмите нужный."
           }
         }
       }
