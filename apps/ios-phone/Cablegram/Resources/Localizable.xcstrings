@@ -18868,43 +18868,43 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اضغط الآن على «السماح» في Telegram لتسجيل الدخول على هذا الهاتف."
+            "value": "أجب الآن في Telegram لتسجيل الدخول على هذا الهاتف: اضغط على «السماح» أو على الحساب الذي تريد استخدامه."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippe jetzt in Telegram auf Erlauben, um dich auf diesem Handy anzumelden."
+            "value": "Antworte jetzt in Telegram, um dich auf diesem Handy anzumelden: Tippe auf Erlauben oder auf das gewünschte Konto."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Now tap Allow in Telegram to sign in on this phone."
+            "value": "Now answer in Telegram to sign in on this phone: tap Allow, or the account to use."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ahora toca Permitir en Telegram para iniciar sesión en este teléfono."
+            "value": "Ahora responde en Telegram para iniciar sesión en este teléfono: toca Permitir o la cuenta que quieras usar."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "حالا در Telegram روی «اجازه» بزنید تا در این گوشی وارد شوید."
+            "value": "حالا در Telegram پاسخ دهید تا در این گوشی وارد شوید: روی «اجازه» یا حساب موردنظر بزنید."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ora tocca Consenti in Telegram per accedere su questo telefono."
+            "value": "Ora rispondi in Telegram per accedere su questo telefono: tocca Consenti o l'account da usare."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Теперь нажмите «Разрешить» в Telegram, чтобы войти на этом телефоне."
+            "value": "Теперь ответьте в Telegram, чтобы войти на этом телефоне: нажмите «Разрешить» или нужный аккаунт."
           }
         }
       }

@@ -4,7 +4,7 @@
     <string name="telegram_sign_in_button">"Iniciar sesión con Telegram"</string>
     <string name="telegram_sign_in_wait_title">"Confirma en Telegram"</string>
     <string name="telegram_sign_in_wait_start">"Telegram abrió el bot de Cablegram. Toca Permitir allí (si Telegram muestra antes Iniciar, tócalo)."</string>
-    <string name="telegram_sign_in_wait_allow">"Ahora toca Permitir en Telegram para iniciar sesión en este teléfono."</string>
+    <string name="telegram_sign_in_wait_allow">"Ahora responde en Telegram para iniciar sesión en este teléfono: toca Permitir o la cuenta que quieras usar."</string>
     <string name="telegram_sign_in_open_again">"Abrir Telegram de nuevo"</string>
     <string name="telegram_sign_in_denied">"No permitiste el inicio de sesión en Telegram."</string>
     <string name="telegram_sign_in_unavailable">"El inicio de sesión con Telegram no está disponible en este servidor."</string>

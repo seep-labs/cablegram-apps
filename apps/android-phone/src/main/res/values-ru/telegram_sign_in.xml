@@ -4,7 +4,7 @@
     <string name="telegram_sign_in_button">"Войти через Telegram"</string>
     <string name="telegram_sign_in_wait_title">"Подтвердите в Telegram"</string>
     <string name="telegram_sign_in_wait_start">"Telegram открыл бот Cablegram. Нажмите там «Разрешить» (если Telegram сначала покажет «Запустить», нажмите её)."</string>
-    <string name="telegram_sign_in_wait_allow">"Теперь нажмите «Разрешить» в Telegram, чтобы войти на этом телефоне."</string>
+    <string name="telegram_sign_in_wait_allow">"Теперь ответьте в Telegram, чтобы войти на этом телефоне: нажмите «Разрешить» или нужный аккаунт."</string>
     <string name="telegram_sign_in_open_again">"Открыть Telegram снова"</string>
     <string name="telegram_sign_in_denied">"Вы не разрешили вход в Telegram."</string>
     <string name="telegram_sign_in_unavailable">"Вход через Telegram недоступен на этом сервере."</string>

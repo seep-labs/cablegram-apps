@@ -4,7 +4,7 @@
     <string name="telegram_sign_in_button">"ورود با Telegram"</string>
     <string name="telegram_sign_in_wait_title">"در Telegram تأیید کنید"</string>
     <string name="telegram_sign_in_wait_start">"Telegram ربات Cablegram را باز کرد. آنجا روی «اجازه» بزنید (اگر Telegram اول دکمهٔ «شروع» را نشان داد، روی آن بزنید)."</string>
-    <string name="telegram_sign_in_wait_allow">"حالا در Telegram روی «اجازه» بزنید تا در این گوشی وارد شوید."</string>
+    <string name="telegram_sign_in_wait_allow">"حالا در Telegram پاسخ دهید تا در این گوشی وارد شوید: روی «اجازه» یا حساب موردنظر بزنید."</string>
     <string name="telegram_sign_in_open_again">"باز کردن دوبارهٔ Telegram"</string>
     <string name="telegram_sign_in_denied">"ورود را در Telegram اجازه ندادید."</string>
     <string name="telegram_sign_in_unavailable">"ورود با Telegram روی این سرور در دسترس نیست."</string>
