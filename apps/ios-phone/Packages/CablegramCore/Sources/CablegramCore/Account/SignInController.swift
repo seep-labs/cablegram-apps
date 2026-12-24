@@ -46,6 +46,9 @@ public final class SignInController {
     private let signedIn: @MainActor (PhonePairResponse) async -> Void
     private var joinPollTask: Task<Void, Never>?
     private var telegramPollTask: Task<Void, Never>?
+    /// The pause between two looks at a Telegram sign-in; `telegramResumed()` ends it early.
+    private var telegramPause: Task<Void, Never>?
+    private var lookAtTelegramNow = false
 
     public init(client: @escaping @Sendable () -> CatalogClient, signedIn: @escaping @MainActor (PhonePairResponse) async -> Void) {
         self.client = client
@@ -173,19 +176,25 @@ public final class SignInController {
             message = StatusMessage(failure.error == "telegram_bot_unavailable" ? "telegram_sign_in_unavailable" : failure.messageKey)
             return nil
         case .success(let started):
+            lookAtTelegramNow = false
             step = .telegramWait(id: started.id, pollToken: started.pollToken, deepLink: started.deepLink, confirming: false)
             return URL(string: started.deepLink)
         }
     }
 
-    /// Back in Cablegram from Telegram: look at once instead of waiting for the next round.
+    /// Back in Cablegram from Telegram: look again at once. A look already on its way is never cancelled: the server hands
+    /// out the signed-in answer only once, so dropping it would end the sign-in with "That took too long".
     public func telegramResumed() {
-        if case .telegramWait = step { startTelegramPolling(immediately: true) }
+        guard case .telegramWait = step else { return }
+        lookAtTelegramNow = true
+        telegramPause?.cancel()
+        if telegramPollTask == nil { startTelegramPolling() }
     }
 
     public func cancelTelegram() {
         telegramPollTask?.cancel()
         telegramPollTask = nil
+        telegramPause?.cancel()
         if case .telegramWait = step { step = .start }
         message = nil
     }
@@ -218,18 +227,27 @@ public final class SignInController {
         }
     }
 
-    /// Looks every 2 seconds (at once with `immediately`) until the Telegram sign-in ends.
-    public func startTelegramPolling(immediately: Bool = false) {
-        telegramPollTask?.cancel()
+    /// Looks every 2 seconds until the Telegram sign-in ends. Does nothing while already looking: restarting could lose
+    /// the answer (see `telegramResumed()`).
+    public func startTelegramPolling() {
+        guard telegramPollTask == nil else { return }
         telegramPollTask = Task { [weak self] in
-            var first = immediately
-            while !Task.isCancelled {
-                if !first { try? await Task.sleep(for: .seconds(2)) }
-                first = false
-                guard let self, !Task.isCancelled else { break }
+            while let self, !Task.isCancelled {
+                await self.pauseBeforeTelegramLook()
+                if Task.isCancelled { return } // cancelTelegram() already cleared the task; a new one may be running.
                 if !(await self.pollTelegram()) { break }
             }
+            if !Task.isCancelled { self?.telegramPollTask = nil }
         }
+    }
+
+    private func pauseBeforeTelegramLook() async {
+        if !lookAtTelegramNow {
+            let pause = Task { _ = try? await Task.sleep(for: .seconds(2)) }
+            telegramPause = pause
+            await pause.value
+        }
+        lookAtTelegramNow = false
     }
 
     public func requestCode(email: String) async {

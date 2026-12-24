@@ -256,6 +256,47 @@ extension Network {
         #expect(MockHTTP.requests.count == 1, "no poll after Cancel")
     }
 
+    /// Waits up to 5 s for `done`.
+    private func eventually(_ done: () -> Bool) async {
+        for _ in 0..<250 where !done() { try? await Task.sleep(for: .milliseconds(20)) }
+    }
+
+    @Test func comingBackWhileTheSignedInAnswerIsOnItsWayKeepsIt() async {
+        MockHTTP.enqueue(201, Self.telegramStart)
+        let box = Box()
+        let c = controller(box)
+        _ = await c.startTelegram(deviceLabel: nil)
+        // The first look gets the answer, slowly; the server has nothing left for a second one.
+        MockHTTP.handler = { _ in
+            MockHTTP.requests.count == 2
+                ? (.response(200, #"{"status":"signed_in","access_token":"a1","refresh_token":"r1"}"#), 0.5)
+                : (.response(410, #"{"error":"used"}"#), 0)
+        }
+        c.telegramResumed()
+        await eventually { MockHTTP.requests.count == 2 }
+        c.telegramResumed()
+        await eventually { c.step == .start }
+        #expect(box.accounts.first?.token == "a1")
+        #expect(c.message == nil)
+        #expect(MockHTTP.requests.count == 2, "the answer is asked for once")
+    }
+
+    @Test func comingBackLooksAtOnceInsteadOfAfterThePause() async {
+        MockHTTP.enqueue(201, Self.telegramStart)
+        MockHTTP.enqueue(200, #"{"status":"signed_in","access_token":"a1","refresh_token":"r1"}"#)
+        let box = Box()
+        let c = controller(box)
+        _ = await c.startTelegram(deviceLabel: nil)
+        c.startTelegramPolling()
+        try? await Task.sleep(for: .milliseconds(200))
+        #expect(MockHTTP.requests.count == 1, "still pausing")
+        let back = ContinuousClock.now
+        c.telegramResumed()
+        await eventually { !box.accounts.isEmpty }
+        #expect(box.accounts.first?.token == "a1")
+        #expect(ContinuousClock.now - back < .seconds(1))
+    }
+
     @Test func methodsExposeTheTelegramBot() throws {
         let m = try JSONDecoder().decode(SignInMethods.self, from: Data(#"{"email_code":true,"telegram_bot":{"username":"CablegramLoginBot"}}"#.utf8))
         #expect(m.telegramBot?.username == "CablegramLoginBot")
