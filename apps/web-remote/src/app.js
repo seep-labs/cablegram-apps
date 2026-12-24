@@ -429,7 +429,7 @@ async function renderTelegramWait() {
       switch (result?.status) {
         case "waiting_confirm":
           // One account: Allow. Several using this Telegram: the bot shows a button for each instead.
-          steps.textContent = "Now answer in Telegram to sign in here: tap Allow, or the account to use.";
+          steps.textContent = "Now answer in Telegram to sign in here: tap Allow. If it lists several accounts, tap the one to use.";
           break;
         case "denied":
           renderSignIn("You didn't allow the sign-in in Telegram.");
