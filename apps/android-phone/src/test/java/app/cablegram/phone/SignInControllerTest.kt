@@ -5,6 +5,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.runTest
 import java.util.concurrent.TimeUnit
 import okhttp3.mockwebserver.MockResponse
@@ -252,6 +255,37 @@ class SignInControllerTest {
         c.back()
         assertEquals(false, polling.await())
         assertTrue(signedIn.isEmpty())
+    }
+
+    @Test
+    fun `coming back while the signed-in answer is on its way keeps it`() = runBlocking {
+        server.enqueue(json(201, telegramStart))
+        server.enqueue(json(200, """{"status":"signed_in","access_token":"a1"}""").setHeadersDelay(500, TimeUnit.MILLISECONDS))
+        server.enqueue(json(410, """{"error":"used"}""")) // what a second look would get
+        val c = controller()
+        c.startTelegram()
+        val waiting = async(start = CoroutineStart.UNDISPATCHED) { c.waitForTelegram() }
+        delay(150)
+        c.telegramResumed()
+        withTimeout(5_000) { waiting.await() }
+        assertEquals("a1", signedIn.single().token)
+        assertNull(c.message)
+        assertEquals("the answer is asked for once", 2, server.requestCount)
+    }
+
+    @Test
+    fun `coming back looks at once instead of after the pause`() = runBlocking {
+        server.enqueue(json(201, telegramStart))
+        server.enqueue(json(200, """{"status":"waiting_confirm"}"""))
+        server.enqueue(json(200, """{"status":"signed_in","access_token":"a1"}"""))
+        val c = controller()
+        c.startTelegram()
+        val waiting = async(start = CoroutineStart.UNDISPATCHED) { c.waitForTelegram() }
+        delay(500)
+        assertEquals("still pausing", 2, server.requestCount)
+        c.telegramResumed()
+        withTimeout(1_000) { waiting.await() }
+        assertEquals("a1", signedIn.single().token)
     }
 
     @Test

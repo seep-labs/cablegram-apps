@@ -673,7 +673,9 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
 
     /** Back in Cablegram from Telegram: look at once instead of waiting for the next round. */
     fun telegramSignInResumed() {
-        if (signIn.step is SignInStep.TelegramWait) pollTelegramSignIn()
+        if (signIn.step !is SignInStep.TelegramWait) return
+        signIn.telegramResumed()
+        pollTelegramSignIn()
     }
 
     fun cancelTelegramSignIn() {
@@ -681,14 +683,10 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         signIn.back()
     }
 
+    /** Starts waiting, unless a wait is already running: cancelling that one could lose the answer (see [SignInController.telegramResumed]). */
     private fun pollTelegramSignIn() {
-        telegramSignInJob?.cancel()
-        telegramSignInJob = viewModelScope.launch {
-            while (isActive && signIn.step is SignInStep.TelegramWait) {
-                if (!signIn.pollTelegram()) break
-                delay(2_000)
-            }
-        }
+        if (telegramSignInJob?.isActive == true) return
+        telegramSignInJob = viewModelScope.launch { signIn.waitForTelegram() }
     }
 
     /** The Telegram app when installed, else the browser (t.me offers Telegram Web there). */
