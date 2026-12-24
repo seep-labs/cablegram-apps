@@ -306,4 +306,25 @@
     <string name="tv_sort_year">"Год"</string>
     <string name="telegram_signed_in_as_other_account">"Этот телевизор вошёл в Telegram как %1$s, но этот аккаунт Cablegram использует %2$s, поэтому он снова вышел. Войдите как %2$s."</string>
     <string name="ui_badge_unavailable">"Недоступно"</string>
+    <string name="tv_hint_play">"OK — воспроизвести"</string>
+    <string name="tv_hint_resume">"OK — продолжить"</string>
+    <string name="tv_hint_episodes">"OK — список серий"</string>
+    <string name="tv_hint_list_add">"Удерживать OK — в «Мой список»"</string>
+    <string name="tv_hint_list_remove">"Удерживать OK — убрать из списка"</string>
+    <string name="tv_series">"Сериал"</string>
+    <string name="tv_episode_number">"Серия %1$d"</string>
+    <string name="tv_time_left">"Осталось %1$s"</string>
+    <string name="tv_choose_genre">"Выберите жанр"</string>
+    <plurals name="tv_episodes">
+        <item quantity="one">"%1$d серия"</item>
+        <item quantity="few">"%1$d серии"</item>
+        <item quantity="many">"%1$d серий"</item>
+        <item quantity="other">"%1$d серии"</item>
+    </plurals>
+    <plurals name="tv_seasons">
+        <item quantity="one">"%1$d сезон"</item>
+        <item quantity="few">"%1$d сезона"</item>
+        <item quantity="many">"%1$d сезонов"</item>
+        <item quantity="other">"%1$d сезона"</item>
+    </plurals>
 </resources>
