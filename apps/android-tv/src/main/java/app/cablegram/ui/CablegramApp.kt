@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
@@ -736,7 +737,10 @@ private fun SessionActionsScreen(
     onCancelDeletion: () -> Unit = {},
 ) {
     val ui = androidx.compose.ui.platform.LocalContext.current.resources
+    // Back from the waiting screen, however it ended, focus returns to Delete account instead of to nothing.
+    var backFromDeletion by remember { mutableStateOf(false) }
     if (deletion is TvAccountDeletion.Waiting) {
+        LaunchedEffect(Unit) { backFromDeletion = true }
         AccountDeletionWait(deletion.link, deletion.sentByTv, onCancelDeletion)
         return
     }
@@ -751,12 +755,11 @@ private fun SessionActionsScreen(
         ) {
             BrandMark()
             Text(ui.getString(R.string.ui_tv_session_dca893), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-            Text(ui.getString(R.string.ui_choose_an_action_769239), color = Muted, fontSize = 17.sp)
-            // Back from Telegram: the outcome sits at the top, where it is seen without scrolling.
+            // Back from Telegram: the outcome takes the subtitle's place, so it is seen without scrolling the logo away.
             when (deletion) {
                 TvAccountDeletion.Cancelled -> Text(stringResource(R.string.tv_delete_account_cancelled), color = Warning, fontSize = 15.sp)
                 TvAccountDeletion.Failed -> Text(stringResource(R.string.tv_delete_account_failed), color = Warning, fontSize = 15.sp)
-                else -> Unit
+                else -> Text(ui.getString(R.string.ui_choose_an_action_769239), color = Muted, fontSize = 17.sp)
             }
             Button(onClick = onSwitchProfile, modifier = Modifier.fillMaxWidth()) {
                 Text(ui.getString(R.string.ui_switch_profile_c1e0da))
@@ -781,11 +784,8 @@ private fun SessionActionsScreen(
             }
             // An account without an email (made with Telegram on a TV) is deleted here, confirmed in Telegram.
             if (telegramOnlyAccount) {
-                // Back from the waiting screen, focus returns to this button instead of to nothing.
                 val deleteFocus = remember { FocusRequester() }
-                LaunchedEffect(deletion) {
-                    if (deletion == TvAccountDeletion.Cancelled || deletion == TvAccountDeletion.Failed) runCatching { deleteFocus.requestFocus() }
-                }
+                LaunchedEffect(Unit) { if (backFromDeletion) runCatching { deleteFocus.requestFocus() } }
                 Button(onClick = onDeleteAccount, modifier = Modifier.fillMaxWidth().focusRequester(deleteFocus), colors = ButtonDefaults.colors(containerColor = Panel)) {
                     Text(stringResource(R.string.tv_delete_account))
                 }
@@ -803,6 +803,14 @@ private fun SessionActionsScreen(
 private fun AccountDeletionWait(link: String, sentByTv: Boolean, onCancel: () -> Unit) {
     BackHandler(onBack = onCancel)
     val qr = remember(link) { createQrBitmap(link, 360).asImageBitmap() }
+    val cancelFocus = remember { FocusRequester() }
+    // Cancel is the only button: when the menu's button goes away Android would focus it before it is drawn, and it would
+    // never show the highlight. So it takes focus only from here on.
+    var focusable by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        focusable = true
+        runCatching { cancelFocus.requestFocus() }
+    }
     Box(Modifier.fillMaxSize().padding(56.dp), contentAlignment = Alignment.Center) {
         Row(
             modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(PanelSoft).border(1.dp, PanelRaised, RoundedCornerShape(18.dp)).padding(42.dp),
@@ -817,7 +825,7 @@ private fun AccountDeletionWait(link: String, sentByTv: Boolean, onCancel: () ->
                 } else {
                     Text(stringResource(R.string.tv_delete_account_scan_only), color = Color.White, fontSize = 18.sp, lineHeight = 26.sp)
                 }
-                Button(onClick = onCancel, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.colors(containerColor = Panel)) {
+                Button(onClick = onCancel, modifier = Modifier.fillMaxWidth().focusRequester(cancelFocus).focusProperties { canFocus = focusable }, colors = ButtonDefaults.colors(containerColor = Panel)) {
                     Text(stringResource(R.string.ui_cancel_19766e))
                 }
             }
