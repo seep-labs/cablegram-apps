@@ -386,21 +386,24 @@ internal fun LibraryScreen(
                     )
                     return@Column
                 }
-                HeroHeader(
-                    title = hero?.title ?: when (rail) {
-                        RailDestination.Player -> ui.getString(R.string.ui_nothing_in_progress_44a3cc)
-                        RailDestination.Library -> ui.getString(R.string.ui_your_list_is_empty_6a2cf9)
-                        else -> ui.getString(R.string.ui_your_library_1ad842)
-                    },
-                    metadata = hero?.metadataParts() ?: emptyList(),
-                    overview = if (hero != null) hero.overview else when (rail) {
-                        RailDestination.Library -> ui.getString(R.string.ui_hold_ok_on_any_title_to_save_it_here_8857f0)
-                        else -> ui.getString(R.string.ui_movies_and_shows_from_your_phone_appear_here_db03ba)
-                    },
-                    hint = hero?.actionHint(),
-                    progress = hero?.progress ?: 0f,
-                    remaining = hero?.remainingLabel(),
-                )
+                // An empty library says it all in its card. The header above it left too little height for "Check again".
+                if (videos.isNotEmpty()) {
+                    HeroHeader(
+                        title = hero?.title ?: when (rail) {
+                            RailDestination.Player -> ui.getString(R.string.ui_nothing_in_progress_44a3cc)
+                            RailDestination.Library -> ui.getString(R.string.ui_your_list_is_empty_6a2cf9)
+                            else -> ui.getString(R.string.ui_your_library_1ad842)
+                        },
+                        metadata = hero?.metadataParts() ?: emptyList(),
+                        overview = if (hero != null) hero.overview else when (rail) {
+                            RailDestination.Library -> ui.getString(R.string.ui_hold_ok_on_any_title_to_save_it_here_8857f0)
+                            else -> ui.getString(R.string.ui_movies_and_shows_from_your_phone_appear_here_db03ba)
+                        },
+                        hint = hero?.actionHint(),
+                        progress = hero?.progress ?: 0f,
+                        remaining = hero?.remainingLabel(),
+                    )
+                }
                 when {
                     videos.isEmpty() -> EmptyLibrary(onRefresh, Modifier.weight(1f))
                     shelves.isEmpty() -> EmptySearchResult(
