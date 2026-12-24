@@ -4,7 +4,7 @@
     <string name="telegram_sign_in_button">"Accedi con Telegram"</string>
     <string name="telegram_sign_in_wait_title">"Conferma in Telegram"</string>
     <string name="telegram_sign_in_wait_start">"Telegram ha aperto il bot di Cablegram. Tocca Consenti (se Telegram mostra prima Avvia, toccalo)."</string>
-    <string name="telegram_sign_in_wait_allow">"Ora rispondi in Telegram per accedere su questo telefono: tocca Consenti o l'account da usare."</string>
+    <string name="telegram_sign_in_wait_allow">"Ora rispondi in Telegram per accedere su questo telefono: tocca Consenti. Se vedi più account, tocca quello da usare."</string>
     <string name="telegram_sign_in_open_again">"Apri di nuovo Telegram"</string>
     <string name="telegram_sign_in_denied">"Non hai consentito l'accesso in Telegram."</string>
     <string name="telegram_sign_in_unavailable">"L'accesso con Telegram non è disponibile su questo server."</string>
@@ -21,6 +21,8 @@
     <string name="delete_account_telegram_button">"Conferma in Telegram"</string>
     <string name="delete_account_telegram_waiting">"In attesa che tocchi Elimina account in Telegram…"</string>
     <string name="delete_account_telegram_failed">"Non ha funzionato o ci ha messo troppo. Riprova."</string>
+    <string name="delete_account_telegram_cancelled">"Annullato in Telegram. Non è stato eliminato nulla."</string>
+    <string name="delete_account_removed_account_no_email">"Il tuo account"</string>
     <string name="telegram_replace_title">"Usare un altro account Telegram?"</string>
     <string name="telegram_replace_body">"Questo account Cablegram usa il Telegram di %1$s. Collegare %2$s lo sostituisce: le TV con l'accesso di %1$s escono da Telegram e i video del canale libreria di %1$s non sono più disponibili."</string>
     <string name="telegram_replace_keep">"Mantieni %1$s"</string>
