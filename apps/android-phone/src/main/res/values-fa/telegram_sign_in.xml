@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sign in with Telegram on the phone, adding an email to a Telegram account, deleting it in Telegram, and replacing the account's Telegram. -->
+<resources>
+    <string name="telegram_sign_in_button">"ورود با Telegram"</string>
+    <string name="telegram_sign_in_wait_title">"در Telegram تأیید کنید"</string>
+    <string name="telegram_sign_in_wait_start">"Telegram ربات Cablegram را باز کرد. آنجا روی «اجازه» بزنید (اگر Telegram اول دکمهٔ «شروع» را نشان داد، روی آن بزنید)."</string>
+    <string name="telegram_sign_in_wait_allow">"حالا در Telegram پاسخ دهید تا در این گوشی وارد شوید: روی «اجازه» یا حساب موردنظر بزنید."</string>
+    <string name="telegram_sign_in_open_again">"باز کردن دوبارهٔ Telegram"</string>
+    <string name="telegram_sign_in_denied">"ورود را در Telegram اجازه ندادید."</string>
+    <string name="telegram_sign_in_unavailable">"ورود با Telegram روی این سرور در دسترس نیست."</string>
+    <string name="telegram_sign_in_no_app">"Telegram روی این گوشی باز نشد."</string>
+    <string name="telegram_sign_up_subtitle">"با حساب Telegram شما"</string>
+    <string name="add_email_title">"افزودن ایمیل"</string>
+    <string name="add_email_body">"حساب شما ایمیل ندارد. یک ایمیل اضافه کنید تا اگر دسترسی به Telegram را از دست دادید، باز هم بتوانید وارد شوید."</string>
+    <string name="add_email_code_sent">"یک کد ۶ رقمی به %1$s فرستادیم."</string>
+    <string name="add_email_confirm">"افزودن ایمیل"</string>
+    <string name="add_email_not_now">"حالا نه"</string>
+    <string name="add_email_in_use">"حساب Cablegram دیگری از این ایمیل استفاده می‌کند."</string>
+    <string name="add_email_done">"%1$s اکنون ایمیل حساب شماست."</string>
+    <string name="delete_account_telegram_hint">"حساب شما ایمیل ندارد، پس در ربات Cablegram در Telegram تأیید می‌کنید: آنجا روی «حذف حساب» بزنید (اگر Telegram اول دکمهٔ «شروع» را نشان داد، روی آن بزنید)."</string>
+    <string name="delete_account_telegram_button">"تأیید در Telegram"</string>
+    <string name="delete_account_telegram_waiting">"منتظر زدن «حذف حساب» در Telegram…"</string>
+    <string name="delete_account_telegram_failed">"انجام نشد یا بیش از حد طول کشید. دوباره امتحان کنید."</string>
+    <string name="telegram_replace_title">"از حساب Telegram دیگری استفاده شود؟"</string>
+    <string name="telegram_replace_body">"این حساب Cablegram از Telegram ‏%1$s استفاده می‌کند. اتصال %2$s جای آن را می‌گیرد: تلویزیون‌هایی که با %1$s وارد شده‌اند از Telegram خارج می‌شوند و ویدیوهای کانال کتابخانهٔ %1$s دیگر در دسترس نیستند."</string>
+    <string name="telegram_replace_keep">"نگه داشتن %1$s"</string>
+    <string name="telegram_replace_anyway">"با این حال وصل شود"</string>
+    <string name="telegram_replace_kept">"Telegram ‏%1$s نگه داشته شد. برای اتصال این گوشی با همان حساب وارد Telegram شوید."</string>
+</resources>

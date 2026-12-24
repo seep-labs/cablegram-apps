@@ -654,6 +654,148 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         signIn.back()
     }
 
+    private var telegramSignInJob: Job? = null
+
+    /** Sign in with Telegram: open the Cablegram bot, then wait for Start and Allow there (polls every 2 s). */
+    fun signInWithTelegram(context: android.content.Context) {
+        status = null
+        viewModelScope.launch {
+            val link = signIn.startTelegram() ?: return@launch
+            openTelegramLink(context, link)
+            pollTelegramSignIn()
+        }
+    }
+
+    /** "Open Telegram again" on the waiting screen. */
+    fun reopenTelegramSignIn(context: android.content.Context) {
+        (signIn.step as? SignInStep.TelegramWait)?.let { openTelegramLink(context, it.deepLink) }
+    }
+
+    /** Back in Cablegram from Telegram: look at once instead of waiting for the next round. */
+    fun telegramSignInResumed() {
+        if (signIn.step !is SignInStep.TelegramWait) return
+        signIn.telegramResumed()
+        pollTelegramSignIn()
+    }
+
+    fun cancelTelegramSignIn() {
+        telegramSignInJob?.cancel()
+        signIn.back()
+    }
+
+    /** Starts waiting, unless a wait is already running: cancelling that one could lose the answer (see [SignInController.telegramResumed]). */
+    private fun pollTelegramSignIn() {
+        if (telegramSignInJob?.isActive == true) return
+        telegramSignInJob = viewModelScope.launch { signIn.waitForTelegram() }
+    }
+
+    /** The Telegram app when installed, else the browser (t.me offers Telegram Web there). */
+    private fun openTelegramLink(context: android.content.Context, link: String) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link))
+        if (context !is android.app.Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(intent)
+        } catch (_: android.content.ActivityNotFoundException) {
+            signIn.message = uiText(R.string.telegram_sign_in_no_app)
+        }
+    }
+
+    // ---- An email for an account made with Telegram (it has none) ----
+
+    /** False when the account has no email (made with Telegram); null until known. */
+    var accountHasEmail by mutableStateOf<Boolean?>(null)
+        private set
+    /** "Add an email" is suggested once per account on this phone, right after signing in. */
+    var addEmailSuggested by mutableStateOf(false)
+        private set
+    /** Where the add-email code went; null before it was sent. */
+    var addEmailSentTo by mutableStateOf<String?>(null)
+        private set
+    var addEmailMessage by mutableStateOf<String?>(null)
+        private set
+    var addEmailBusy by mutableStateOf(false)
+        private set
+
+    private val addEmailPrefs get() = getApplication<Application>().getSharedPreferences("cablegram_add_email", android.content.Context.MODE_PRIVATE)
+
+    /**
+     * Learns whether the account has an email. With [suggestFor] (the account just signed in to), an account without one
+     * gets the one-time suggestion to add it.
+     */
+    fun loadAccountEmail(suggestFor: String? = null) {
+        val token = pairing.accountToken ?: return
+        viewModelScope.launch {
+            // /api/auth/email answers null for both "no email" and "offline": /api/me tells them apart.
+            val email = catalog().accountEmail(token)
+            val known = email != null || catalog().termsAcceptanceRequired(token) != null
+            if (!known || token != pairing.accountToken) return@launch
+            accountHasEmail = email != null
+            val key = "suggested_$suggestFor"
+            if (suggestFor != null && email == null && !addEmailPrefs.getBoolean(key, false)) {
+                addEmailPrefs.edit().putBoolean(key, true).apply()
+                addEmailSuggested = true
+            }
+        }
+    }
+
+    fun dismissAddEmailSuggestion() {
+        addEmailSuggested = false
+    }
+
+    fun startAddEmail(email: String) {
+        val token = pairing.accountToken ?: return
+        val address = email.trim()
+        if (addEmailBusy) return
+        viewModelScope.launch {
+            addEmailBusy = true
+            addEmailMessage = null
+            try {
+                val answer = catalog().startAddEmail(token, address)
+                if (answer == 202) addEmailSentTo = address else addEmailMessage = addEmailFailure(answer)
+            } finally {
+                addEmailBusy = false
+            }
+        }
+    }
+
+    fun verifyAddEmail(code: String) {
+        val token = pairing.accountToken ?: return
+        val address = addEmailSentTo ?: return
+        if (addEmailBusy) return
+        viewModelScope.launch {
+            addEmailBusy = true
+            addEmailMessage = null
+            try {
+                val answer = catalog().verifyAddEmail(token, address, code.trim())
+                if (answer in 200..299) {
+                    accountHasEmail = true
+                    addEmailSentTo = null
+                    addEmailSuggested = false
+                    status = uiText(R.string.add_email_done, address)
+                } else {
+                    addEmailMessage = if (answer == 400) uiText(R.string.ui_that_code_isn_t_right_check_the_email_and_try_again_38ed4a) else addEmailFailure(answer)
+                }
+            } finally {
+                addEmailBusy = false
+            }
+        }
+    }
+
+    /** Back from the code step to the address. */
+    fun changeAddEmailAddress() {
+        addEmailSentTo = null
+        addEmailMessage = null
+    }
+
+    private fun addEmailFailure(status: Int): String = when (status) {
+        409 -> uiText(R.string.add_email_in_use)
+        429 -> uiText(R.string.ui_a_code_was_sent_a_moment_ago_wait_a_minute_before_aski_cc929d)
+        503 -> uiText(R.string.ui_we_couldn_t_send_the_email_try_again_in_a_few_minutes_fb5f5f)
+        400 -> uiText(R.string.ui_check_the_email_address_and_try_again_5e6910)
+        0 -> uiText(R.string.ui_can_t_reach_cablegram_check_your_connection_0f7f38)
+        else -> uiText(R.string.ui_something_went_wrong_try_again_in_a_moment_156a12)
+    }
+
     fun updateTunnelUrl(value: String) {
         if (value.isNotBlank() && !isValidServerUrl(value)) {
             status = uiText(R.string.ui_enter_a_valid_tunnel_address_or_leave_it_empty_773859)
@@ -1108,6 +1250,8 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         checkTerms()
         // Learn whether the household uses Telegram: a phone that signs in without a session of its own marks the Telegram titles.
         loadTelegramLink()
+        // An account made with Telegram has no email: suggest adding one, once, so it can be recovered without Telegram.
+        loadAccountEmail(suggestFor = result.householdId ?: "account")
     }
 
     private suspend fun ensurePhoneDevice() {
@@ -1330,6 +1474,12 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
 
     /** Everything a signed-in phone holds in memory and in its stores, back to a fresh install's sign-in screen. */
     private fun clearSignedInState() {
+        accountHasEmail = null
+        addEmailSuggested = false
+        addEmailSentTo = null
+        addEmailMessage = null
+        telegramDeletionJob?.cancel()
+        telegramDeletionWaiting = false
         LanLibraryService.stop(getApplication())
         subtitleFlowOpen = false
         subtitleUser()?.let { subtitleCredentialStore.clear(it) }
@@ -1409,6 +1559,9 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         private set
 
     fun openDeleteAccount() {
+        // Accounts without an email confirm in Telegram instead of with a mailed code.
+        loadAccountEmail()
+        telegramDeletionFailed = false
         accountDeletion.reset()
         rememberDeletionCodeSentTo(null)
         deletionCodeFailed = false
@@ -1453,6 +1606,57 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
 
     fun deleteAccount(code: String) {
         viewModelScope.launch { accountDeletion.submit(code) }
+    }
+
+    /** True while the person confirms deleting the account in Telegram (accounts without an email). */
+    var telegramDeletionWaiting by mutableStateOf(false)
+        private set
+    var telegramDeletionFailed by mutableStateOf(false)
+        private set
+    private var telegramDeletionJob: Job? = null
+
+    /**
+     * Delete an account that has no email: the Cablegram bot confirms it is the account's Telegram user (the same flow
+     * as the web deletion page), then this phone signs out as after a code-confirmed deletion.
+     */
+    fun deleteAccountWithTelegram(context: android.content.Context) {
+        if (telegramDeletionWaiting) return
+        telegramDeletionFailed = false
+        telegramDeletionJob?.cancel()
+        telegramDeletionJob = viewModelScope.launch {
+            val started = catalog().startTelegramDeletion()
+            if (started == null) {
+                telegramDeletionFailed = true
+                return@launch
+            }
+            telegramDeletionWaiting = true
+            openTelegramLink(context, started.deepLink)
+            try {
+                while (isActive) {
+                    when (catalog().pollTelegramDeletion(started.id, started.pollToken)) {
+                        TelegramDeletionPoll.Deleted -> {
+                            telegramDeletionWaiting = false
+                            wipeAfterAccountDeletion()
+                            return@launch
+                        }
+                        TelegramDeletionPoll.Expired -> {
+                            telegramDeletionFailed = true
+                            return@launch
+                        }
+                        // Cancel in the bot: the account stays, and the screen offers the button again.
+                        TelegramDeletionPoll.Cancelled -> return@launch
+                        TelegramDeletionPoll.Pending, TelegramDeletionPoll.Offline -> delay(2_000)
+                    }
+                }
+            } finally {
+                telegramDeletionWaiting = false
+            }
+        }
+    }
+
+    fun cancelTelegramDeletion() {
+        telegramDeletionJob?.cancel()
+        telegramDeletionWaiting = false
     }
 
     /** The server deleted the account: sign out completely and forget everything tied to it on this phone. */
@@ -1868,8 +2072,38 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     }
 
     /** Telegram is signed in: open or create the library channel and record the link (no secrets). */
+    /** Connecting a Telegram account other than the one the Cablegram account uses: asks first (see [answerTelegramReplace]). */
+    var telegramReplacePrompt by mutableStateOf<TelegramReplacePrompt?>(null)
+        private set
+    private var telegramReplaceAnswer: kotlinx.coroutines.CompletableDeferred<Boolean>? = null
+
+    fun answerTelegramReplace(replace: Boolean) {
+        telegramReplaceAnswer?.complete(replace)
+    }
+
     private suspend fun finishTelegramLink(session: app.cablegram.telegram.TelegramSession, user: app.cablegram.telegram.TgUser) {
         val token = pairing.accountToken ?: return
+        // The account uses another Telegram (for example the one a TV signed in with): the newest connection wins, which
+        // signs that TV out of Telegram. Ask before replacing; keeping it signs this phone's new session out again.
+        val current = telegramLink
+        val currentId = current?.userId
+        if (current?.linked == true && currentId != null && currentId != user.id) {
+            val answer = kotlinx.coroutines.CompletableDeferred<Boolean>()
+            telegramReplaceAnswer = answer
+            telegramReplacePrompt = TelegramReplacePrompt(user.displayName, current.displayName?.takeIf { it.isNotBlank() } ?: "Telegram")
+            val replace = try {
+                answer.await()
+            } finally {
+                telegramReplacePrompt = null
+                telegramReplaceAnswer = null
+            }
+            if (!replace) {
+                runCatching { session.logOut() }
+                PhoneTelegram.forget(getApplication())
+                telegramMessage = uiText(R.string.telegram_replace_kept, current.displayName ?: "Telegram")
+                return
+            }
+        }
         telegramFinishing = true
         try {
             withTimeout(60_000) {

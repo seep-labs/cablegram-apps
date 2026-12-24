@@ -48,6 +48,335 @@
         }
       }
     },
+    "add_email_body": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد بريد إلكتروني لحسابك. أضف واحدًا لتتمكن من تسجيل الدخول حتى إذا فقدت الوصول إلى Telegram."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Konto hat keine E-Mail-Adresse. Füge eine hinzu, damit du dich auch ohne Zugriff auf Telegram anmelden kannst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account has no email. Add one so you can still sign in if you lose access to Telegram."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu cuenta no tiene correo. Añade uno para poder iniciar sesión aunque pierdas el acceso a Telegram."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حساب شما ایمیل ندارد. یک ایمیل اضافه کنید تا اگر دسترسی به Telegram را از دست دادید، باز هم بتوانید وارد شوید."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo account non ha un'email. Aggiungine una per poter accedere anche se perdi l'accesso a Telegram."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У вашего аккаунта нет email. Добавьте его, чтобы входить, даже если потеряете доступ к Telegram."
+          }
+        }
+      }
+    },
+    "add_email_code_sent": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أرسلنا رمزًا من 6 أرقام إلى %1$@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wir haben einen 6-stelligen Code an %1$@ gesendet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We sent a 6-digit code to %1$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviamos un código de 6 dígitos a %1$@."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک کد ۶ رقمی به %1$@ فرستادیم."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbiamo inviato un codice di 6 cifre a %1$@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мы отправили 6-значный код на %1$@."
+          }
+        }
+      }
+    },
+    "add_email_confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة البريد"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-Mail hinzufügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add email"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir correo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افزودن ایمیل"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi email"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить email"
+          }
+        }
+      }
+    },
+    "add_email_done": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أصبح %1$@ البريد الإلكتروني لحسابك."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ist jetzt die E-Mail-Adresse deines Kontos."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is now your account's email."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ es ahora el correo de tu cuenta."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ اکنون ایمیل حساب شماست."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ è ora l'email del tuo account."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ теперь email вашего аккаунта."
+          }
+        }
+      }
+    },
+    "add_email_in_use": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يستخدم حساب Cablegram آخر هذا البريد الإلكتروني بالفعل."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein anderes Cablegram-Konto verwendet diese E-Mail-Adresse bereits."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another Cablegram account already uses this email."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otra cuenta de Cablegram ya usa este correo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حساب Cablegram دیگری از این ایمیل استفاده می‌کند."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un altro account Cablegram usa già questa email."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот email уже используется другим аккаунтом Cablegram."
+          }
+        }
+      }
+    },
+    "add_email_not_now": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ليس الآن"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht jetzt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not now"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora no"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حالا نه"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non ora"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не сейчас"
+          }
+        }
+      }
+    },
+    "add_email_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أضف بريدًا إلكترونيًا"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-Mail-Adresse hinzufügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an email"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade un correo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افزودن ایمیل"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi un'email"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавьте email"
+          }
+        }
+      }
+    },
     "advanced_confirm_personal": {
       "extractionState": "manual",
       "localizations": {
@@ -3668,6 +3997,194 @@
           "stringUnit": {
             "state": "translated",
             "value": "Отправить новый код"
+          }
+        }
+      }
+    },
+    "delete_account_telegram_button": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التأكيد في Telegram"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Telegram bestätigen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm in Telegram"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmar en Telegram"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تأیید در Telegram"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conferma in Telegram"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подтвердить в Telegram"
+          }
+        }
+      }
+    },
+    "delete_account_telegram_failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم ينجح ذلك أو استغرق وقتًا طويلًا. حاول مرة أخرى."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das hat nicht geklappt oder zu lange gedauert. Versuche es erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That didn't work or took too long. Try again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No funcionó o tardó demasiado. Inténtalo de nuevo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انجام نشد یا بیش از حد طول کشید. دوباره امتحان کنید."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non ha funzionato o ci ha messo troppo. Riprova."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не получилось или заняло слишком много времени. Попробуйте ещё раз."
+          }
+        }
+      }
+    },
+    "delete_account_telegram_hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد بريد إلكتروني لحسابك، لذا يتم التأكيد في بوت Cablegram على Telegram: اضغط على «حذف الحساب» هناك (إذا عرض Telegram زر «ابدأ» أولاً، فاضغط عليه)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Konto hat keine E-Mail-Adresse, daher bestätigst du im Cablegram-Bot in Telegram: Tippe dort auf Konto löschen (zeigt Telegram zuerst Starten, tippe darauf)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account has no email, so you confirm in the Cablegram bot in Telegram: tap Delete account there (if Telegram shows a Start button first, tap it)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu cuenta no tiene correo, así que confirmas en el bot de Cablegram en Telegram: toca Eliminar cuenta allí (si Telegram muestra antes Iniciar, tócalo)."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حساب شما ایمیل ندارد، پس در ربات Cablegram در Telegram تأیید می‌کنید: آنجا روی «حذف حساب» بزنید (اگر Telegram اول دکمهٔ «شروع» را نشان داد، روی آن بزنید)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo account non ha un'email, quindi confermi nel bot di Cablegram in Telegram: tocca Elimina account (se Telegram mostra prima Avvia, toccalo)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У вашего аккаунта нет email, поэтому подтверждение идёт в боте Cablegram в Telegram: нажмите там «Удалить аккаунт» (если Telegram сначала покажет «Запустить», нажмите её)."
+          }
+        }
+      }
+    },
+    "delete_account_telegram_waiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بانتظار أن تضغط على «حذف الحساب» في Telegram…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warte darauf, dass du in Telegram auf Konto löschen tippst …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for you to tap Delete account in Telegram…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando a que toques Eliminar cuenta en Telegram…"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منتظر زدن «حذف حساب» در Telegram…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In attesa che tocchi Elimina account in Telegram…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ждём, пока вы нажмёте «Удалить аккаунт» в Telegram…"
           }
         }
       }
@@ -17123,6 +17640,241 @@
         }
       }
     },
+    "telegram_replace_anyway": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الربط على أي حال"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trotzdem verbinden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect anyway"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectar de todos modos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "با این حال وصل شود"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collega comunque"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всё равно подключить"
+          }
+        }
+      }
+    },
+    "telegram_replace_body": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يستخدم حساب Cablegram هذا حساب Telegram الخاص بـ %1$@. ربط %2$@ يستبدله: ستسجّل أجهزة التلفاز المسجّلة باسم %1$@ الخروج من Telegram، ولن تعود فيديوهات قناة مكتبة %1$@ متاحة."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Cablegram-Konto verwendet das Telegram von %1$@. Wenn du %2$@ verbindest, wird es ersetzt: Fernseher, die mit %1$@ angemeldet sind, melden sich von Telegram ab, und Videos aus dem Mediathek-Kanal von %1$@ sind nicht mehr verfügbar."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Cablegram account uses %1$@'s Telegram. Connecting %2$@ replaces it: TVs signed in with %1$@ sign out of Telegram, and videos from %1$@'s library channel are no longer available."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta cuenta de Cablegram usa el Telegram de %1$@. Conectar %2$@ lo sustituye: los televisores con la sesión de %1$@ cierran Telegram y los vídeos del canal de biblioteca de %1$@ dejan de estar disponibles."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این حساب Cablegram از Telegram ‏%1$@ استفاده می‌کند. اتصال %2$@ جای آن را می‌گیرد: تلویزیون‌هایی که با %1$@ وارد شده‌اند از Telegram خارج می‌شوند و ویدیوهای کانال کتابخانهٔ %1$@ دیگر در دسترس نیستند."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo account Cablegram usa il Telegram di %1$@. Collegare %2$@ lo sostituisce: le TV con l'accesso di %1$@ escono da Telegram e i video del canale libreria di %1$@ non sono più disponibili."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот аккаунт Cablegram использует Telegram %1$@. Подключение %2$@ заменит его: телевизоры, вошедшие как %1$@, выйдут из Telegram, а видео из канала библиотеки %1$@ станут недоступны."
+          }
+        }
+      }
+    },
+    "telegram_replace_keep": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإبقاء على %1$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ behalten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener %1$@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نگه داشتن %1$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantieni %1$@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оставить %1$@"
+          }
+        }
+      }
+    },
+    "telegram_replace_kept": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم الإبقاء على Telegram الخاص بـ %1$@. سجّل الدخول إلى Telegram بذلك الحساب لربط هذا الهاتف."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Telegram von %1$@ wurde behalten. Melde dich mit diesem Konto bei Telegram an, um dieses Handy zu verbinden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kept %1$@'s Telegram. Sign in to Telegram with that account to connect this phone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se mantuvo el Telegram de %1$@. Inicia sesión en Telegram con esa cuenta para conectar este teléfono."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram ‏%1$@ نگه داشته شد. برای اتصال این گوشی با همان حساب وارد Telegram شوید."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantenuto il Telegram di %1$@. Accedi a Telegram con quell'account per collegare questo telefono."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram %1$@ сохранён. Войдите в Telegram с этим аккаунтом, чтобы подключить этот телефон."
+          }
+        }
+      }
+    },
+    "telegram_replace_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استخدام حساب Telegram آخر؟"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderes Telegram-Konto verwenden?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use another Telegram account?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Usar otra cuenta de Telegram?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "از حساب Telegram دیگری استفاده شود؟"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usare un altro account Telegram?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Использовать другой аккаунт Telegram?"
+          }
+        }
+      }
+    },
     "telegram_replaced_account": {
       "extractionState": "manual",
       "localizations": {
@@ -17871,6 +18623,429 @@
           "stringUnit": {
             "state": "translated",
             "value": "Предпочитаете отдельный аккаунт Telegram?"
+          }
+        }
+      }
+    },
+    "telegram_sign_in_button": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسجيل الدخول باستخدام Telegram"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Telegram anmelden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in with Telegram"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar sesión con Telegram"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ورود با Telegram"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accedi con Telegram"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Войти через Telegram"
+          }
+        }
+      }
+    },
+    "telegram_sign_in_denied": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تسمح بتسجيل الدخول في Telegram."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast die Anmeldung in Telegram nicht erlaubt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You didn't allow the sign-in in Telegram."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No permitiste el inicio de sesión en Telegram."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ورود را در Telegram اجازه ندادید."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non hai consentito l'accesso in Telegram."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вы не разрешили вход в Telegram."
+          }
+        }
+      }
+    },
+    "telegram_sign_in_no_app": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر فتح Telegram على هذا الهاتف."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram konnte auf diesem Handy nicht geöffnet werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't open Telegram on this phone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir Telegram en este teléfono."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram روی این گوشی باز نشد."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile aprire Telegram su questo telefono."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось открыть Telegram на этом телефоне."
+          }
+        }
+      }
+    },
+    "telegram_sign_in_open_again": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح Telegram مرة أخرى"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram erneut öffnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Telegram again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Telegram de nuevo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باز کردن دوبارهٔ Telegram"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri di nuovo Telegram"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть Telegram снова"
+          }
+        }
+      }
+    },
+    "telegram_sign_in_unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسجيل الدخول باستخدام Telegram غير متاح على هذا الخادم."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Anmeldung mit Telegram ist auf diesem Server nicht verfügbar."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram sign-in isn't available on this server."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El inicio de sesión con Telegram no está disponible en este servidor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ورود با Telegram روی این سرور در دسترس نیست."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'accesso con Telegram non è disponibile su questo server."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вход через Telegram недоступен на этом сервере."
+          }
+        }
+      }
+    },
+    "telegram_sign_in_wait_allow": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أجب الآن في Telegram لتسجيل الدخول على هذا الهاتف: اضغط على «السماح» أو على الحساب الذي تريد استخدامه."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antworte jetzt in Telegram, um dich auf diesem Handy anzumelden: Tippe auf Erlauben oder auf das gewünschte Konto."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now answer in Telegram to sign in on this phone: tap Allow, or the account to use."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora responde en Telegram para iniciar sesión en este teléfono: toca Permitir o la cuenta que quieras usar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حالا در Telegram پاسخ دهید تا در این گوشی وارد شوید: روی «اجازه» یا حساب موردنظر بزنید."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ora rispondi in Telegram per accedere su questo telefono: tocca Consenti o l'account da usare."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Теперь ответьте в Telegram, чтобы войти на этом телефоне: нажмите «Разрешить» или нужный аккаунт."
+          }
+        }
+      }
+    },
+    "telegram_sign_in_wait_start": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح Telegram بوت Cablegram. اضغط على «السماح» هناك (إذا عرض Telegram زر «ابدأ» أولاً، فاضغط عليه)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram hat den Cablegram-Bot geöffnet. Tippe dort auf Erlauben (zeigt Telegram zuerst Starten, tippe darauf)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram opened the Cablegram bot. Tap Allow there (if Telegram shows a Start button first, tap it)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram abrió el bot de Cablegram. Toca Permitir allí (si Telegram muestra antes Iniciar, tócalo)."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram ربات Cablegram را باز کرد. آنجا روی «اجازه» بزنید (اگر Telegram اول دکمهٔ «شروع» را نشان داد، روی آن بزنید)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram ha aperto il bot di Cablegram. Tocca Consenti (se Telegram mostra prima Avvia, toccalo)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram открыл бот Cablegram. Нажмите там «Разрешить» (если Telegram сначала покажет «Запустить», нажмите её)."
+          }
+        }
+      }
+    },
+    "telegram_sign_in_wait_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أكِّد في Telegram"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Telegram bestätigen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm in Telegram"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirma en Telegram"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در Telegram تأیید کنید"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conferma in Telegram"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подтвердите в Telegram"
+          }
+        }
+      }
+    },
+    "telegram_sign_up_subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باستخدام حسابك على Telegram"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit deinem Telegram-Konto"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With your Telegram account"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con tu cuenta de Telegram"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "با حساب Telegram شما"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con il tuo account Telegram"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С вашим аккаунтом Telegram"
           }
         }
       }

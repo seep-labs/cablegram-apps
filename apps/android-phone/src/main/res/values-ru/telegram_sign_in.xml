@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sign in with Telegram on the phone, adding an email to a Telegram account, deleting it in Telegram, and replacing the account's Telegram. -->
+<resources>
+    <string name="telegram_sign_in_button">"Войти через Telegram"</string>
+    <string name="telegram_sign_in_wait_title">"Подтвердите в Telegram"</string>
+    <string name="telegram_sign_in_wait_start">"Telegram открыл бот Cablegram. Нажмите там «Разрешить» (если Telegram сначала покажет «Запустить», нажмите её)."</string>
+    <string name="telegram_sign_in_wait_allow">"Теперь ответьте в Telegram, чтобы войти на этом телефоне: нажмите «Разрешить» или нужный аккаунт."</string>
+    <string name="telegram_sign_in_open_again">"Открыть Telegram снова"</string>
+    <string name="telegram_sign_in_denied">"Вы не разрешили вход в Telegram."</string>
+    <string name="telegram_sign_in_unavailable">"Вход через Telegram недоступен на этом сервере."</string>
+    <string name="telegram_sign_in_no_app">"Не удалось открыть Telegram на этом телефоне."</string>
+    <string name="telegram_sign_up_subtitle">"С вашим аккаунтом Telegram"</string>
+    <string name="add_email_title">"Добавьте email"</string>
+    <string name="add_email_body">"У вашего аккаунта нет email. Добавьте его, чтобы входить, даже если потеряете доступ к Telegram."</string>
+    <string name="add_email_code_sent">"Мы отправили 6-значный код на %1$s."</string>
+    <string name="add_email_confirm">"Добавить email"</string>
+    <string name="add_email_not_now">"Не сейчас"</string>
+    <string name="add_email_in_use">"Этот email уже используется другим аккаунтом Cablegram."</string>
+    <string name="add_email_done">"%1$s теперь email вашего аккаунта."</string>
+    <string name="delete_account_telegram_hint">"У вашего аккаунта нет email, поэтому подтверждение идёт в боте Cablegram в Telegram: нажмите там «Удалить аккаунт» (если Telegram сначала покажет «Запустить», нажмите её)."</string>
+    <string name="delete_account_telegram_button">"Подтвердить в Telegram"</string>
+    <string name="delete_account_telegram_waiting">"Ждём, пока вы нажмёте «Удалить аккаунт» в Telegram…"</string>
+    <string name="delete_account_telegram_failed">"Не получилось или заняло слишком много времени. Попробуйте ещё раз."</string>
+    <string name="telegram_replace_title">"Использовать другой аккаунт Telegram?"</string>
+    <string name="telegram_replace_body">"Этот аккаунт Cablegram использует Telegram %1$s. Подключение %2$s заменит его: телевизоры, вошедшие как %1$s, выйдут из Telegram, а видео из канала библиотеки %1$s станут недоступны."</string>
+    <string name="telegram_replace_keep">"Оставить %1$s"</string>
+    <string name="telegram_replace_anyway">"Всё равно подключить"</string>
+    <string name="telegram_replace_kept">"Telegram %1$s сохранён. Войдите в Telegram с этим аккаунтом, чтобы подключить этот телефон."</string>
+</resources>

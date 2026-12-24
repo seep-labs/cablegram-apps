@@ -42,6 +42,22 @@ paths:
       responses:
         "200":
           description: Current state
+  /api/auth/telegram/start:
+    post:
+      security: []
+      summary: Phone or web remote starts "Sign in with Telegram" (see telegram-tv-sign-in.md section 8)
+      responses:
+        "201":
+          description: Bot deep link and poll token
+  /api/auth/telegram/status/{id}:
+    get:
+      security: []
+      summary: Poll a phone Telegram sign-in (pending, waiting_confirm, denied, expired, signed_in, signup_required)
+      responses:
+        "200":
+          description: Current state; tokens or a sign-up ticket once allowed
+        "410":
+          description: The result was already handed out
   /api/telegram/bot/link-start:
     post:
       summary: Start linking the Cablegram Telegram bot to the household (see telegram-bot.md)

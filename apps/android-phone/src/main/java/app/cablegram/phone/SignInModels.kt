@@ -3,13 +3,44 @@ package app.cablegram.phone
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Spec 007: how this server lets people in. `google` is null when the server has no Google client (self-hosted). */
+/**
+ * Spec 007: how this server lets people in. `google` is null when the server has no Google client (self-hosted);
+ * `telegramBot` is null when it has no Cablegram bot, and then Sign in with Telegram is not offered.
+ */
 @Serializable
 data class SignInMethods(
     val mode: String = "account",
     val google: GoogleMethod? = null,
     @SerialName("email_code") val emailCode: Boolean = true,
+    @SerialName("telegram_bot") val telegramBot: TelegramBotMethod? = null,
 )
+
+@Serializable
+data class TelegramBotMethod(val username: String)
+
+/** `POST /api/auth/telegram/start` (and the deletion twin): the bot link to open, and the token to poll with. */
+@Serializable
+data class TelegramBotStart(
+    val id: String,
+    @SerialName("deep_link") val deepLink: String,
+    @SerialName("poll_token") val pollToken: String,
+    @SerialName("expires_at") val expiresAt: String = "",
+)
+
+/** One look at a Telegram sign-in: the person still has to press Start or Allow, or it ended. */
+sealed interface TelegramSignInPoll {
+    /** [confirming]: Start was pressed, Allow not yet. */
+    data class Waiting(val confirming: Boolean) : TelegramSignInPoll
+    data object Denied : TelegramSignInPoll
+    /** Ten minutes passed, or the result was already collected. */
+    data object Expired : TelegramSignInPoll
+    /** No answer from the server: ask again. */
+    data object Offline : TelegramSignInPoll
+    data class Done(val result: SignInResult) : TelegramSignInPoll
+}
+
+/** One look at a deletion confirmed in Telegram: [Cancelled] is Cancel in the bot. */
+enum class TelegramDeletionPoll { Pending, Deleted, Cancelled, Expired, Offline }
 
 @Serializable
 data class GoogleMethod(@SerialName("client_id") val clientId: String)
@@ -101,7 +132,7 @@ data class LegalDocument(val version: String, val url: String)
 /** What a sign-in step returned: an account, or a new person who must first create one. */
 sealed interface SignInResult {
     data class SignedIn(val account: PhonePairResponse) : SignInResult
-    /** The email is proven (by code or Google) but has no account: show Create your account. */
+    /** The email (by code or Google) or the Telegram account is proven but has no account: show Create your account. [email] is empty for Telegram. */
     data class SignupRequired(val ticket: String, val email: String, val name: String?) : SignInResult
     /** [status] null: no answer (offline). [error] is the server's error code, e.g. `invalid_code`. */
     data class Failed(val status: Int?, val error: String?) : SignInResult
