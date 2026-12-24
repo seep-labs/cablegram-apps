@@ -1562,6 +1562,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         // Accounts without an email confirm in Telegram instead of with a mailed code.
         loadAccountEmail()
         telegramDeletionFailed = false
+        telegramDeletionCancelled = false
         accountDeletion.reset()
         rememberDeletionCodeSentTo(null)
         deletionCodeFailed = false
@@ -1613,6 +1614,9 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         private set
     var telegramDeletionFailed by mutableStateOf(false)
         private set
+    /** Cancel was tapped in the bot: the delete screen says that nothing was deleted. */
+    var telegramDeletionCancelled by mutableStateOf(false)
+        private set
     private var telegramDeletionJob: Job? = null
 
     /**
@@ -1622,6 +1626,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     fun deleteAccountWithTelegram(context: android.content.Context) {
         if (telegramDeletionWaiting) return
         telegramDeletionFailed = false
+        telegramDeletionCancelled = false
         telegramDeletionJob?.cancel()
         telegramDeletionJob = viewModelScope.launch {
             val started = catalog().startTelegramDeletion()
@@ -1644,7 +1649,10 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                             return@launch
                         }
                         // Cancel in the bot: the account stays, and the screen offers the button again.
-                        TelegramDeletionPoll.Cancelled -> return@launch
+                        TelegramDeletionPoll.Cancelled -> {
+                            telegramDeletionCancelled = true
+                            return@launch
+                        }
                         TelegramDeletionPoll.Pending, TelegramDeletionPoll.Offline -> delay(2_000)
                     }
                 }

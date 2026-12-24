@@ -229,7 +229,8 @@ function errorScreen(title: string, message: string, actions: Focusable[], back:
 let pairingRun = 0;
 
 /** "Pair this TV": the PIN in boxes, the QR code in a card. [canCancel] returns to the profiles of the accounts here. */
-async function pair(canCancel = profileEntries.length > 0) {
+/** `notice` says why the TV is back here, for example after its account was deleted. */
+async function pair(canCancel = profileEntries.length > 0, notice = "") {
   const run = ++pairingRun;
   if (!root.querySelector(".pairing")) loading("Getting a pairing code…");
   void api.server().catch(() => undefined);
@@ -238,7 +239,7 @@ async function pair(canCancel = profileEntries.length > 0) {
     session = await api.createDeviceSession(deviceName());
   } catch {
     if (run !== pairingRun) return;
-    const actions = [button("Try again", () => pair(canCancel))];
+    const actions = [button("Try again", () => pair(canCancel, notice))];
     if (store.serverUrl()) {
       actions.push(button("Return to Cablegram", () => { store.setServerUrl(null); void pair(false); }, "panel"));
     }
@@ -268,6 +269,7 @@ async function pair(canCancel = profileEntries.length > 0) {
   show([h("div", "pairing", undefined, [
     h("div", "pairing-text", undefined, [
       brandMark(),
+      ...(notice ? [h("div", "pairing-notice", notice)] : []),
       h("div", "screen-title", "Pair this TV"),
       h("div", "pairing-sub", "Scan the code with your phone’s camera, or type this PIN in the Cablegram app or at app.cablegram.app."),
       h("div", "pin-boxes ltr", undefined, session.pin.split("").map((d) => h("div", "pin-box", d))),
@@ -1847,7 +1849,7 @@ async function deleteAccountScreen(back: () => void = () => libraryScreen()) {
       new DiscoveryStore(account.sessionId, localStorage).clear();
       forgetAccount(account.sessionId, cfg ? Promise.resolve(cfg) : undefined);
       if (current?.account.sessionId === account.sessionId) current = null;
-      void pair(false);
+      void pair(false, "Your account was deleted.");
       return;
     }
     if (st === "cancelled") { status.textContent = "Cancelled in Telegram. Nothing was deleted."; return; }

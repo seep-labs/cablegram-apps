@@ -7,5 +7,6 @@
     <string name="tv_delete_account_scan">"لم تصلك رسالة من البوت؟ امسح هذا الرمز بهاتفك، ثم اضغط على «حذف الحساب» في Telegram."</string>
     <string name="tv_delete_account_cancelled">"أُلغي في Telegram. لم يُحذف شيء."</string>
     <string name="tv_delete_account_failed">"لم ينجح ذلك أو استغرق وقتًا طويلًا. لم يُحذف شيء."</string>
+    <string name="tv_account_deleted">"تم حذف حسابك."</string>
     <string name="tv_delete_account_scan_only">"امسح هذا الرمز بهاتفك، ثم اضغط على «حذف الحساب» في Telegram. سيتم حذف الحساب ومكتبته وملفاته الشخصية وتسجيلات الدخول على أجهزة التلفاز. لا يمكن التراجع عن ذلك."</string>
 </resources>

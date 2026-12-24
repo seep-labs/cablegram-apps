@@ -4,7 +4,7 @@
     <string name="telegram_sign_in_button">"Iniciar sesión con Telegram"</string>
     <string name="telegram_sign_in_wait_title">"Confirma en Telegram"</string>
     <string name="telegram_sign_in_wait_start">"Telegram abrió el bot de Cablegram. Toca Permitir allí (si Telegram muestra antes Iniciar, tócalo)."</string>
-    <string name="telegram_sign_in_wait_allow">"Ahora responde en Telegram para iniciar sesión en este teléfono: toca Permitir o la cuenta que quieras usar."</string>
+    <string name="telegram_sign_in_wait_allow">"Ahora responde en Telegram para iniciar sesión en este teléfono: toca Permitir. Si aparecen varias cuentas, toca la que quieras usar."</string>
     <string name="telegram_sign_in_open_again">"Abrir Telegram de nuevo"</string>
     <string name="telegram_sign_in_denied">"No permitiste el inicio de sesión en Telegram."</string>
     <string name="telegram_sign_in_unavailable">"El inicio de sesión con Telegram no está disponible en este servidor."</string>
@@ -21,6 +21,8 @@
     <string name="delete_account_telegram_button">"Confirmar en Telegram"</string>
     <string name="delete_account_telegram_waiting">"Esperando a que toques Eliminar cuenta en Telegram…"</string>
     <string name="delete_account_telegram_failed">"No funcionó o tardó demasiado. Inténtalo de nuevo."</string>
+    <string name="delete_account_telegram_cancelled">"Cancelado en Telegram. No se eliminó nada."</string>
+    <string name="delete_account_removed_account_no_email">"Tu cuenta"</string>
     <string name="telegram_replace_title">"¿Usar otra cuenta de Telegram?"</string>
     <string name="telegram_replace_body">"Esta cuenta de Cablegram usa el Telegram de %1$s. Conectar %2$s lo sustituye: los televisores con la sesión de %1$s cierran Telegram y los vídeos del canal de biblioteca de %1$s dejan de estar disponibles."</string>
     <string name="telegram_replace_keep">"Mantener %1$s"</string>
