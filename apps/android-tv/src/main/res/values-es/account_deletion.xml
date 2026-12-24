@@ -7,5 +7,6 @@
     <string name="tv_delete_account_scan">"¿No llega el mensaje del bot? Escanea esto con tu teléfono y toca Eliminar cuenta en Telegram."</string>
     <string name="tv_delete_account_cancelled">"Cancelado en Telegram. No se eliminó nada."</string>
     <string name="tv_delete_account_failed">"No funcionó o tardó demasiado. No se eliminó nada."</string>
+    <string name="tv_account_deleted">"Tu cuenta se ha eliminado."</string>
     <string name="tv_delete_account_scan_only">"Escanea esto con tu teléfono y luego toca Eliminar cuenta en Telegram. Se eliminan la cuenta, su biblioteca, los perfiles y los inicios de sesión en TV. No se puede deshacer."</string>
 </resources>

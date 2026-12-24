@@ -757,7 +757,7 @@
     <string name="ui_sign_out_now_71de23" formatted="false">"Cerrar sesión ahora"</string>
     <string name="ui_sign_out_of_telegram_1f1dc3" formatted="false">"Cerrar sesión en Telegram"</string>
     <string name="ui_signed_in_again_00397a" formatted="false">"Sesión iniciada de nuevo."</string>
-    <string name="ui_signed_in_scan_the_tv_pin_to_pair_14c21b" formatted="false">"Sesión iniciada. Escanea el código del televisor para vincularlo."</string>
+    <string name="ui_signed_in_scan_the_tv_pin_to_pair_14c21b" formatted="false">"Sesión iniciada. Escanea el código QR del televisor o introduce su PIN para vincularlo."</string>
     <string name="ui_signed_in_the_previous_account_s_library_is_kept_aside_45bf31" formatted="false">"Sesión iniciada. La biblioteca de la cuenta anterior se conserva por separado en este teléfono."</string>
     <string name="ui_signed_in_to_telegram_but_setting_up_the_library_faile_297f32">"Sesión iniciada en Telegram, pero falló la configuración de la biblioteca: %1$s. Inténtalo de nuevo."</string>
     <string name="ui_signed_out_your_videos_stay_on_this_phone_73ffd6" formatted="false">"Sesión cerrada. Tus vídeos permanecen en este teléfono."</string>
@@ -997,7 +997,7 @@
     <string name="ui_your_phone_keeps_the_library_and_does_the_setup_e69ab1" formatted="false">"Tu teléfono guarda la biblioteca y hace la configuración."</string>
     <string name="ui_your_phone_number_login_code_and_password_go_straight__bc3e04" formatted="false">"Tu número de teléfono, código de acceso y contraseña se envían directamente a Telegram. Nunca se envían a los servidores de Cablegram ni se almacenan en ellos."</string>
     <string name="ui_your_provider_credentials_were_refused_update_them_in__aa1759" formatted="false">"El proveedor ha rechazado tus credenciales. Actualízalas en «Cuentas de subtítulos»."</string>
-    <string name="ui_your_session_expired_sign_in_again_to_keep_this_tv_con_46a834" formatted="false">"Tu sesión ha caducado. Inicia sesión de nuevo para mantener conectado este televisor."</string>
+    <string name="ui_your_session_expired_sign_in_again_to_keep_this_tv_con_46a834" formatted="false">"Se ha cerrado tu sesión. Inicia sesión de nuevo o crea una cuenta nueva si eliminaste la tuya."</string>
     <string name="ui_your_storage_is_already_connected_17b55e" formatted="false">"Tu almacenamiento ya está conectado."</string>
     <string name="ui_your_temporary_tv_fd49e9" formatted="false">"Tu televisor temporal"</string>
     <string name="ui_your_tv_can_play_this_with_sound_fda245" formatted="false">"Tu TV puede reproducir este vídeo con sonido. "</string>

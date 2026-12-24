@@ -757,7 +757,7 @@
     <string name="ui_sign_out_now_71de23" formatted="false">"Выйти сейчас"</string>
     <string name="ui_sign_out_of_telegram_1f1dc3" formatted="false">"Выйти из Telegram"</string>
     <string name="ui_signed_in_again_00397a" formatted="false">"Вход выполнен повторно."</string>
-    <string name="ui_signed_in_scan_the_tv_pin_to_pair_14c21b" formatted="false">"Вход выполнен. Отсканируйте код телевизора для подключения."</string>
+    <string name="ui_signed_in_scan_the_tv_pin_to_pair_14c21b" formatted="false">"Вход выполнен. Чтобы подключить телевизор, отсканируйте его QR-код или введите его PIN-код."</string>
     <string name="ui_signed_in_the_previous_account_s_library_is_kept_aside_45bf31" formatted="false">"Вход выполнен. Медиатека предыдущего аккаунта хранится отдельно на этом телефоне."</string>
     <string name="ui_signed_in_to_telegram_but_setting_up_the_library_faile_297f32">"Вход в Telegram выполнен, но настроить медиатеку не удалось: %1$s. Повторите попытку."</string>
     <string name="ui_signed_out_your_videos_stay_on_this_phone_73ffd6" formatted="false">"Вы вышли из аккаунта. Видео остаются на телефоне."</string>
@@ -997,7 +997,7 @@
     <string name="ui_your_phone_keeps_the_library_and_does_the_setup_e69ab1" formatted="false">"Телефон хранит медиатеку и используется для настройки."</string>
     <string name="ui_your_phone_number_login_code_and_password_go_straight__bc3e04" formatted="false">"Ваш номер телефона, код входа и пароль идут прямо к Telegram. Они никогда не отправляются и не хранятся на серверах Cablegram."</string>
     <string name="ui_your_provider_credentials_were_refused_update_them_in__aa1759" formatted="false">"Провайдер отклонил ваши учётные данные. Обновите их в разделе «Аккаунты субтитров»."</string>
-    <string name="ui_your_session_expired_sign_in_again_to_keep_this_tv_con_46a834" formatted="false">"Срок действия сеанса истёк. Войдите снова, чтобы сохранить подключение телевизора."</string>
+    <string name="ui_your_session_expired_sign_in_again_to_keep_this_tv_con_46a834" formatted="false">"Вы вышли из аккаунта. Войдите снова или создайте новый аккаунт, если удалили свой."</string>
     <string name="ui_your_storage_is_already_connected_17b55e" formatted="false">"Хранилище уже подключено."</string>
     <string name="ui_your_temporary_tv_fd49e9" formatted="false">"Ваш временный телевизор"</string>
     <string name="ui_your_tv_can_play_this_with_sound_fda245" formatted="false">"Телевизор может воспроизвести это видео со звуком. "</string>

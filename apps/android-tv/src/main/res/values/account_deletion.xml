@@ -7,5 +7,6 @@
     <string name="tv_delete_account_scan">"No message from the bot? Scan this with your phone, then tap Delete account in Telegram."</string>
     <string name="tv_delete_account_cancelled">"Cancelled in Telegram. Nothing was deleted."</string>
     <string name="tv_delete_account_failed">"That didn't work or took too long. Nothing was deleted."</string>
+    <string name="tv_account_deleted">"Your account was deleted."</string>
     <string name="tv_delete_account_scan_only">"Scan this with your phone, then tap Delete account in Telegram. The account, its library, profiles and TV sign-ins are deleted. This can\'t be undone."</string>
 </resources>

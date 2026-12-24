@@ -234,6 +234,7 @@ fun CablegramApp(viewModel: CablegramViewModel) {
                             reviewerSignIn = viewModel::reviewerSignIn,
                             offerTelegramSignIn = viewModel.telegramBotUsername != null,
                             onTelegramSignIn = { viewModel.startStandaloneTelegramSignIn(screen.session) },
+                            accountWasDeleted = viewModel.accountWasDeleted,
                         )
                     }
                 }
@@ -977,6 +978,7 @@ private fun PairingScreen(
     reviewerSignIn: suspend (String) -> String? = { null },
     offerTelegramSignIn: Boolean = false,
     onTelegramSignIn: () -> Unit = {},
+    accountWasDeleted: Boolean = false,
 ) {
     val ui = androidx.compose.ui.platform.LocalContext.current.resources
     var enteringServer by remember { mutableStateOf(false) }
@@ -1018,7 +1020,13 @@ private fun PairingScreen(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             BrandMark()
-            Spacer(Modifier.height(28.dp))
+            if (accountWasDeleted) {
+                Spacer(Modifier.height(14.dp))
+                Text(stringResource(R.string.tv_account_deleted), color = Warning, fontSize = 17.sp)
+                Spacer(Modifier.height(10.dp))
+            } else {
+                Spacer(Modifier.height(28.dp))
+            }
             Text(ui.getString(R.string.ui_pair_this_tv_a16f6b), color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
             Spacer(Modifier.height(8.dp))
             Text(ui.getString(R.string.ui_scan_the_code_with_your_phone_s_camera_or_type_this_pi_f54954), color = Muted, fontSize = 17.sp, lineHeight = 24.sp)

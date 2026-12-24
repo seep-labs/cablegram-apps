@@ -54170,43 +54170,43 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تم تسجيل الدخول. امسح رمز التلفزيون للربط."
+            "value": "تم تسجيل الدخول. للربط، امسح رمز QR الظاهر على التلفزيون أو أدخل رقم PIN الخاص به."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Angemeldet. Scanne den TV-Code zum Koppeln."
+            "value": "Angemeldet. Scanne den QR-Code des Fernsehers oder gib seine PIN ein, um ihn zu koppeln."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Signed in. Scan the TV PIN to pair."
+            "value": "Signed in. Scan the TV's QR code or enter its PIN to pair."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sesión iniciada. Escanea el código del televisor para vincularlo."
+            "value": "Sesión iniciada. Escanea el código QR del televisor o introduce su PIN para vincularlo."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "وارد حساب شدید. برای اتصال، کد تلویزیون را اسکن کنید."
+            "value": "وارد حساب شدید. برای اتصال، کد QR تلویزیون را اسکن کنید یا پین آن را وارد کنید."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accesso effettuato. Scansiona il codice della TV per associarla."
+            "value": "Accesso effettuato. Scansiona il codice QR della TV o inserisci il suo PIN per associarla."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вход выполнен. Отсканируйте код телевизора для подключения."
+            "value": "Вход выполнен. Чтобы подключить телевизор, отсканируйте его QR-код или введите его PIN-код."
           }
         }
       }
@@ -65591,43 +65591,43 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "انتهت صلاحية جلستك. سجّل الدخول مجددًا لإبقاء التلفاز متصلًا."
+            "value": "تم تسجيل خروجك. سجّل الدخول مجددًا، أو أنشئ حسابًا جديدًا إذا حذفت حسابك."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Sitzung ist abgelaufen. Melde dich erneut an, damit dieser Fernseher verbunden bleibt."
+            "value": "Du bist abgemeldet. Melde dich erneut an oder erstelle ein neues Konto, falls du deins gelöscht hast."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your session expired. Sign in again to keep this TV connected."
+            "value": "You're signed out. Sign in again, or create a new account if you deleted yours."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu sesión ha caducado. Inicia sesión de nuevo para mantener conectado este televisor."
+            "value": "Se ha cerrado tu sesión. Inicia sesión de nuevo o crea una cuenta nueva si eliminaste la tuya."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "نشست شما منقضی شده است. برای حفظ اتصال این تلویزیون، دوباره وارد حساب شوید."
+            "value": "از حساب خارج شده‌اید. دوباره وارد شوید یا اگر حسابتان را حذف کرده‌اید، حساب تازه‌ای بسازید."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La sessione è scaduta. Accedi di nuovo per mantenere questa TV associata."
+            "value": "La sessione è terminata. Accedi di nuovo o crea un nuovo account se hai eliminato il tuo."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Срок действия сеанса истёк. Войдите снова, чтобы сохранить подключение телевизора."
+            "value": "Вы вышли из аккаунта. Войдите снова или создайте новый аккаунт, если удалили свой."
           }
         }
       }

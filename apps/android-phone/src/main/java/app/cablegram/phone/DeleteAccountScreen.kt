@@ -67,7 +67,7 @@ internal fun DeleteAccountScreen(viewModel: PhoneViewModel) {
         ) {
             ScreenHeading(stringResource(R.string.delete_account_title), stringResource(R.string.delete_account_intro))
             SectionCard(stringResource(R.string.delete_account_removed_heading)) {
-                Bullet(R.string.delete_account_removed_account)
+                Bullet(if (viewModel.accountHasEmail == false) R.string.delete_account_removed_account_no_email else R.string.delete_account_removed_account)
                 Bullet(R.string.delete_account_removed_household)
                 Bullet(R.string.delete_account_removed_library)
                 Bullet(R.string.delete_account_removed_telegram)
@@ -165,6 +165,7 @@ private fun TelegramDeletion(viewModel: PhoneViewModel) {
             modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).maestro("delete_account_telegram"),
         ) { Text(stringResource(R.string.delete_account_telegram_button)) }
     }
+    if (viewModel.telegramDeletionCancelled) StatusNote(stringResource(R.string.delete_account_telegram_cancelled))
     if (viewModel.telegramDeletionFailed) StatusNote(stringResource(R.string.delete_account_telegram_failed))
 }
 

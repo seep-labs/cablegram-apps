@@ -757,7 +757,7 @@
     <string name="ui_sign_out_now_71de23" formatted="false">"همین حالا خارج شوید"</string>
     <string name="ui_sign_out_of_telegram_1f1dc3" formatted="false">"خروج از تلگرام"</string>
     <string name="ui_signed_in_again_00397a" formatted="false">"دوباره وارد حساب شدید."</string>
-    <string name="ui_signed_in_scan_the_tv_pin_to_pair_14c21b" formatted="false">"وارد حساب شدید. برای اتصال، کد تلویزیون را اسکن کنید."</string>
+    <string name="ui_signed_in_scan_the_tv_pin_to_pair_14c21b" formatted="false">"وارد حساب شدید. برای اتصال، کد QR تلویزیون را اسکن کنید یا پین آن را وارد کنید."</string>
     <string name="ui_signed_in_the_previous_account_s_library_is_kept_aside_45bf31" formatted="false">"وارد حساب شدید. کتابخانهٔ حساب قبلی به‌صورت جداگانه روی این گوشی نگه داشته می‌شود."</string>
     <string name="ui_signed_in_to_telegram_but_setting_up_the_library_faile_297f32">"ورود به تلگرام انجام شد، اما راه‌اندازی کتابخانه ناموفق بود: %1$s. دوباره تلاش کنید."</string>
     <string name="ui_signed_out_your_videos_stay_on_this_phone_73ffd6" formatted="false">"از حساب خارج شدید. ویدیوها روی این گوشی باقی می‌مانند."</string>
@@ -997,7 +997,7 @@
     <string name="ui_your_phone_keeps_the_library_and_does_the_setup_e69ab1" formatted="false">"کتابخانه و راه‌اندازی در گوشی شما مدیریت می‌شوند."</string>
     <string name="ui_your_phone_number_login_code_and_password_go_straight__bc3e04" formatted="false">"شمارهٔ تلفن، کد ورود و رمز عبور شما مستقیماً به تلگرام ارسال می‌شوند. این اطلاعات هرگز به سرورهای Cablegram فرستاده یا در آن‌ها ذخیره نمی‌شوند."</string>
     <string name="ui_your_provider_credentials_were_refused_update_them_in__aa1759" formatted="false">"اطلاعات ورود شما در سرویس زیرنویس پذیرفته نشد. آن‌ها را در «حساب‌های زیرنویس» به‌روز کنید."</string>
-    <string name="ui_your_session_expired_sign_in_again_to_keep_this_tv_con_46a834" formatted="false">"نشست شما منقضی شده است. برای حفظ اتصال این تلویزیون، دوباره وارد حساب شوید."</string>
+    <string name="ui_your_session_expired_sign_in_again_to_keep_this_tv_con_46a834" formatted="false">"از حساب خارج شده‌اید. دوباره وارد شوید یا اگر حسابتان را حذف کرده‌اید، حساب تازه‌ای بسازید."</string>
     <string name="ui_your_storage_is_already_connected_17b55e" formatted="false">"فضای ذخیره‌سازی شما از قبل متصل است."</string>
     <string name="ui_your_temporary_tv_fd49e9" formatted="false">"تلویزیون موقت شما"</string>
     <string name="ui_your_tv_can_play_this_with_sound_fda245" formatted="false">"تلویزیون شما می‌تواند این ویدیو را با صدا پخش کند. "</string>
