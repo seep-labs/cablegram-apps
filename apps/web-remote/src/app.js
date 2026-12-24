@@ -350,7 +350,7 @@ async function renderSignIn(error = "", email = "") {
   const telegramSlot = h("div", { class: "telegram-slot" });
   const input = h("input", { type: "email", autocomplete: "email", placeholder: "Email", required: true, "aria-label": "Email", value: email });
   const submit = h("button", { class: "primary wide", type: "submit" }, "Email me a code");
-  const errorLine = h("p", { class: "error", role: "alert" }, error);
+  const errorLine = h("p", { class: "error", role: "alert" });
   const form = h("form", {
     onsubmit: async (event) => {
       event.preventDefault();
@@ -370,6 +370,8 @@ async function renderSignIn(error = "", email = "") {
   signinPage(
     h("h1", {}, "Cablegram Remote"),
     h("p", {}, "Choose videos and control your TV from this phone."),
+    // Why the last attempt ended: at the top, as the form is below the fold on a phone.
+    error && h("p", { class: "error", role: "alert" }, error),
     apps,
     apps && h("h2", {}, "Or use Cablegram in this browser"),
     googleSlot,
@@ -426,7 +428,8 @@ async function renderTelegramWait() {
       if (!telegramWait) return; // cancelled meanwhile
       switch (result?.status) {
         case "waiting_confirm":
-          steps.textContent = "Now tap Allow in Telegram to sign in here.";
+          // One account: Allow. Several using this Telegram: the bot shows a button for each instead.
+          steps.textContent = "Now answer in Telegram to sign in here: tap Allow, or the account to use.";
           break;
         case "denied":
           renderSignIn("You didn't allow the sign-in in Telegram.");
@@ -671,6 +674,9 @@ async function start() {
   startPolling();
 }
 
+/** The library changed under an open sheet (a new account's "Add an email" opens before the first answer): draw it once closed. */
+let redrawAfterSheet = false;
+
 /** Redraws only when the library changed, and never under an open sheet or a search being typed. */
 async function refreshLibrary() {
   const before = JSON.stringify([state.library, state.libraryError]);
@@ -683,8 +689,10 @@ async function refreshLibrary() {
   }
   const first = !state.loaded;
   state.loaded = true;
-  if (state.tab !== "library" || document.getElementById("sheet")) return;
-  if (first || JSON.stringify([state.library, state.libraryError]) !== before) render();
+  if (!first && JSON.stringify([state.library, state.libraryError]) === before) return;
+  if (state.tab !== "library") return;
+  if (document.getElementById("sheet")) redrawAfterSheet = true;
+  else render();
 }
 
 /** Updates only the TV requests and Telegram parts of the page, and only when they changed: a full redraw would wipe a code being typed. */
@@ -864,7 +872,7 @@ function openAddEmail(suggested = false) {
           submit.disabled = false;
         }
       },
-    }, input, submit), errorLine, suggested && h("button", { class: "wide", onclick: closeSheet }, "Not now"));
+    }, input, submit), errorLine, suggested && h("button", { class: "wide", onclick: dismissSheet }, "Not now"));
     input.focus();
   };
   const askCode = (address) => {
@@ -902,10 +910,10 @@ function openAddEmail(suggested = false) {
 function openSheet(...children) {
   closeSheet();
   const sheet = h("div", { class: "sheet", role: "dialog", "aria-modal": "true" },
-    h("button", { class: "close", "aria-label": "Close", onclick: closeSheet }, icon("close")),
+    h("button", { class: "close", "aria-label": "Close", onclick: dismissSheet }, icon("close")),
     ...children,
   );
-  const scrim = h("div", { id: "sheet", class: "scrim", onclick: (e) => { if (e.target === scrim) closeSheet(); } }, sheet);
+  const scrim = h("div", { id: "sheet", class: "scrim", onclick: (e) => { if (e.target === scrim) dismissSheet(); } }, sheet);
   document.body.append(scrim);
   document.body.classList.add("locked");
 }
@@ -913,6 +921,14 @@ function openSheet(...children) {
 function closeSheet() {
   document.getElementById("sheet")?.remove();
   document.body.classList.remove("locked");
+}
+
+/** The person closed the sheet: also draws what changed under it. */
+function dismissSheet() {
+  closeSheet();
+  if (!redrawAfterSheet) return;
+  redrawAfterSheet = false;
+  if (state.tab === "library") render();
 }
 
 // ---- Library ----
@@ -1300,7 +1316,7 @@ function offerPendingPair() {
     h("p", {}, `${link.tv} will show your library, and this phone can control it. Only connect a TV you can see in front of you.`),
     connect,
     errorLine,
-    h("button", { class: "wide", onclick: () => { clearPendingPair(tabStore); closeSheet(); } }, "Not now"),
+    h("button", { class: "wide", onclick: () => { clearPendingPair(tabStore); dismissSheet(); } }, "Not now"),
   );
 }
 
@@ -1430,7 +1446,7 @@ function telegramHelp() {
 // ---- Boot ----
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") dismissSheet(); });
 addEventListener("pagehide", stopTracking);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) telegramWait?.check(); // back from Telegram: no need to wait for the next poll

@@ -1,0 +1,18 @@
+# Web remote: a new Telegram account that skips "Add an email" sees its (empty) library, not "Loading your library…".
+# Start the mock first: node test/e2e/mock-control-plane.mjs
+# Run: maestro test --platform web test/e2e/telegram-add-email-later.yaml
+url: http://localhost:8099
+---
+- openLink: http://localhost:8099
+- tapOn: Sign in with Telegram
+- extendedWaitUntil:
+    visible: "Create your account"
+    timeout: 15000
+- tapOn:
+    id: agree
+- tapOn: Create account
+- assertVisible: "Add an email"
+- tapOn: Not now
+- assertNotVisible: "Add an email"
+- assertVisible: "Your library is empty.*"
+- assertNotVisible: "Loading your library.*"
