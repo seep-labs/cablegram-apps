@@ -129,7 +129,7 @@ function message(error) {
 /** A 401 that the refresh token couldn't fix has already cleared the session: go back to sign-in. */
 function signedOut(error) {
   if (!(error instanceof ApiError) || error.status !== 401 || api.signedIn) return false;
-  renderSignIn("Please sign in again.");
+  renderSignIn("You're signed out. Sign in again, or create a new account if you deleted yours.");
   return true;
 }
 
@@ -1263,7 +1263,7 @@ function telegramHelp() {
     h("h2", {}, "Telegram"),
     link.linked
       ? h("p", {}, `Connected as ${link.display_name}. Your TV plays videos from your Telegram library.`)
-      : h("p", {}, "Telegram isn't connected yet. On your TV, open Settings and choose “Connect Telegram on this TV”, then scan the code with the Telegram app on this phone."),
+      : h("p", {}, "Your TV isn't connected to Telegram yet. On the TV, open Settings and choose “Connect Telegram on this TV”, then scan the code with the Telegram app on your phone."),
   ];
 }
 

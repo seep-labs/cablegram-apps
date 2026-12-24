@@ -806,6 +806,9 @@ class CablegramViewModel @JvmOverloads constructor(
     var accountDeletion by mutableStateOf<TvAccountDeletion?>(null)
         private set
     private var accountDeletionJob: Job? = null
+    /** The account was just deleted: the pairing screen says so, until the TV is paired again. */
+    var accountWasDeleted by mutableStateOf(false)
+        private set
 
     /**
      * Delete an account without an email (store rules want deletion in the app). This TV's own Telegram session presses
@@ -833,6 +836,8 @@ class CablegramViewModel @JvmOverloads constructor(
                 when (runCatching { api.deleteAccountTelegramStatus(del.id, del.pollToken) }.getOrNull()) {
                     "deleted" -> {
                         accountDeletion = null
+                        // With other accounts on this TV it goes on with those, without a pairing screen.
+                        accountWasDeleted = !sharedTv
                         telegram.wipeDiscovery(acc)
                         unpairFromHere()
                         return@launch
@@ -1923,6 +1928,7 @@ class CablegramViewModel @JvmOverloads constructor(
     }
 
     private suspend fun loadProfiles() {
+        accountWasDeleted = false
         val accounts = authStore.getAccounts()
         accountCredentials = accounts
         if (accounts.isEmpty()) {

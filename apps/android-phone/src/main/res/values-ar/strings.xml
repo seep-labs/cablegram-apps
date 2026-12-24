@@ -757,7 +757,7 @@
     <string name="ui_sign_out_now_71de23" formatted="false">"تسجيل الخروج الآن"</string>
     <string name="ui_sign_out_of_telegram_1f1dc3" formatted="false">"تسجيل الخروج من Telegram"</string>
     <string name="ui_signed_in_again_00397a" formatted="false">"تم تسجيل الدخول مجددًا."</string>
-    <string name="ui_signed_in_scan_the_tv_pin_to_pair_14c21b" formatted="false">"تم تسجيل الدخول. امسح رمز التلفزيون للربط."</string>
+    <string name="ui_signed_in_scan_the_tv_pin_to_pair_14c21b" formatted="false">"تم تسجيل الدخول. للربط، امسح رمز QR الظاهر على التلفزيون أو أدخل رقم PIN الخاص به."</string>
     <string name="ui_signed_in_the_previous_account_s_library_is_kept_aside_45bf31" formatted="false">"تم تسجيل الدخول. تُحفظ مكتبة الحساب السابق منفصلة على هذا الهاتف."</string>
     <string name="ui_signed_in_to_telegram_but_setting_up_the_library_faile_297f32">"تم الدخول إلى Telegram، لكن إعداد المكتبة فشل: %1$s. حاول مجددًا."</string>
     <string name="ui_signed_out_your_videos_stay_on_this_phone_73ffd6" formatted="false">"تم تسجيل الخروج. تبقى الفيديوهات على الهاتف."</string>
@@ -997,7 +997,7 @@
     <string name="ui_your_phone_keeps_the_library_and_does_the_setup_e69ab1" formatted="false">"هاتفك يحتفظ بالمكتبة ويقوم بالتجهيز"</string>
     <string name="ui_your_phone_number_login_code_and_password_go_straight__bc3e04" formatted="false">"يُرسل رقم هاتفك ورمز تسجيل الدخول وكلمة المرور مباشرة إلى Telegram. ولا تُرسل أبدًا إلى خوادم Cablegram أو تُخزّن عليها."</string>
     <string name="ui_your_provider_credentials_were_refused_update_them_in__aa1759" formatted="false">"رُفضت بيانات الدخول لدى مزوّد الخدمة. حدّثها في «حسابات الترجمة»."</string>
-    <string name="ui_your_session_expired_sign_in_again_to_keep_this_tv_con_46a834" formatted="false">"انتهت صلاحية جلستك. سجّل الدخول مجددًا لإبقاء التلفاز متصلًا."</string>
+    <string name="ui_your_session_expired_sign_in_again_to_keep_this_tv_con_46a834" formatted="false">"تم تسجيل خروجك. سجّل الدخول مجددًا، أو أنشئ حسابًا جديدًا إذا حذفت حسابك."</string>
     <string name="ui_your_storage_is_already_connected_17b55e" formatted="false">"مخزنك متصل بالفعل"</string>
     <string name="ui_your_temporary_tv_fd49e9" formatted="false">"تلفازك المؤقت"</string>
     <string name="ui_your_tv_can_play_this_with_sound_fda245" formatted="false">"يمكن لتلفازك تشغيل هذا الفيديو مع الصوت. "</string>
