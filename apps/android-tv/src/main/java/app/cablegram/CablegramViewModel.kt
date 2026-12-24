@@ -16,6 +16,7 @@ import app.cablegram.data.AccountCredential
 import app.cablegram.data.ApiException
 import app.cablegram.data.AuthStore
 import app.cablegram.data.DeviceSession
+import app.cablegram.data.TvAccountDeletion
 import app.cablegram.data.CablegramApi
 import app.cablegram.data.LibraryAds
 import app.cablegram.data.PairLog
@@ -798,23 +799,61 @@ class CablegramViewModel @JvmOverloads constructor(
         }
     }
 
+    /** True when the open account has no email (made with Telegram on a TV): it can be deleted from here, in Telegram. */
+    var telegramOnlyAccount by mutableStateOf(false)
+        private set
+    /** Deleting the open account, confirmed with Delete account in the Cablegram bot; null when not deleting. */
+    var accountDeletion by mutableStateOf<TvAccountDeletion?>(null)
+        private set
+    private var accountDeletionJob: Job? = null
+
+    /**
+     * Delete an account without an email (store rules want deletion in the app). This TV's own Telegram session presses
+     * Start in the Cablegram bot; the bot then asks the owner Delete account / Cancel. The screen also shows the bot link
+     * as a QR code, for when this TV holds no Telegram session. Waits up to 5 minutes, then gives up.
+     */
     fun deleteTelegramOnlyAccount() {
         val currentToken = token ?: return
         val acc = sessionId ?: return
-        viewModelScope.launch {
-            val del = runCatching { api.deleteAccountTelegramStart(currentToken) }.getOrNull() ?: return@launch
-            runCatching { telegram.sendBotStart(del.botUsername, del.startParam) }
-            repeat(30) {
-                delay(2000)
-                val st = runCatching { api.deleteAccountTelegramStatus(del.id, del.pollToken) }.getOrNull()
-                if (st == "deleted") {
-                    telegram.wipeDiscovery(acc)
-                    unpairFromHere()
-                    return@launch
-                }
-                if (st == "expired") return@launch
+        if (accountDeletion is TvAccountDeletion.Waiting) return
+        accountDeletionJob?.cancel()
+        accountDeletionJob = viewModelScope.launch {
+            val del = runCatching { api.deleteAccountTelegramStart(currentToken) }.getOrNull()
+            if (del == null) {
+                accountDeletion = TvAccountDeletion.Failed
+                return@launch
             }
+            val link = "https://t.me/${del.botUsername}?start=${del.startParam}"
+            accountDeletion = TvAccountDeletion.Waiting(link)
+            // Without a Telegram session on this TV nothing reaches the bot: the screen then asks for the QR code instead.
+            val sent = runCatching { telegram.sendBotStart(del.botUsername, del.startParam) }.getOrDefault(false)
+            if (sent) accountDeletion = TvAccountDeletion.Waiting(link, sentByTv = true)
+            repeat(150) {
+                delay(2000)
+                when (runCatching { api.deleteAccountTelegramStatus(del.id, del.pollToken) }.getOrNull()) {
+                    "deleted" -> {
+                        accountDeletion = null
+                        telegram.wipeDiscovery(acc)
+                        unpairFromHere()
+                        return@launch
+                    }
+                    "cancelled" -> {
+                        accountDeletion = TvAccountDeletion.Cancelled
+                        return@launch
+                    }
+                    "expired" -> {
+                        accountDeletion = TvAccountDeletion.Failed
+                        return@launch
+                    }
+                }
+            }
+            accountDeletion = TvAccountDeletion.Failed
         }
+    }
+
+    fun cancelAccountDeletion() {
+        accountDeletionJob?.cancel()
+        accountDeletion = null
     }
 
     /** Null when the code was accepted (polling then finishes the pairing), otherwise what to tell the reviewer. */
@@ -1165,10 +1204,19 @@ class CablegramViewModel @JvmOverloads constructor(
     fun showSessionActions() {
         if (screen is ScreenState.ProfilePicker) leaveCastPicker()
         librarySyncJob?.cancel()
+        accountDeletion = null
         if (profiles.isNotEmpty()) screen = ScreenState.SessionActions(profiles)
+        // Delete account is offered for an account without an email; others delete on the phone or the web page.
+        val currentToken = token ?: return
+        telegramOnlyAccount = false
+        viewModelScope.launch {
+            val me = runCatching { api.meOverview(currentToken) }.getOrNull() ?: return@launch
+            if (token == currentToken) telegramOnlyAccount = me.email == null && me.telegramUserId != null
+        }
     }
 
     fun closeSessionActions() {
+        cancelAccountDeletion()
         if (cachedVideos.isNotEmpty()) {
             screen = ScreenState.Library
             startLibrarySync()
