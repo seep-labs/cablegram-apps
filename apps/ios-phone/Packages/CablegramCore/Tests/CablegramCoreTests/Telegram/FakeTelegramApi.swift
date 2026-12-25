@@ -56,6 +56,9 @@ final class FakeTelegramApi: TelegramApi, @unchecked Sendable {
         var user = TgUser(id: 42, displayName: "Test User")
         var failNext: TgError?
         var failReadsRemaining = 0
+        var readFailure = TgError(code: 400, name: "Failed to read the file")
+        var failDownloadsRemaining = 0
+        var fileRequests = 0
         var createdChannelId: Int64 = -1001
         var onConfirm: (@Sendable () -> Void)?
         var recommendedBots: [RecommendedLibraryBot] = []
@@ -91,6 +94,10 @@ final class FakeTelegramApi: TelegramApi, @unchecked Sendable {
     var user: TgUser { get { read(\.user) } set { write(\.user, newValue) } }
     var failNext: TgError? { get { read(\.failNext) } set { write(\.failNext, newValue) } }
     var failReadsRemaining: Int { get { read(\.failReadsRemaining) } set { write(\.failReadsRemaining, newValue) } }
+    var readFailure: TgError { get { read(\.readFailure) } set { write(\.readFailure, newValue) } }
+    var failDownloadsRemaining: Int { get { read(\.failDownloadsRemaining) } set { write(\.failDownloadsRemaining, newValue) } }
+    /// How often `file` was asked: tells a test that a waiting reader has looked again.
+    var fileRequests: Int { read(\.fileRequests) }
     var createdChannelId: Int64 { get { read(\.createdChannelId) } set { write(\.createdChannelId, newValue) } }
     /// What confirming a login link adds to `sessions` (the device the link came from).
     var onConfirm: (@Sendable () -> Void)? { get { read(\.onConfirm) } set { write(\.onConfirm, newValue) } }
@@ -209,9 +216,14 @@ final class FakeTelegramApi: TelegramApi, @unchecked Sendable {
         try record("deleteMessages:\(chatId):\(messageIds.map(String.init).joined(separator: ", "))")
     }
 
-    func file(_ fileId: Int) async throws -> TgFile { try mutate { state in try Self.stored(state, fileId) } }
+    func file(_ fileId: Int) async throws -> TgFile { try mutate { state in state.fileRequests += 1; return try Self.stored(state, fileId) } }
     func download(fileId: Int, offset: Int64, limit: Int64) async throws {
         try record("download:\(fileId)@\(offset)+\(limit)")
+        let refused = mutate { state -> Bool in
+            if state.failDownloadsRemaining > 0 { state.failDownloadsRemaining -= 1; return true }
+            return false
+        }
+        if refused { throw TgError(code: 500, name: "INTERNAL") }
         // Starting a download somewhere else moves TDLib's contiguous window there.
         try mutate { state in
             var f = try Self.stored(state, fileId)
@@ -223,7 +235,7 @@ final class FakeTelegramApi: TelegramApi, @unchecked Sendable {
             if state.failReadsRemaining > 0 { state.failReadsRemaining -= 1; return true }
             return false
         }
-        if failing { throw TgError(code: 400, name: "Failed to read the file") }
+        if failing { throw readFailure }
         let bytes = try mutate { state -> Data in
             guard let data = state.content[fileId] else { throw TgError(code: 404, name: "NO_CONTENT") }
             return data
