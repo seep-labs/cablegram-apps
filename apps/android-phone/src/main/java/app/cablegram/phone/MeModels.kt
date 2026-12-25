@@ -67,6 +67,8 @@ data class PendingApproval(
     @SerialName("shared_tv") val sharedTv: Boolean = false,
     /** Not sent by the server: [ApprovalKind.Profile] items are built from [PendingProfileRequest]. */
     val kind: ApprovalKind = ApprovalKind.Playback,
+    /** The code on the joining phone's screen (phone joins only); null from a server that does not send it. */
+    val joinCode: String? = null,
 )
 
 /** What a TV or another phone is waiting for: a private title to play, a profile to open, or a phone join request. */
@@ -77,6 +79,7 @@ enum class ApprovalKind { Playback, Profile, PhoneJoin }
 data class PendingJoinRequest(
     val id: String,
     @SerialName("device_name") val deviceName: String = "Phone",
+    @SerialName("short_code") val shortCode: String? = null,
     @SerialName("expires_at") val expiresAt: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
 ) {
@@ -86,6 +89,7 @@ data class PendingJoinRequest(
         expiresAt = expiresAt,
         tvName = deviceName,
         kind = ApprovalKind.PhoneJoin,
+        joinCode = shortCode?.takeIf { it.isNotBlank() },
     )
 }
 

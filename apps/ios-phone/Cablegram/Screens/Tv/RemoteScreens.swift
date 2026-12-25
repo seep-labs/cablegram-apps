@@ -176,18 +176,23 @@ struct ApprovalCard: View {
         let tv = viewModel.tv!
         if let approval = tv.pendingApprovals.first {
             let profile = approval.kind == .profile
+            let join = approval.kind == .phoneJoin
             VStack(alignment: .leading, spacing: 8) {
                 Text(tv.pendingApprovals.count > 1 ? L("ui_tv_approval_requests_f2f42a", "\(tv.pendingApprovals.count)")
-                     : profile ? L("ui_wants_to_open_a_profile_56a29f", (approval.tvName ?? "").isEmpty ? L("ui_a_tv_bf791d") : approval.tvName!) : L("ui_tv_playback_approval_4438c0"))
+                     : profile ? L("ui_wants_to_open_a_profile_56a29f", (approval.tvName ?? "").isEmpty ? L("ui_a_tv_bf791d") : approval.tvName!)
+                     : L(join ? "join_request_title" : "ui_tv_playback_approval_4438c0"))
                     .font(PhoneFont.labelMedium).foregroundStyle(Color.phoneAccent)
-                Text((approval.title ?? "").isEmpty ? L(profile ? "ui_a_profile_c3d18a" : "ui_a_private_title_wants_to_play_on_the_tv_840767") : approval.title!)
+                Text((approval.title ?? "").isEmpty ? L(profile ? "ui_a_profile_c3d18a" : join ? "join_request_new_phone" : "ui_a_private_title_wants_to_play_on_the_tv_840767") : approval.title!)
                     .font(PhoneFont.titleMedium).foregroundStyle(.white)
                 if profile && approval.sharedTv {
                     Text(key: "ui_other_accounts_use_this_tv_too_allow_it_only_if_you_ar_7a66a8").font(.system(.caption)).foregroundStyle(Color.phoneMuted)
                 }
+                if join {
+                    Text(Approvals.joinHint(approval)).font(.system(.subheadline)).foregroundStyle(.white)
+                }
                 HStack(spacing: 10) {
                     Button { tv.respondToApproval(approval, approve: true, cancelNotification: Approvals.cancel) } label: {
-                        Text(key: profile ? "ui_allow_e213c1" : "ui_allow_once_168511").padding(.horizontal, 12)
+                        Text(key: profile || join ? "ui_allow_e213c1" : "ui_allow_once_168511").padding(.horizontal, 12)
                     }
                     .buttonStyle(PrimaryButtonStyle(minHeight: 44)).fixedSize().accessibilityIdentifier(MaestroIds.approvalAllow)
                     Button { tv.respondToApproval(approval, approve: false, cancelNotification: Approvals.cancel) } label: { Text(key: "ui_not_now_a0e63d").padding(.horizontal, 12) }

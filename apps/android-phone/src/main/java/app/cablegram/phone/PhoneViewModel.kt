@@ -842,8 +842,14 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         loadServerCapabilities()
         if (needsAccount) loadSignInOptions() else checkTerms()
         refreshPendingApprovals()
-        // One poller serves the notification and this list: ApprovalWatcher, in LanLibraryService.
+        // With a TV paired, one poller serves the notification and this list: ApprovalWatcher, in LanLibraryService.
         viewModelScope.launch { PrivateApprovals.pending.collect { pendingApprovals = it } }
+        // Without one, only a phone joining a self-hosted server can be waiting.
+        (application as? PhoneApplication)?.let { app ->
+            viewModelScope.launch {
+                checkWhileOpen(app.foreground, needed = { !paired && !needsAccount && serverCapabilities?.auth?.mode == "device" }, ::refreshPendingApprovals)
+            }
+        }
         // After the library channel was scanned (a newly connected account, say) bring this list in step with the household.
         viewModelScope.launch {
             PhoneTelegram.libraryScanned.collect {
@@ -983,7 +989,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                 status = when {
                     profile && approve -> uiText(R.string.ui_can_open_3f1941, approval.tvName ?: uiText(R.string.ui_the_tv_adfd45), what)
                     profile -> uiText(R.string.ui_won_t_open_b1de63, approval.tvName ?: uiText(R.string.ui_the_tv_adfd45), what)
-                    approval.kind == ApprovalKind.PhoneJoin -> if (approve) "$what can now use this server." else "$what was not allowed in."
+                    approval.kind == ApprovalKind.PhoneJoin -> uiText(if (approve) R.string.join_request_allowed else R.string.join_request_denied, what)
                     approve -> uiText(R.string.ui_playback_allowed_for_this_attempt_2fcc98)
                     else -> uiText(R.string.ui_playback_denied_270488)
                 }
@@ -992,6 +998,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                 status = when {
                     profile && approve -> uiText(R.string.ui_couldnt_allow_profile, what, reason)
                     profile -> uiText(R.string.ui_couldnt_deny_profile, what, reason)
+                    approval.kind == ApprovalKind.PhoneJoin -> uiText(R.string.join_request_failed, what, reason)
                     approve -> uiText(R.string.ui_couldnt_allow_playback, reason)
                     else -> uiText(R.string.ui_couldnt_deny_playback, reason)
                 }

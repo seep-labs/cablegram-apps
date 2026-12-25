@@ -231,8 +231,9 @@ test("device sign-in: server capabilities, setup code claim, join requests and s
 
   const pending = await api.pendingJoinRequests();
   assert.equal(pending.length, 1);
-  await api.answerJoinRequest("jr-2", true);
+  await api.answerJoinRequest("jr-2", true, pending[0].short_code);
   assert.equal(fetch.calls[5].url, "https://self.example.com/api/auth/join-requests/jr-2/approve");
+  assert.deepEqual(fetch.calls[5].body, { short_code: "654-321" });
 });
 
 test("a profile's subtitle look is read with the profiles and patched, or reset with null", async () => {

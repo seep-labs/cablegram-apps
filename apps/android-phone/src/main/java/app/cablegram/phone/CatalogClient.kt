@@ -915,11 +915,13 @@ class CatalogClient(
         }.getOrDefault(emptyList())
     }
 
-    suspend fun answerJoinRequest(token: String, id: String, approve: Boolean): Boolean = withContext(Dispatchers.IO) {
+    /** [code] is the one shown to the person who allowed it: the server checks that it belongs to this very request. */
+    suspend fun answerJoinRequest(token: String, id: String, approve: Boolean, code: String? = null): Boolean = withContext(Dispatchers.IO) {
+        val body = buildJsonObject { if (approve && code != null) put("short_code", code) }.toString()
         val request = Request.Builder()
             .url("${baseUrl.trimEnd('/')}/api/auth/join-requests/$id/${if (approve) "approve" else "deny"}")
             .header("Authorization", "Bearer $token")
-            .post("{}".toRequestBody("application/json".toMediaType())).build()
+            .post(body.toRequestBody("application/json".toMediaType())).build()
         runCatching { client.newCall(request).execute().use { it.isSuccessful } }.getOrDefault(false)
     }
 

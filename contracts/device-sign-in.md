@@ -74,6 +74,8 @@ On first start with no household (or when the operator runs `cablegram-server se
        ```
      - If denied or expired: `{"id": "uuid", "status": "denied"}` or `{"id": "uuid", "status": "expired"}`
 3. **Signed-in phone lists and resolves pending requests** (`Bearer <phone_jwt>`):
-   - `GET /api/auth/join-requests/pending` -> `{"requests": [{"id": "uuid", "device_name": "iPad", "expires_at": "...", "created_at": "..."}]}`
-   - `POST /api/auth/join-requests/:id/approve` with optional `{"short_code": "654321"}` -> `{"ok": true, "status": "approved", "device_id": "..."}`
+   - `GET /api/auth/join-requests/pending` -> `{"requests": [{"id": "uuid", "device_name": "iPad", "short_code": "654321", "expires_at": "...", "created_at": "..."}]}`
+   - `POST /api/auth/join-requests/:id/approve` with `{"short_code": "654321"}` -> `{"ok": true, "status": "approved", "device_id": "..."}`
+     - The approving app shows `short_code` for the person to compare with the new phone's screen, and sends back the code it showed. Older servers send no `short_code`; the app then approves without one.
+     - Without a code the server answers `409 short_code_required` when several phones are waiting, or always with `REQUIRE_JOIN_CODE=true`. A wrong code answers `400 invalid_short_code`.
    - `POST /api/auth/join-requests/:id/deny` -> `{"ok": true, "status": "denied"}`

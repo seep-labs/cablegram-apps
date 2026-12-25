@@ -469,19 +469,22 @@ fun ApprovalCard(viewModel: PhoneViewModel, modifier: Modifier = Modifier) {
                     when {
                         viewModel.pendingApprovals.size > 1 -> ui.getString(R.string.ui_tv_approval_requests_f2f42a, (viewModel.pendingApprovals.size).toString())
                         profile -> ui.getString(R.string.ui_wants_to_open_a_profile_56a29f, approval.tvName?.takeIf { it.isNotBlank() } ?: ui.getString(R.string.ui_a_tv_bf791d))
-                        approval.kind == ApprovalKind.PhoneJoin -> "A phone wants to join this server"
+                        approval.kind == ApprovalKind.PhoneJoin -> ui.getString(R.string.join_request_title)
                         else -> ui.getString(R.string.ui_tv_playback_approval_4438c0)
                     },
                     color = VlcOrange,
                     style = MaterialTheme.typography.labelMedium,
                 )
                 Text(
-                    approval.title?.takeIf { it.isNotBlank() } ?: if (profile) ui.getString(R.string.ui_a_profile_c3d18a) else if (approval.kind == ApprovalKind.PhoneJoin) "A new phone" else ui.getString(R.string.ui_a_private_title_wants_to_play_on_the_tv_840767),
+                    approval.title?.takeIf { it.isNotBlank() } ?: if (profile) ui.getString(R.string.ui_a_profile_c3d18a) else if (approval.kind == ApprovalKind.PhoneJoin) ui.getString(R.string.join_request_new_phone) else ui.getString(R.string.ui_a_private_title_wants_to_play_on_the_tv_840767),
                     color = Color.White,
                     style = MaterialTheme.typography.titleMedium,
                 )
                 if (profile && approval.sharedTv) {
                     Text(ui.getString(R.string.ui_other_accounts_use_this_tv_too_allow_it_only_if_you_ar_7a66a8), color = VlcMuted, style = MaterialTheme.typography.bodySmall)
+                }
+                if (approval.kind == ApprovalKind.PhoneJoin) {
+                    Text(joinRequestHint(ui, approval), color = Color.White, style = MaterialTheme.typography.bodyMedium)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(

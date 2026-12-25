@@ -104,7 +104,7 @@ extension CatalogClient {
         switch approval.kind {
         case .profile: await answerProfileRequest(token: token, requestId: approval.attemptId, allow: allow)
         case .playback: allow ? await approvePrivatePlayback(token: token, attemptId: approval.attemptId) : await denyPrivatePlayback(token: token, attemptId: approval.attemptId)
-        case .phoneJoin: await answerJoinRequest(id: approval.attemptId, token: token, approved: allow)
+        case .phoneJoin: await answerJoinRequest(id: approval.attemptId, token: token, approved: allow, code: approval.joinCode)
         }
     }
 

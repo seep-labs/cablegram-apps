@@ -1090,4 +1090,12 @@
     <string name="telegram_unused_account_signed_out">"This phone was signed in to Telegram as %1$s, which this Cablegram account doesn\'t use. Cablegram signed it out on this phone."</string>
     <string name="telegram_replaced_account">"Telegram %1$s now replaces %2$s for this Cablegram account. Videos from the %2$s library channel aren\'t available any more, and TVs signed in to %2$s sign out."</string>
     <string name="ui_open_remote" formatted="false">"Open remote"</string>
+    <string name="join_request_title" formatted="false">"A phone wants to join this server"</string>
+    <string name="join_request_from">"%1$s wants to join this server"</string>
+    <string name="join_request_new_phone" formatted="false">"A new phone"</string>
+    <string name="join_request_check_code">"Allow it only if that phone shows the code %1$s."</string>
+    <string name="join_request_no_code" formatted="false">"Allow it only if you are setting up that phone."</string>
+    <string name="join_request_allowed">"%1$s can now use this server."</string>
+    <string name="join_request_denied">"%1$s was not allowed in."</string>
+    <string name="join_request_failed">"Couldn\'t answer %1$s: %2$s"</string>
 </resources>

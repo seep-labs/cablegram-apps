@@ -7,12 +7,16 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
+import android.os.Build
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -79,11 +83,26 @@ internal suspend fun CatalogClient.answerApproval(token: String, approval: Pendi
     when (approval.kind) {
         ApprovalKind.Profile -> answerProfileRequest(token, approval.attemptId, allow)
         ApprovalKind.Playback -> if (allow) approvePrivatePlayback(token, approval.attemptId) != null else denyPrivatePlayback(token, approval.attemptId)
-        ApprovalKind.PhoneJoin -> answerJoinRequest(token, approval.attemptId, allow)
+        ApprovalKind.PhoneJoin -> answerJoinRequest(token, approval.attemptId, allow, approval.joinCode)
     }
+
+/** What to check before letting a phone in: its code, or, from a server that sends none, only who is setting it up. */
+internal fun joinRequestHint(ui: Resources, approval: PendingApproval): String =
+    approval.joinCode?.let { ui.getString(R.string.join_request_check_code, it) } ?: ui.getString(R.string.join_request_no_code)
 
 /** The one poll for pending approvals: quick while the app is on screen, slow in the background. */
 internal fun approvalPollDelayMs(appVisible: Boolean): Long = if (appVisible) 6_000L else 15_000L
+
+/**
+ * [ApprovalWatcher] runs only while a TV is paired, but a new phone can ask to join before there is one. While the app is
+ * open, this calls [check] whenever [needed] says nothing else is watching. The first check waits: opening the app does one.
+ */
+internal suspend fun checkWhileOpen(open: Flow<Boolean>, needed: () -> Boolean, check: () -> Unit) = open.collectLatest { visible ->
+    while (visible) {
+        delay(approvalPollDelayMs(appVisible = true))
+        if (needed()) check()
+    }
+}
 
 object PrivateApprovals {
     /** What the single poller ([ApprovalWatcher]) last saw; the in-app approval card shows this list. */
@@ -97,6 +116,7 @@ object PrivateApprovals {
     const val ACTION_DENY = "app.cablegram.phone.PRIVATE_DENY"
     const val EXTRA_ATTEMPT_ID = "attempt_id"
     const val EXTRA_KIND = "kind"
+    const val EXTRA_JOIN_CODE = "join_code"
 
     fun notifyPending(context: Context, approval: PendingApproval) {
         val ui = context.deviceLanguageResources()
@@ -107,7 +127,8 @@ object PrivateApprovals {
             code,
             Intent(context, PrivateApprovalReceiver::class.java).setAction(name)
                 .putExtra(EXTRA_ATTEMPT_ID, approval.attemptId)
-                .putExtra(EXTRA_KIND, approval.kind.name),
+                .putExtra(EXTRA_KIND, approval.kind.name)
+                .putExtra(EXTRA_JOIN_CODE, approval.joinCode),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val tv = approval.tvName?.takeIf { it.isNotBlank() } ?: ui.getString(R.string.ui_your_tv_f04452)
@@ -115,17 +136,23 @@ object PrivateApprovals {
             ApprovalKind.Profile -> ui.getString(R.string.ui_wants_to_open_5ee092, tv, approval.title ?: ui.getString(R.string.ui_a_profile_4913b3)) to
                 if (approval.sharedTv) ui.getString(R.string.ui_other_accounts_use_this_tv_too_allow_it_only_if_you_ar_7a66a8) else ui.getString(R.string.ui_allow_it_only_if_you_are_at_that_tv_2f7976)
             ApprovalKind.Playback -> ui.getString(R.string.ui_wants_to_play_a_private_title_b90ffa, tv) to (approval.title ?: ui.getString(R.string.ui_a_private_title_is_waiting_for_your_approval_43ca2a))
-            ApprovalKind.PhoneJoin -> "${approval.title ?: "A phone"} wants to join this server" to "Allow it only if you are setting up that phone."
+            ApprovalKind.PhoneJoin -> ui.getString(R.string.join_request_from, approval.title ?: ui.getString(R.string.join_request_new_phone)) to joinRequestHint(ui, approval)
         }
         val allowLabel = if (approval.kind != ApprovalKind.Playback) ui.getString(R.string.ui_allow_e213c1) else ui.getString(R.string.ui_allow_once_168511)
         val notification = Notification.Builder(context, CHANNEL_ID)
             .setContentTitle(title)
             .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
             .setSmallIcon(R.drawable.ic_stat_cablegram)
             .setCategory(Notification.CATEGORY_REMINDER)
             // Tapping opens the app, where the same request is shown as a card.
             .setContentIntent(PhoneActivity.openIntent(context))
-            .addAction(Notification.Action.Builder(null, allowLabel, action(ACTION_APPROVE, approval.attemptId.hashCode())).build())
+            .addAction(
+                Notification.Action.Builder(null, allowLabel, action(ACTION_APPROVE, approval.attemptId.hashCode()))
+                    // Letting a phone in gives it the whole account: on a locked phone it needs the unlock, as on iPhone.
+                    .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && approval.kind == ApprovalKind.PhoneJoin) setAuthenticationRequired(true) }
+                    .build(),
+            )
             .addAction(Notification.Action.Builder(null, ui.getString(R.string.ui_not_now_a0e63d), action(ACTION_DENY, approval.attemptId.hashCode() + 1)).build())
             .setAutoCancel(true)
             .build()
@@ -164,7 +191,7 @@ class PrivateApprovalReceiver : BroadcastReceiver() {
                     PrivateApprovals.ACTION_DENY -> false
                     else -> return@launch
                 }
-                val approval = PendingApproval(attemptId = attemptId, kind = kind)
+                val approval = PendingApproval(attemptId = attemptId, kind = kind, joinCode = intent.getStringExtra(PrivateApprovals.EXTRA_JOIN_CODE))
                 runCatching { client.answerApproval(token, approval, allow) }
                     .onSuccess { ok -> PairLog.i("${if (allow) "Approval" else "Deny"} sent kind=$kind ok=$ok attempt=${PairLog.pinTail(attemptId)}") }
                     .onFailure { PairLog.e("${if (allow) "Approval" else "Deny"} failed kind=$kind attempt=${PairLog.pinTail(attemptId)}", it) }

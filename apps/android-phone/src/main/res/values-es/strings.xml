@@ -1127,4 +1127,12 @@
     <string name="telegram_unused_account_signed_out">"Este teléfono tenía la sesión de Telegram iniciada como %1$s, que esta cuenta de Cablegram no usa. Cablegram cerró esa sesión en este teléfono."</string>
     <string name="telegram_replaced_account">"Telegram %1$s sustituye ahora a %2$s en esta cuenta de Cablegram. Los vídeos del canal de biblioteca de %2$s ya no están disponibles, y los televisores con la sesión de %2$s la cierran."</string>
     <string name="ui_open_remote" formatted="false">"Abrir mando"</string>
+    <string name="join_request_title" formatted="false">"Un teléfono quiere unirse a este servidor"</string>
+    <string name="join_request_from">"%1$s quiere unirse a este servidor"</string>
+    <string name="join_request_new_phone" formatted="false">"Un teléfono nuevo"</string>
+    <string name="join_request_check_code">"Permítelo solo si ese teléfono muestra el código %1$s."</string>
+    <string name="join_request_no_code" formatted="false">"Permítelo solo si estás configurando ese teléfono."</string>
+    <string name="join_request_allowed">"%1$s ya puede usar este servidor."</string>
+    <string name="join_request_denied">"No se permitió el acceso de %1$s."</string>
+    <string name="join_request_failed">"No se pudo responder a %1$s: %2$s"</string>
 </resources>
