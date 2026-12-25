@@ -1,6 +1,8 @@
 // Pure TypeScript port of libs/telegram-discovery (spec 008 + tv-telegram-section.md).
 // No GramJS imports here so unit tests run fast without Telegram, and non-VITE_TG_DIRECT builds stay small.
 
+import type { Title } from "./types";
+
 export type DiscoveryChatKind = "channel" | "group" | "personal" | "saved" | "bot" | "secret";
 
 export interface DiscoveryChat {
@@ -29,6 +31,15 @@ export interface DiscoveryVideo {
   remoteUniqueId?: string;
   protectedContent: boolean;
   thumbnailUrl?: string;
+}
+
+/** A video of the Telegram section as the player takes it; `telegram` marks it as not being in the library. */
+export function discoveredTitle(v: DiscoveryVideo): Title {
+  return {
+    id: `tg:${v.chatId}:${v.messageId}`, title: v.title, durationSeconds: v.durationSeconds, mediaType: "movie", inMyList: false,
+    sources: [], genres: [], addedAt: "", isPrivate: false, sourceKinds: ["telegram"],
+    telegram: { chatId: v.chatId, messageId: v.messageId },
+  };
 }
 
 export interface DiscoveryOptions {
@@ -179,7 +190,8 @@ export function filterChatsForDiscovery(
 export class DiscoveryController {
   private doc: PersistedDiscoveryDoc;
   private readonly gate: DiscoveryGate;
-  private scanAborted = false;
+  /** The scan that may still report and save; stopping, or a newer scan, moves it on. */
+  private currentScan = 0;
 
   constructor(
     private readonly transport: DiscoveryTransport,
@@ -231,22 +243,24 @@ export class DiscoveryController {
   }
 
   stopScan(): void {
-    this.scanAborted = true;
+    this.currentScan++;
   }
 
   async scan(
     onProgress: (done: number, total: number, results: DiscoveryScanResult[]) => void,
     onPause?: (seconds: number) => void,
   ): Promise<DiscoveryScanResult[]> {
-    this.scanAborted = false;
+    const mine = ++this.currentScan;
+    const ended = () => mine !== this.currentScan;
     const all = await this.throttle.run(() => this.transport.listChats(), onPause);
+    if (ended()) return [];
     const eligible = filterChatsForDiscovery(all, this.doc.options, this.getLibraryChatId());
     const existingMap = new Map(this.doc.scanResults.map((r) => [r.chat.id, r]));
     const results: DiscoveryScanResult[] = [];
     let done = 0;
 
     for (const chat of eligible) {
-      if (this.scanAborted) break;
+      if (ended()) break;
       const cached = existingMap.get(chat.id);
       if (cached) {
         results.push(cached);
@@ -255,9 +269,11 @@ export class DiscoveryController {
         continue;
       }
       const counts = await this.throttle.run(
-        () => this.transport.countChatVideos(chat.id, this.doc.options.minDurationSeconds),
+        // Checked again here: the request may have waited for its turn, or for Telegram's flood wait.
+        async () => (ended() ? null : this.transport.countChatVideos(chat.id, this.doc.options.minDurationSeconds)),
         onPause,
       );
+      if (!counts || ended()) break;
       const entry: DiscoveryScanResult = {
         chat,
         videoCount: counts.videoCount,

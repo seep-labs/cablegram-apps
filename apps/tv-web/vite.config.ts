@@ -30,6 +30,8 @@ export default defineConfig(({ mode }) => ({
   },
   resolve: {
     alias: [
+      // Only for scripts/e2e-engine.mjs: a signed-in Telegram without a Telegram account.
+      ...(process.env.E2E_FAKE_TELEGRAM === "1" ? [{ find: /^\.\/telegram$/, replacement: fileURLToPath(new URL("./scripts/fake-telegram.ts", import.meta.url)) }] : []),
       ...["util", "events"].map((name) => ({ find: new RegExp(`^${name}$`), replacement: fileURLToPath(new URL(`./src/shims/${name}.ts`, import.meta.url)) })),
       // GramJS ships its own pure-JS crypto (AES, plus WebCrypto for SHA and PBKDF2) for browsers; Node's `crypto` is not there.
       { find: /^crypto$/, replacement: fileURLToPath(new URL("./node_modules/telegram/crypto/crypto.js", import.meta.url)) },

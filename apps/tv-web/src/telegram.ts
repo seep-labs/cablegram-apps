@@ -257,6 +257,33 @@ export function rpcMessage(e: unknown): string | null {
   return typeof err.errorMessage === "string" ? err.errorMessage : null;
 }
 
+type InputPeer = Awaited<ReturnType<TelegramClient["getInputEntity"]>>;
+/** The chats each connection has already found. */
+const knownPeers = new WeakMap<TelegramClient, Map<string, InputPeer>>();
+
+function rememberPeers(client: TelegramClient, dialogs: Awaited<ReturnType<TelegramClient["getDialogs"]>>): Map<string, InputPeer> {
+  let known = knownPeers.get(client);
+  if (!known) knownPeers.set(client, (known = new Map()));
+  for (const d of dialogs) if (d.id !== undefined && d.inputEntity) known.set(d.id.toString(), d.inputEntity);
+  return known;
+}
+
+/**
+ * A chat by its marked id (-100… for a channel). A session kept as a string does not remember the chat's access hash, and
+ * GramJS takes an unknown id written as a string for a phone number, so the dialog list is read first (it holds the hash).
+ */
+async function inputPeerOf(client: TelegramClient, chatId: string): Promise<InputPeer> {
+  const known = knownPeers.get(client)?.get(chatId);
+  if (known) return known;
+  // getInputEntity alone can wait on the network for a long time.
+  note("looking for the chat in the dialog list");
+  const found = rememberPeers(client, await within("dialogs", 60_000, client.getDialogs({ limit: 300 }))).get(chatId);
+  if (found) return found;
+  note("chat not in the dialog list, asking Telegram directly");
+  const peer = peerOf(chatId);
+  return within("find_chat", 20_000, client.getInputEntity(peer.kind === "channel" ? Number(`-100${peer.id}`) : Number(chatId)));
+}
+
 export async function openTelegramSource(
   ref: TelegramRef,
   config: { apiId: number; apiHash: string },
@@ -265,22 +292,7 @@ export async function openTelegramSource(
   if (!session) throw new TelegramUnavailable("no_session");
   const client = await connect(config, session);
 
-  const peer = peerOf(ref.chatId);
-  const resolve = async () => {
-    const id = peer.kind === "channel" ? Number(`-100${peer.id}`) : Number(ref.chatId);
-    // A fresh session does not know the chat's access hash. Reading the dialog list finds it (and fills GramJS's cache);
-    // stop at the chat instead of loading every dialog. getInputEntity alone can wait on the network for a long time.
-    note("looking for the chat in the dialog list");
-    const found = within("dialogs", 60_000, client.getDialogs({ limit: 300 }).then((dialogs) => {
-      const hit = dialogs.find((d) => d.id !== undefined && d.id.toString() === ref.chatId);
-      return hit ? hit.inputEntity : null;
-    }));
-    const entity = await found;
-    if (entity) return entity;
-    note("chat not in the dialog list, asking Telegram directly");
-    return within("find_chat", 20_000, client.getInputEntity(id));
-  };
-  const inputPeer = await resolve();
+  const inputPeer = await inputPeerOf(client, ref.chatId);
   note("chat found");
 
   const fetchDocument = async (): Promise<Api.Document> => {
@@ -496,7 +508,8 @@ export function createGramJsDiscoveryTransport(config: Config, session: string):
   return {
     async listChats(): Promise<DiscoveryChat[]> {
       const client = await connect(config, session);
-      const dialogs = await client.getDialogs({ limit: 200 });
+      const dialogs = await within("dialogs", 60_000, client.getDialogs({ limit: 200 }));
+      rememberPeers(client, dialogs);
       return dialogs.map((d) => ({
         id: String(d.id),
         title: d.title || "Untitled",
@@ -508,7 +521,7 @@ export function createGramJsDiscoveryTransport(config: Config, session: string):
 
     async countChatVideos(chatId: string, minDurationSeconds: number): Promise<{ videoCount: number; fileCount: number }> {
       const client = await connect(config, session);
-      const peer = await client.getInputEntity(chatId);
+      const peer = await inputPeerOf(client, chatId);
       const videoRes = await client.invoke(new Api.messages.Search({
         peer,
         q: "",
@@ -557,7 +570,7 @@ export function createGramJsDiscoveryTransport(config: Config, session: string):
 
     async listChatVideos(chatId: string, minDurationSeconds: number, offsetId = 0, limit = 30): Promise<DiscoveryVideo[]> {
       const client = await connect(config, session);
-      const peer = await client.getInputEntity(chatId);
+      const peer = await inputPeerOf(client, chatId);
       const res = await client.invoke(new Api.messages.Search({
         peer,
         q: "",
@@ -588,8 +601,8 @@ export function createGramJsDiscoveryTransport(config: Config, session: string):
 
     async forwardToLibrary(libraryChatId: string, chatId: string, messageIds: number[]): Promise<void> {
       const client = await connect(config, session);
-      const fromPeer = await client.getInputEntity(chatId);
-      const toPeer = await client.getInputEntity(libraryChatId);
+      const fromPeer = await inputPeerOf(client, chatId);
+      const toPeer = await inputPeerOf(client, libraryChatId);
       await client.invoke(new Api.messages.ForwardMessages({
         fromPeer,
         toPeer,
