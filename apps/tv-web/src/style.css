@@ -328,8 +328,8 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; color: 
 .setting-row b { margin-left: 48px; }
 .setting-row.focused { background: var(--acid); color: var(--ink); }
 /* Player Settings holds seven rows (speed, aspect, then the subtitle look): tighter rows keep them inside the panel. */
-.menu-panel.settings .setting-row { padding: 14px 24px; margin-bottom: 8px; }
-.menu-panel.settings .menu-heading { margin-top: 24px; }
+.menu-panel.player-settings .setting-row { padding: 14px 24px; margin-bottom: 8px; }
+.menu-panel.player-settings .menu-heading { margin-top: 24px; }
 
 /* Diagnostics */
 .diag { display: flex; width: 100%; height: 100%; padding: 40px 56px; box-sizing: border-box; }
@@ -362,6 +362,7 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; color: 
 .legal-text:focus { border-color: var(--acid); }
 
 /* The Telegram tab before this TV is signed in: the steps beside a Telegram QR code. */
+.tg-section-host { -webkit-box-flex: 1; flex: 1; min-height: 0; overflow: hidden; }
 .tg-connect { display: flex; align-items: center; gap: 72px; padding: 48px 72px 48px 24px; }
 .tg-connect .qr-card { padding: 36px; }
 .tg-prompt { max-width: 980px; padding: 48px 24px; font-size: 30px; line-height: 1.4; color: var(--paper); }

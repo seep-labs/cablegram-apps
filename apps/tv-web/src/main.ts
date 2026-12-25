@@ -15,7 +15,7 @@ import {
   settled,
 } from "./library";
 import type { Entry, LibraryType, Show, TitlesSort } from "./library";
-import { focusEl, focusFirst, keyFromEvent, moveFocus, registerPlatformKeys } from "./nav";
+import { focusEl, followFocus, focusFirst, keyFromEvent, moveFocus, registerPlatformKeys } from "./nav";
 import type { Key } from "./nav";
 import { pairLink, qrCanvas } from "./pairlink";
 import * as diag from "./diagnostics";
@@ -1213,7 +1213,7 @@ function libraryScreen() {
   screenCleanup.push(() => clearTimeout(backdropTimer));
 
   // ---- Rail
-  const railItem = (id: string, icon: string, label: string, rail: Rail, onSelect: () => void) => {
+  const railItem = (id: string, icon: IconName, label: string, rail: Rail, onSelect: () => void) => {
     const el = focusable("div", `rail-item${st.rail === rail ? " selected" : ""}`, onSelect,
       [h("div", "rail-icon", undefined, [lineIcon(icon)]), h("div", "rail-label", label)]);
     el.id = id;
@@ -1325,6 +1325,10 @@ function libraryScreen() {
   if (st.rail === "telegram") {
     const tgHost = h("div", "tg-section-host");
     main.appendChild(tgHost);
+    followFocus(tgHost);
+    show([h("div", "library", undefined, [ambient, h("div", "lib-row", undefined, [rail, main])])], libraryBack);
+    focusEl(document.getElementById("rail-telegram")!);
+    installLibraryKeys(rail, () => lastContent, (el) => { lastContent = el; });
     const tgSession = savedSession(entry.account.sessionId, localStorage);
     if (tgSession && import.meta.env.VITE_TG_DIRECT === "1") {
       void (async () => {
@@ -1384,9 +1388,13 @@ function libraryScreen() {
     } else if (import.meta.env.VITE_TG_DIRECT === "1") {
       telegramConnectTab(tgHost, entry.account.sessionId, () => go("home", "all"), () => go("telegram", st.type));
     }
-  } else if (st.rail === "settings") {
+    return;
+  }
+  if (st.rail === "settings") {
     main.appendChild(settingsPanel());
     show([h("div", "library", undefined, [ambient, h("div", "lib-row", undefined, [rail, main])])], libraryBack);
+    // The menu shows the page from its top again, so the connection details above the first button can be read.
+    rail.addEventListener("focusin", () => { const col = main.querySelector(".settings-scroll"); if (col) col.scrollTop = 0; });
     focusEl(document.getElementById("rail-settings")!);
     return;
   }
@@ -1694,15 +1702,17 @@ function clock(): HTMLElement {
   return el;
 }
 
-const ICONS: Record<string, string> = {
+const ICONS = {
   home: '<path d="M2.4 9.6 10 2.8l7.6 6.8M4.4 8.4v8.8h11.2V8.4"/>',
   player: '<circle cx="10" cy="10" r="8.5"/><path d="M8.4 6.4 14.4 10l-6 3.6z"/>',
   library: '<path d="M5.2 2h9.6v16L10 13.6 5.2 18z"/>',
+  telegram: '<circle cx="10" cy="10" r="7.6"/><path d="M6.4 10.4 13.6 7.2"/>',
   settings: '<circle cx="10" cy="10" r="3.2"/><circle cx="10" cy="10" r="8.4"/>',
 };
+type IconName = keyof typeof ICONS;
 
 /** The menu's line icons, drawn like LibraryScreen.kt's LineIcon. */
-function lineIcon(name: string): HTMLElement {
+function lineIcon(name: IconName): HTMLElement {
   const span = h("span", "line-icon");
   span.innerHTML = `<svg viewBox="0 0 20 20" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
   return span;
@@ -1770,6 +1780,8 @@ function settingsPanel(): HTMLElement {
     h("div", "settings-heading", "Legal"),
     button("Licence and notices", () => legalScreen(), "panel"),
   );
+  const actions = h("div", "settings-col settings-scroll", undefined, connNodes);
+  followFocus(actions);
   return h("div", "settings", undefined, [
     h("div", "settings-col wide", undefined, [
       h("div", "settings-title", "About Cablegram"),
@@ -1778,7 +1790,7 @@ function settingsPanel(): HTMLElement {
       h("div", "settings-text small", "Privacy policy: https://cablegram.app/privacy.html"),
       h("div", "settings-text small", "Source code: https://github.com/seep-labs/cablegram-apps (GPL-3.0)"),
     ]),
-    h("div", "settings-col", undefined, connNodes),
+    actions,
   ]);
 }
 
@@ -2682,7 +2694,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
         });
         return el;
       };
-      const panel = h("div", "menu-panel settings", undefined, [
+      const panel = h("div", "menu-panel player-settings", undefined, [
         h("div", "menu-title", "Player Settings"),
         h("div", "menu-sub", "Left / Right or Click to adjust"),
         row("speed", "Playback Speed", formatSpeed(speed), hud.settingsRow === "speed", () => {
