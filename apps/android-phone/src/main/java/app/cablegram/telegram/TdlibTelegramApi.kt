@@ -542,6 +542,7 @@ class TdlibTelegramApi(private val client: TdlClient = TdlClient.create()) : Tel
             downloadedPrefixSize = file.local.downloadedPrefixSize,
             downloadedSize = file.local.downloadedSize,
             completed = file.local.isDownloadingCompleted,
+            downloading = file.local.isDownloadingActive,
         )
 
         private fun toCodeInfo(info: AuthenticationCodeInfo) = TgCodeInfo(

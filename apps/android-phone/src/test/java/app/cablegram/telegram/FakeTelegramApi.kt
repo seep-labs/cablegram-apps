@@ -96,8 +96,13 @@ class FakeTelegramApi : TelegramApi {
     override suspend fun deleteMessages(chatId: Long, messageIds: LongArray) = record("deleteMessages:$chatId:${messageIds.joinToString()}")
 
     override suspend fun file(fileId: Int): TgFile = files.getValue(fileId)
+    var failDownloadsRemaining = 0
     override suspend fun download(fileId: Int, offset: Long, limit: Long) {
         record("download:$fileId@$offset+$limit")
+        if (failDownloadsRemaining > 0) {
+            failDownloadsRemaining--
+            throw TgException(500, "Internal")
+        }
         // Starting a download somewhere else moves TDLib's contiguous window there.
         val f = files.getValue(fileId)
         if (offset != f.downloadOffset) files[fileId] = f.copy(downloadOffset = offset, downloadedPrefixSize = 0)

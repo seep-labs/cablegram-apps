@@ -22,12 +22,17 @@ class TelegramFileReader(
     private val refillAt: Long = 16L * MB,
     private val maxStored: Long = 256L * MB,
     private val timeoutMs: Long = 60_000,
+    private val stallMs: Long = 10_000,
+    /** Why a stream waited or gave up, without names or links; the app decides where it goes. */
+    private val log: (String) -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val windowStart = ConcurrentHashMap<Int, Long>()
     val bytesServed = AtomicLong(0)
     private val newestStream = ConcurrentHashMap<Int, Long>()
     private val streams = AtomicLong(0)
+    private val newestRead = ConcurrentHashMap<Int, Long>()
+    private val reads = AtomicLong(0)
 
     /**
      * A new stream of [fileId]. TDLib downloads one window per file, so two readers at different places keep cancelling
@@ -41,20 +46,44 @@ class TelegramFileReader(
     /**
      * Up to [want] bytes of [fileId] at [position], waiting for Telegram to deliver them.
      * Returns null if nothing arrives within the timeout, or as soon as a newer stream replaces [stream].
+     *
+     * A download can stop without an error reaching this reader, and nothing restarts it. So when nothing about the file
+     * changes for [stallMs], the window is requested again from [position]; waiting alone ended the film.
      */
     suspend fun read(fileId: Int, position: Long, want: Int, stream: Long? = null): ByteArray? {
         val deadline = clock() + timeoutMs
+        // Only the newest read asks again: one left over from a closed connection must not pull the window away.
+        val id = reads.incrementAndGet().also { newestRead[fileId] = it }
+        var seen: TgFile? = null
+        var seenAt = clock()
+        var readError: TgException? = null
         while (clock() < deadline) {
             if (stream != null && !isNewestStream(fileId, stream)) return null
-            ensureWindow(fileId, position)
+            if (!ensureWindow(fileId, position)) {
+                delay(REQUEST_RETRY_MS)
+                continue
+            }
             val file = api.file(fileId)
             val available = availableAt(file, position)
+            if (file != seen) {
+                seen = file
+                seenAt = clock()
+            } else if (clock() - seenAt >= stallMs && newestRead[fileId] == id) {
+                log("Telegram file $fileId stalled at $position, asking again: ${describe(file)}${readError?.let { ", read failed: ${it.message}" }.orEmpty()}")
+                // Bytes TDLib reports but cannot read are of no use: start over without them.
+                restart(fileId, position, drop = available > 0)
+                readError = null
+                seen = null
+                seenAt = clock()
+                continue
+            }
             if (available > 0) {
                 val count = minOf(want.toLong(), available)
                 val bytes = try {
                     api.readPart(fileId, position, count)
                 } catch (e: TgException) {
                     // The window can move between the check and the read; look again shortly.
+                    readError = e
                     delay(RETRY_MS)
                     continue
                 }
@@ -65,6 +94,7 @@ class TelegramFileReader(
             }
             withTimeoutOrNull(WAIT_MS) { api.fileUpdates.first { it.id == fileId } }
         }
+        log("Telegram file $fileId gave nothing at $position for ${timeoutMs / 1000}s: ${seen?.let(::describe) ?: "connection ${api.connection}"}")
         return null
     }
 
@@ -72,21 +102,47 @@ class TelegramFileReader(
     suspend fun release(fileId: Int) {
         windowStart.remove(fileId)
         newestStream.remove(fileId)
+        newestRead.remove(fileId)
         runCatching { api.cancelDownload(fileId) }
         runCatching { api.deleteLocalFile(fileId) }
     }
 
-    private suspend fun ensureWindow(fileId: Int, position: Long) {
+    /** False when Telegram refused the request; the next call asks again. */
+    private suspend fun ensureWindow(fileId: Int, position: Long): Boolean {
         val start = windowStart[fileId]
-        if (!needsMove(start, position)) return
+        if (!needsMove(start, position)) return true
         val file = api.file(fileId)
         if (file.downloadedSize > maxStored) {
+            log("Telegram file $fileId: dropping the ${file.downloadedSize / MB} MB stored, continuing at $position")
             runCatching { api.cancelDownload(fileId) }
             runCatching { api.deleteLocalFile(fileId) }
         }
-        windowStart[fileId] = position
-        api.download(fileId, position, window)
+        return request(fileId, position)
     }
+
+    /** Cancelled first, so that TDLib starts afresh even if it still counts the old download as running. */
+    private suspend fun restart(fileId: Int, position: Long, drop: Boolean) {
+        runCatching { api.cancelDownload(fileId) }
+        if (drop) runCatching { api.deleteLocalFile(fileId) }
+        request(fileId, position)
+    }
+
+    private suspend fun request(fileId: Int, position: Long): Boolean {
+        windowStart[fileId] = position
+        return try {
+            api.download(fileId, position, window)
+            true
+        } catch (e: TgException) {
+            // Forget the window, or the next read would wait for a download that never started.
+            windowStart.remove(fileId, position)
+            log("Telegram refused file $fileId at $position: ${e.message}, connection ${api.connection}")
+            false
+        }
+    }
+
+    private fun describe(file: TgFile): String =
+        "downloading ${file.downloading}, window ${windowStart[file.id]}, offset ${file.downloadOffset}, " +
+            "ready ${file.downloadedPrefixSize}, stored ${file.downloadedSize}, connection ${api.connection}"
 
     internal fun needsMove(start: Long?, position: Long): Boolean =
         start == null || position < start || position > start + window - refillAt
@@ -95,6 +151,7 @@ class TelegramFileReader(
         const val MB = 1024L * 1024
         private const val WAIT_MS = 500L
         private const val RETRY_MS = 250L
+        private const val REQUEST_RETRY_MS = 2_000L
 
         /** Bytes readable at [position] from what TDLib has contiguously downloaded. */
         fun availableAt(file: TgFile, position: Long): Long {

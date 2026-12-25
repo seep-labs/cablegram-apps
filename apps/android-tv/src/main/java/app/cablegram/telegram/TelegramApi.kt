@@ -145,6 +145,8 @@ data class TgFile(
     val downloadedPrefixSize: Long,
     val downloadedSize: Long,
     val completed: Boolean,
+    /** TDLib is fetching it now; false also after a download failed, which TDLib does not restart. */
+    val downloading: Boolean = false,
 )
 
 /** A video in the library channel, sent as a video or as a video document. */

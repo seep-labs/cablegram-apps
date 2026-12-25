@@ -4,6 +4,7 @@ import app.cablegram.data.PairLog
 import app.cablegram.telegram.ByteRange
 import app.cablegram.telegram.TelegramApi
 import app.cablegram.telegram.TelegramFileReader
+import app.cablegram.telegram.TgException
 import fi.iki.elonen.NanoHTTPD
 import kotlinx.coroutines.runBlocking
 import java.io.InputStream
@@ -20,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap
  * each under an unguessable 128-bit id, as in [CloudStreamServer].
  */
 class TelegramStreamServer(private val api: TelegramApi) : NanoHTTPD("127.0.0.1", 0) {
-    val reader = TelegramFileReader(api)
+    val reader = TelegramFileReader(api, log = PairLog::w)
     @Volatile private var currentFileId: Int? = null
     private val fileByStream = ConcurrentHashMap<String, Int>()
     private val random = SecureRandom()
@@ -87,7 +88,13 @@ class TelegramStreamServer(private val api: TelegramApi) : NanoHTTPD("127.0.0.1"
             if (offset >= buffer.size) {
                 val want = minOf(end - position + 1, CHUNK).toInt()
                 val current = stream ?: reader.openStream(fileId).also { stream = it }
-                buffer = runBlocking { reader.read(fileId, position, want, current) } ?: run {
+                val bytes = try {
+                    runBlocking { reader.read(fileId, position, want, current) }
+                } catch (e: TgException) {
+                    PairLog.e("Telegram stream: reading file $fileId failed at $position", e)
+                    null
+                }
+                buffer = bytes ?: run {
                     if (reader.isNewestStream(fileId, current)) PairLog.e("Telegram stream: no data for file $fileId at $position")
                     return -1
                 }

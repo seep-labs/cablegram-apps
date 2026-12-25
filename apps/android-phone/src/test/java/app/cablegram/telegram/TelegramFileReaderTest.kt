@@ -57,7 +57,10 @@ class TelegramFileReaderTest {
         api.deliver(1, 1024)
         reader.read(1, 0, 100)
         api.files[1] = api.files.getValue(1).copy(downloadedPrefixSize = 8192) // everything present
-        reader.read(1, 900, 100)
+        val next = async { reader.read(1, 900, 100) }
+        runCurrent()
+        api.deliver(1, 200)
+        assertEquals(100, next.await()!!.size)
         assertEquals(listOf("download:1@0+1024", "download:1@900+1024"), api.calls)
     }
 
@@ -123,6 +126,94 @@ class TelegramFileReaderTest {
         api.addFile(1, size = 4096)
         val reader = TelegramFileReader(api, window = 1024, refillAt = 256, timeoutMs = 5_000, clock = { testScheduler.currentTime })
         assertNull(reader.read(1, 0, 64))
+    }
+
+    @Test
+    fun `a stalled download is requested again and the read goes on`() = runTest {
+        val api = FakeTelegramApi()
+        api.addFile(1, size = 4096)
+        val log = mutableListOf<String>()
+        val reader = TelegramFileReader(api, window = 1024, refillAt = 256, log = log::add, clock = { testScheduler.currentTime })
+        val first = async { reader.read(1, 0, 300) }
+        runCurrent()
+        api.deliver(1, bytes = 300)
+        assertEquals(300, first.await()!!.size)
+
+        // TDLib stops here and never says so.
+        val next = async { reader.read(1, 300, 100) }
+        testScheduler.advanceTimeBy(9_000)
+        runCurrent()
+        assertEquals("a short pause is not a stall", listOf("download:1@0+1024"), api.calls)
+        testScheduler.advanceTimeBy(2_000)
+        runCurrent()
+        assertEquals(listOf("download:1@0+1024", "cancelDownload:1", "download:1@300+1024"), api.calls)
+        api.deliver(1, bytes = 200)
+        assertEquals(100, next.await()!!.size)
+        assertTrue(log.single().contains("stalled at 300"))
+    }
+
+    @Test
+    fun `a slow download that still moves is left alone`() = runTest {
+        val api = FakeTelegramApi()
+        api.addFile(1, size = 4096)
+        val reader = TelegramFileReader(api, window = 1024, refillAt = 256, clock = { testScheduler.currentTime })
+        val read = async { reader.read(1, 0, 10) }
+        runCurrent()
+        read.cancel()
+        val ahead = async { reader.read(1, 700, 10) }
+        for (step in 1L..6L) {
+            testScheduler.advanceTimeBy(8_000)
+            api.deliver(1, bytes = step * 100)
+            runCurrent()
+        }
+        assertEquals(listOf("download:1@0+1024"), api.calls)
+        ahead.cancel()
+    }
+
+    @Test
+    fun `a refused request is made again`() = runTest {
+        val api = FakeTelegramApi()
+        api.addFile(1, size = 4096)
+        api.failDownloadsRemaining = 1
+        val reader = TelegramFileReader(api, window = 1024, refillAt = 256, clock = { testScheduler.currentTime })
+        val read = async { reader.read(1, 0, 10) }
+        testScheduler.advanceTimeBy(3_000)
+        runCurrent()
+        assertEquals(listOf("download:1@0+1024", "download:1@0+1024"), api.calls)
+        api.deliver(1, bytes = 100)
+        assertEquals(10, read.await()!!.size)
+    }
+
+    @Test
+    fun `stored bytes that cannot be read are dropped and fetched again`() = runTest {
+        val api = FakeTelegramApi()
+        api.addFile(1, size = 4096)
+        val reader = TelegramFileReader(api, window = 1024, refillAt = 256, clock = { testScheduler.currentTime })
+        api.deliver(1, bytes = 500)
+        api.failReadsRemaining = Int.MAX_VALUE
+        val read = async { reader.read(1, 0, 10) }
+        testScheduler.advanceTimeBy(11_000)
+        runCurrent()
+        assertEquals(listOf("download:1@0+1024", "cancelDownload:1", "deleteLocalFile:1", "download:1@0+1024"), api.calls)
+        api.failReadsRemaining = 0
+        api.deliver(1, bytes = 500)
+        assertEquals(10, read.await()!!.size)
+    }
+
+    @Test
+    fun `an abandoned read does not take the window from the newest one`() = runTest {
+        val api = FakeTelegramApi()
+        api.addFile(1, size = 8192)
+        val reader = TelegramFileReader(api, window = 1024, refillAt = 256, clock = { testScheduler.currentTime })
+        val abandoned = async { reader.read(1, 700, 10) }
+        runCurrent()
+        val newest = async { reader.read(1, 750, 10) }
+        testScheduler.advanceTimeBy(11_000)
+        runCurrent()
+        assertEquals(listOf("download:1@700+1024", "cancelDownload:1", "download:1@750+1024"), api.calls.take(3))
+        api.deliver(1, bytes = 100)
+        assertEquals(10, newest.await()!!.size)
+        abandoned.cancel()
     }
 
     @Test
