@@ -167,6 +167,8 @@ fun PlayerScreen(
     var startupSwitched by remember(playback.url) { mutableStateOf(false) }
     // #252: the path that was playing has been re-opened once since playback last moved.
     var currentReopened by remember(playback.url) { mutableStateOf(false) }
+    // Seconds played since then: the couple still buffered do not count as recovered.
+    var playedSinceReopen by remember(playback.url) { mutableStateOf(0) }
     // The other path or a re-open was tried at least once, for the failure report (#252).
     var recoveryTried by remember(playback.url) { mutableStateOf(false) }
     // Retry reopens the title; it resumes where playback last moved, not at a seek target that never played.
@@ -253,13 +255,17 @@ fun PlayerScreen(
     suspend fun reopenCurrent(resumeAtMs: Long): Boolean {
         if (switchingSource || currentReopened) return false
         val current = activePlayback.url ?: return false
-        // Telegram on this TV reports its own failures; the player switches away from it instead.
-        if (isTelegramLocalUrl(current)) return false
         currentReopened = true
+        playedSinceReopen = 0
         switchingSource = true
         try {
-            val (code, _) = probeSource(playbackHttp, current, activePlayback.headers, REOPEN_PROBE_MS)
-            if (code == null || code !in 200..299) return false
+            if (isTelegramLocalUrl(current)) {
+                // No probe: it reads the start of the file, which would pull Telegram's download window back there.
+                transition = transitionTo(current, resources = ui)
+            } else {
+                val (code, _) = probeSource(playbackHttp, current, activePlayback.headers, REOPEN_PROBE_MS)
+                if (code == null || code !in 200..299) return false
+            }
             val resumeAt = (resumeAtMs - 2_000).coerceAtLeast(0)
             player.load(PlayerSource(current, resumeAt, activePlayback.mimeType, activePlayback.headers, activePlayback.smartSubtitles()))
             lastSourceError = null
@@ -271,10 +277,14 @@ fun PlayerScreen(
         }
     }
 
-    /** The other path, or else the same one again (#252). */
+    /**
+     * The other path, or else the same one again (#252). This TV's own Telegram goes first instead: the phone may be
+     * away, and going through it uses its data and the relay allowance.
+     */
     suspend fun recoverSource(resumeAtMs: Long? = null): Boolean {
         val at = resumeAtMs ?: player.positionMs
         recoveryTried = true
+        if (activePlayback.url?.let(::isTelegramLocalUrl) == true) return reopenCurrent(at) || switchSource(at)
         return switchSource(at) || reopenCurrent(at)
     }
 
@@ -540,7 +550,7 @@ fun PlayerScreen(
                 DpadKey.OK -> if (recoveryChoice == RecoveryChoice.RETRY) {
                     val from = reachedMs
                     error = null; lastSourceError = null
-                    hasStarted = false; isPlaying = false; settling = false; loaded = false; streamOpened = false; startupSwitched = false
+                    hasStarted = false; isPlaying = false; settling = false; loaded = false; streamOpened = false; startupSwitched = false; currentReopened = false
                     currentPositionMs = from
                     retryCount++
                 } else exit()
@@ -669,7 +679,7 @@ fun PlayerScreen(
                     trackGeneration++
                 }
                 is PlayerEvent.Fatal -> if (!recoverSource()) {
-                    error = lastSourceError ?: event.message
+                    error = failureMessage(activePlayback.url, lastSourceError, event.message)
                     onPlayerEvent(event, player.positionMs, player.durationMs)
                 }
                 PlayerEvent.Ended -> {
@@ -682,7 +692,7 @@ fun PlayerScreen(
                     if (!isLive && durationMs > 0 && lastPositionMs < durationMs - PREMATURE_END_MARGIN_MS) {
                         Log.w(PLAYBACK_LOG_TAG, "Stream ended early at ${lastPositionMs / 1000}s of ${durationMs / 1000}s")
                         if (!recoverSource(resumeAtMs = lastPositionMs)) {
-                            error = lastSourceError ?: lostSourceMessage(activePlayback.url)
+                            error = failureMessage(activePlayback.url, lastSourceError, lostSourceMessage(activePlayback.url))
                         }
                         return@collect
                     }
@@ -723,14 +733,17 @@ fun PlayerScreen(
                 timer = NoProgressTimer(timerLimit)
             }
             val stalled = streamStalled(hasStarted, settling, isPlaying, error != null, switchingSource, position, lastPosition)
-            if (!stalled && position != lastPosition) { reachedMs = position; afterHold = false; currentReopened = false }
+            if (!stalled && position != lastPosition) {
+                reachedMs = position; afterHold = false
+                if (currentReopened && ++playedSinceReopen >= REOPEN_RECOVERED_SECONDS) currentReopened = false
+            }
             lastPosition = position
             // After a seek the hold has already waited; a stream still frozen then gets the shorter limit.
             val limitReached = if (afterHold) seekTimer.tick(stalled) else timer.tick(stalled)
             if (limitReached) {
                 afterHold = false
                 if (!recoverSource(resumeAtMs = reachedMs)) {
-                    error = lastSourceError ?: lostSourceMessage(activePlayback.url)
+                    error = failureMessage(activePlayback.url, lastSourceError, lostSourceMessage(activePlayback.url))
                 }
             }
         }
@@ -764,7 +777,12 @@ fun PlayerScreen(
                 startupSwitched = true
                 if (switchSource()) continue
             }
-            error = lastSourceError ?: ui.getString(R.string.ui_playback_didn_t_start_check_that_your_phone_is_online__af7362)
+            val url = activePlayback.url
+            error = failureMessage(
+                url, lastSourceError,
+                if (url != null && isTelegramLocalUrl(url)) lostSourceMessage(url)
+                else ui.getString(R.string.ui_playback_didn_t_start_check_that_your_phone_is_online__af7362),
+            )
         }
     }
     // CAB-15: a failed playback stops: no sound or picture left running, and the screen no longer reports "playing".
@@ -1776,6 +1794,8 @@ internal const val LAN_RETURN_CHECK_MS = 60_000L
 private const val LAN_RETURN_PROBE_MS = 3_000L
 /** #252: how long the path that was playing gets to answer before it is re-opened. */
 private const val REOPEN_PROBE_MS = 5_000L
+/** A re-opened path that played this long may be re-opened again after another stall. */
+private const val REOPEN_RECOVERED_SECONDS = 15
 
 /**
  * The LAN path to return to: only while playing through the relay with the phone's address on this Wi-Fi as the other path
@@ -1849,6 +1869,13 @@ internal fun stallSwitchSeconds(url: String?): Int = if (url != null && isTelegr
 internal fun lostSourceMessage(url: String?): String =
     if (url != null && isTelegramLocalUrl(url)) "Telegram didn't deliver the video. Check the TV's internet connection, then try again."
     else "Lost the connection to your phone. Check that it's online with Cablegram open, then try again."
+
+/**
+ * What to tell the viewer when no path is left. [otherPath] says why the second path failed. For Telegram on this TV
+ * that is the phone, which was only the backup: blaming it sent people to a phone that had nothing to do with it.
+ */
+internal fun failureMessage(url: String?, otherPath: String?, own: String): String =
+    if (url != null && isTelegramLocalUrl(url)) own else otherPath ?: own
 
 internal fun transportNoticeFor(url: String): String = when {
     isTelegramLocalUrl(url) -> "Playing straight from Telegram"

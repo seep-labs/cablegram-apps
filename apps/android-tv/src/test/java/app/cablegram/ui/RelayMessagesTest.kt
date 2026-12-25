@@ -76,6 +76,10 @@ class RelayMessagesTest {
         assertTrue(transportNoticeFor(viaRelay).contains("relay"))
         assertTrue(stallSwitchSeconds(own) > stallSwitchSeconds(viaPhone))
         assertTrue(lostSourceMessage(own).contains("Telegram"))
+        val phoneOffline = relayMessage(503, "phone_offline")
+        assertEquals("the phone was only the backup", lostSourceMessage(own), failureMessage(own, phoneOffline, lostSourceMessage(own)))
+        assertEquals(phoneOffline, failureMessage(viaRelay, phoneOffline, lostSourceMessage(viaRelay)))
+        assertEquals(lostSourceMessage(viaRelay), failureMessage(viaRelay, null, lostSourceMessage(viaRelay)))
         assertTrue(transitionTo(viaPhone, resources = res).title.contains("phone") && transitionTo(own, resources = res).title.contains("Telegram"))
     }
 }
