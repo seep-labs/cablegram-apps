@@ -467,9 +467,10 @@ fun ApprovalCard(viewModel: PhoneViewModel, modifier: Modifier = Modifier) {
             Column(Modifier.padding(14.dp).maestro(MaestroIds.APPROVAL_CARD), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     when {
+                        // Never under a "TV approval" heading, however many wait: this one gives a phone the whole account.
+                        approval.kind == ApprovalKind.PhoneJoin -> ui.getString(R.string.join_request_title)
                         viewModel.pendingApprovals.size > 1 -> ui.getString(R.string.ui_tv_approval_requests_f2f42a, (viewModel.pendingApprovals.size).toString())
                         profile -> ui.getString(R.string.ui_wants_to_open_a_profile_56a29f, approval.tvName?.takeIf { it.isNotBlank() } ?: ui.getString(R.string.ui_a_tv_bf791d))
-                        approval.kind == ApprovalKind.PhoneJoin -> ui.getString(R.string.join_request_title)
                         else -> ui.getString(R.string.ui_tv_playback_approval_4438c0)
                     },
                     color = VlcOrange,

@@ -178,9 +178,11 @@ struct ApprovalCard: View {
             let profile = approval.kind == .profile
             let join = approval.kind == .phoneJoin
             VStack(alignment: .leading, spacing: 8) {
-                Text(tv.pendingApprovals.count > 1 ? L("ui_tv_approval_requests_f2f42a", "\(tv.pendingApprovals.count)")
+                // A joining phone never goes under a "TV approval" heading, however many wait: it gets the whole account.
+                Text(join ? L("join_request_title")
+                     : tv.pendingApprovals.count > 1 ? L("ui_tv_approval_requests_f2f42a", "\(tv.pendingApprovals.count)")
                      : profile ? L("ui_wants_to_open_a_profile_56a29f", (approval.tvName ?? "").isEmpty ? L("ui_a_tv_bf791d") : approval.tvName!)
-                     : L(join ? "join_request_title" : "ui_tv_playback_approval_4438c0"))
+                     : L("ui_tv_playback_approval_4438c0"))
                     .font(PhoneFont.labelMedium).foregroundStyle(Color.phoneAccent)
                 Text((approval.title ?? "").isEmpty ? L(profile ? "ui_a_profile_c3d18a" : join ? "join_request_new_phone" : "ui_a_private_title_wants_to_play_on_the_tv_840767") : approval.title!)
                     .font(PhoneFont.titleMedium).foregroundStyle(.white)
