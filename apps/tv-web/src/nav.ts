@@ -54,6 +54,25 @@ export function focusEl(el: HTMLElement) {
   try { el.focus({ preventScroll: true }); } catch { el.focus(); }
 }
 
+/**
+ * Where a clipped container has to scroll so that the focused item is inside it, [pad] away from the edge. Pure, so it is testable.
+ * Positions are on screen, as getBoundingClientRect gives them.
+ */
+export function scrollTopToShow(scrollTop: number, view: { top: number; bottom: number }, item: { top: number; bottom: number }, pad: number): number {
+  const below = item.bottom + pad - view.bottom;
+  const above = view.top + pad - item.top;
+  if (above > 0) return Math.max(0, scrollTop - above);
+  return below > 0 ? scrollTop + below : scrollTop;
+}
+
+/** focusEl never scrolls: a page that can be taller than the TV follows the focus with this. */
+export function followFocus(container: HTMLElement, pad = 56) {
+  container.addEventListener("focusin", (e) => {
+    const item = (e.target as HTMLElement).getBoundingClientRect();
+    container.scrollTop = scrollTopToShow(container.scrollTop, container.getBoundingClientRect(), item, pad);
+  });
+}
+
 export function focusFirst(root: ParentNode = document) {
   const el = (root.querySelector(".focusable[data-autofocus]") as HTMLElement | null) ?? focusables(root)[0];
   if (el) focusEl(el);

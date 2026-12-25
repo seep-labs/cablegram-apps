@@ -154,6 +154,64 @@ try {
   // Direct Telegram playback (VITE_TG_DIRECT=1 build): without a session the TV says so instead of failing obscurely.
   build({ VITE_TG_DIRECT: "1" });
   await startMock(fixture);
+
+  // Screens on a 1080p TV, driven with the remote: everything that can have focus has to be visible.
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const press = async (...keys) => { for (const k of keys) { await page.keyboard.press(k); await sleep(120); } };
+  const openLibrary = async () => {
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await until(() => page.evaluate(() => !!document.querySelector(".card")), 10000, "library");
+  };
+  // Inside every ancestor that clips, and inside the screen.
+  const visible = (selector) => page.evaluate((sel) => {
+    const el = sel ? document.querySelector(sel) : document.activeElement;
+    if (!el) return "missing";
+    const r = el.getBoundingClientRect();
+    const inside = (b) => r.left >= b.left - 1 && r.right <= b.right + 1 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1;
+    if (!r.height || !inside({ left: 0, top: 0, right: innerWidth, bottom: innerHeight })) return "off screen";
+    for (let p = el.parentElement; p; p = p.parentElement) if (getComputedStyle(p).overflow !== "visible" && !inside(p.getBoundingClientRect())) return `clipped by .${p.className}`;
+    return "ok";
+  }, selector);
+
+  await openLibrary();
+  const icons = await page.evaluate(() => [...document.querySelectorAll(".rail-item")].map((e) => `${e.id}:${e.querySelectorAll("svg > *").length > 0 && !/undefined/.test(e.textContent)}`));
+  check(icons.length === 5 && icons.every((i) => i.endsWith(":true")), `every menu item has an icon (${icons.join(" ")})`);
+
+  await page.evaluate(() => document.querySelector("#rail-settings").onSelect());
+  await press("ArrowRight");
+  const settingsSeen = [];
+  for (let i = 0; i < 8; i++) {
+    const label = await page.evaluate(() => document.activeElement?.textContent ?? "");
+    if (settingsSeen.some((s) => s.startsWith(`${label}: `))) break;
+    settingsSeen.push(`${label}: ${await visible()}`);
+    await press("ArrowDown");
+  }
+  check(["Ask in Telegram", "Delete account", "Diagnostics", "Licence"].every((l) => settingsSeen.some((s) => s.startsWith(l))) && settingsSeen.every((s) => s.endsWith(": ok")),
+    `every Settings button is visible when focused (${settingsSeen.join("; ")})`);
+  await press("ArrowLeft");
+  check(await page.evaluate(() => document.querySelector(".settings-scroll")?.scrollTop) === 0, "Settings is back at its top from the menu");
+
+  await openLibrary();
+  await page.evaluate(() => document.querySelector("#rail-telegram").onSelect());
+  await until(async () => /Scan a QR code in Telegram/.test(await screenText()), 15000, "Telegram tab");
+  check(await page.evaluate(() => !document.querySelector(".hero, .shelves, .card")), "the Telegram tab doesn't show the library under it");
+  check(await visible() === "ok", "the Telegram tab's focused button is visible");
+  await press("Escape");
+  check(await page.evaluate(() => !!document.querySelector(".card") && document.activeElement?.id === "rail-home"), "Back from the Telegram tab opens Home");
+
+  await page.evaluate(() => [...document.querySelectorAll(".card")].find((e) => /Big Buck Bunny/.test(e.textContent)).onSelect());
+  await until(async () => (await video())?.t > 0.5, 15000, "playback for Player Settings");
+  await press("ArrowDown", "ArrowDown", "ArrowDown", "ArrowRight", "Enter");
+  await until(() => page.evaluate(() => !!document.querySelector(".setting-row")), 5000, "Player Settings");
+  const rowsSeen = [];
+  for (let i = 0; i < 7; i++) {
+    rowsSeen.push(`${await page.evaluate(() => document.querySelector(".setting-row.focused")?.firstChild?.textContent)}: ${await visible(".setting-row.focused")}`);
+    await press("ArrowDown");
+  }
+  check(new Set(rowsSeen).size === 7 && rowsSeen.every((r) => r.endsWith(": ok")), `every Player Settings row is visible (${rowsSeen.join("; ")})`);
+  const stacked = await page.evaluate(() => { const r = [...document.querySelectorAll(".setting-row")].map((e) => e.getBoundingClientRect()); return r.every((b, i) => !i || b.top >= r[i - 1].bottom); });
+  check(stacked, "Player Settings rows are stacked, one per line");
+
   const openCosmos = async () => {
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     await until(() => page.evaluate(() => !!document.querySelector(".card")), 10000, "library");
