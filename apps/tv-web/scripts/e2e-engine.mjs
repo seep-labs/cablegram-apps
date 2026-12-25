@@ -243,6 +243,83 @@ try {
   await until(() => page.evaluate(() => [...document.querySelectorAll(".diag-row")].some((r) => /MSE buffer size/.test(r.textContent) && !/measuring/.test(r.textContent)) && /Done\./.test(document.querySelector(".diag-sub").textContent)), 150000, "buffer measurement");
   const buf = await page.evaluate(() => [...document.querySelectorAll(".diag-row")].find((r) => /MSE buffer size/.test(r.textContent)).textContent);
   check(/MB of 1080p video/.test(buf), `diagnostics: buffer probe reports a size (${buf.replace(/\s+/g, " ")})`);
+
+  // The signed-in Telegram section, with a fake Telegram behind it (scripts/fake-telegram.ts) and only the remote's keys.
+  build({ VITE_TG_DIRECT: "1", E2E_FAKE_TELEGRAM: "1" });
+  await startMock(fixture);
+  const sent = []; // everything the app sends to the control plane
+  page.on("request", (r) => { if (r.url().includes(`:${MOCK_PORT}/`)) sent.push(`${r.method()} ${decodeURIComponent(r.url())} ${r.postData() ?? ""}`); });
+  await page.goto("about:blank");
+  await openLibrary();
+  await page.evaluate(() => { localStorage.setItem("cablegram.tv.tgSession", "fake-session"); });
+  await openLibrary();
+  const focused = () => page.evaluate(() => document.activeElement?.textContent ?? "");
+  const holdOk = async () => { await page.keyboard.down("Enter"); await sleep(800); await page.keyboard.up("Enter"); await sleep(120); };
+  const shows = (re, what) => until(async () => re.test(await screenText()), 8000, what);
+  const focusedIs = (re, what) => until(async () => re.test(await focused()), 8000, what);
+  const steps = async (key, times) => { // the labels passed on the way, with anything not fully on screen
+    const seen = [];
+    for (let i = 0; i < times; i++) { await press(key); seen.push(`${await focused()}: ${await visible()}`); }
+    return seen;
+  };
+  await press("ArrowLeft", "ArrowDown", "ArrowDown", "ArrowDown");
+  while ((await page.evaluate(() => document.activeElement?.id)) !== "rail-telegram") await press("ArrowDown");
+  await press("Enter");
+  await focusedIs(/Look for videos/, "the section's first screen");
+  await press("Enter");
+  await shows(/Channel 1 /, "the scan's results after OK");
+  check(true, "OK on Look for videos scans the chats");
+  check(!/Cablegram Library/.test(await screenText()), "the library channel is not offered as a chat");
+  await press("Enter", "ArrowDown", "Enter");
+  check(/Channel 2 /.test(await focused()) && await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith("cablegram.tv.tgDiscovery")))).chosenChats.length) === 2,
+    "OK chooses a chat and the focus stays on it");
+  const chatRows = await steps("ArrowDown", 23);
+  check(/^Done: ok/.test(chatRows[22]) && chatRows.every((s) => s.endsWith(": ok")), `every chat in a long list is visible when focused (${chatRows.filter((s) => !s.endsWith(": ok")).join("; ") || "all"})`);
+  await press("Enter");
+  await focusedIs(/^Channel 1$/, "My Telegram chats");
+  await press("Enter");
+  await focusedIs(/Secret film 1/, "the chat's videos after OK");
+  check(true, "OK opens a chat's videos");
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(process.env.E2E_SHOTS, "videos.png") });
+
+  await holdOk();
+  await shows(/Added/, "the added message");
+  check(await page.evaluate(() => JSON.stringify(window.__fakeTelegram.forwards)) === '[["-1009999999999","-1001000",[1]]]', "hold OK adds the video to the library channel, once");
+  check(!(await video()), "hold OK doesn't also play the video");
+
+  const videoRows = await steps("ArrowDown", 9);
+  check(videoRows.every((s) => s.endsWith(": ok")) && new Set(videoRows).size === 9, `every video row is visible when focused (${videoRows.join("; ")})`);
+  const chosen = await focused();
+  await press("Enter");
+  await until(async () => (await video())?.t > 0.5, 15000, "a Telegram video to play after OK");
+  check((await video()).src === "blob:", "OK plays the video in the normal player");
+  await press("Escape");
+  if (await video()) await press("Escape"); // the first Back can only hide the controls
+  await focusedIs(/Secret film/, "the section after Back");
+  check(await focused() === chosen && await visible() === "ok" && !(await video()), "Back from the player returns to the same video in the section");
+
+  for (let i = 0; i < 9; i++) await press("ArrowUp");
+  await press("ArrowRight");
+  check(/Gone <b>video<\/b>/.test(await focused()), "a title from Telegram is shown as text, never as markup");
+  await press("Enter");
+  await shows(/This video is no longer available in Telegram/, "the Telegram error message");
+  await press("Escape");
+  await focusedIs(/Gone/, "the section after an error");
+  check(true, "a video that can't play shows the Telegram message, and Back returns to the section");
+  await press("ArrowRight");
+  await holdOk();
+  await shows(/doesn't allow saving/, "the protected chat message");
+  check(await page.evaluate(() => window.__fakeTelegram.forwards.length) === 1, "a protected video is not added");
+  await press("Escape");
+  await focusedIs(/^Channel 1$/, "My Telegram chats after Back");
+  check(true, "Back from a chat's videos returns to My Telegram chats");
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(process.env.E2E_SHOTS, "home.png") });
+  await press("ArrowLeft");
+  check(await page.evaluate(() => document.activeElement?.id) === "rail-telegram", "Left from the section reaches the menu");
+  await press("Escape");
+  check(await page.evaluate(() => document.activeElement?.id) === "rail-home", "Back from the menu opens Home");
+  const leaked = sent.filter((s) => /Secret film|Gone|-1001000|tg:/.test(s));
+  check(leaked.length === 0 && sent.length > 0, `nothing about the chats or videos goes to Cablegram's server (${leaked.join("; ") || "none"})`);
 } catch (e) {
   console.error(e.message);
   failures.push(e.message);

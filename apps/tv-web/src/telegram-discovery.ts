@@ -1,6 +1,8 @@
 // Pure TypeScript port of libs/telegram-discovery (spec 008 + tv-telegram-section.md).
 // No GramJS imports here so unit tests run fast without Telegram, and non-VITE_TG_DIRECT builds stay small.
 
+import type { Title } from "./types";
+
 export type DiscoveryChatKind = "channel" | "group" | "personal" | "saved" | "bot" | "secret";
 
 export interface DiscoveryChat {
@@ -29,6 +31,15 @@ export interface DiscoveryVideo {
   remoteUniqueId?: string;
   protectedContent: boolean;
   thumbnailUrl?: string;
+}
+
+/** A video of the Telegram section as the player takes it; `telegram` marks it as not being in the library. */
+export function discoveredTitle(v: DiscoveryVideo): Title {
+  return {
+    id: `tg:${v.chatId}:${v.messageId}`, title: v.title, durationSeconds: v.durationSeconds, mediaType: "movie", inMyList: false,
+    sources: [], genres: [], addedAt: "", isPrivate: false, sourceKinds: ["telegram"],
+    telegram: { chatId: v.chatId, messageId: v.messageId },
+  };
 }
 
 export interface DiscoveryOptions {

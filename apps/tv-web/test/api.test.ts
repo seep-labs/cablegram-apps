@@ -31,6 +31,14 @@ describe("servingPhone", () => {
   });
 });
 
+describe("telegramLink", () => {
+  it("gives the household's own library channel, or none", async () => {
+    const link = (body: unknown) => createApi({ base: "https://api.example", token: () => "t", fetch: async () => json(200, body) }).telegramLink();
+    expect((await link({ linked: true, library_chat_id: -1001234567890 })).libraryChatId).toBe("-1001234567890");
+    expect((await link({ linked: true })).libraryChatId).toBeNull();
+  });
+});
+
 describe("reviewer sign-in", () => {
   it("reads the reviewer address only when the server offers it, and survives a failure", async () => {
     const offered = createApi({ base: "https://api.example", fetch: async () => json(200, { email_code: true, tv_reviewer_email: "r@example.com" }) });

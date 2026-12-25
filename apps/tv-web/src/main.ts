@@ -16,6 +16,7 @@ import {
 } from "./library";
 import type { Entry, LibraryType, Show, TitlesSort } from "./library";
 import { focusEl, followFocus, focusFirst, keyFromEvent, moveFocus, registerPlatformKeys } from "./nav";
+import type { Focusable } from "./nav";
 import type { Key } from "./nav";
 import { pairLink, qrCanvas } from "./pairlink";
 import * as diag from "./diagnostics";
@@ -25,9 +26,10 @@ import { SourceError } from "tv-media";
 import type { ByteSource } from "tv-media";
 import type { TelegramRef } from "./telegram-identity";
 import { checkCode, clearSession, moveSession, newTvKeys, openSealed, saveSession, savedSession, takeAllSessions, takeSession } from "./telegram-link";
-import { DiscoveryController, DiscoveryStore } from "./telegram-discovery";
+import { DiscoveryController, DiscoveryStore, discoveredTitle } from "./telegram-discovery";
 import { NO_PROXY_NOTE, formatFloodWaitMinutes, mapTelegramError, runQrSignInLoop, verifyTelegramUserIdMatch } from "./telegram-standalone";
-import { renderTelegramSection } from "./telegram-section";
+import { failurePanel, renderTelegramSection } from "./telegram-section";
+import type { TelegramPlace, TelegramSection } from "./telegram-section";
 import type { EngineHandle } from "./engine-adapter";
 import {
   applySubtitleStyle, cueText, cycleSubtitleStyle, parseVtt, saveChoice, savedChoice, startWithSmart, subtitleStyleValue,
@@ -55,7 +57,6 @@ const api = createApi({
   token: () => current?.account.token ?? store.activeAccount()?.token,
 });
 
-type Focusable = HTMLElement & { onSelect?: () => void; onLong?: () => void };
 let backHandler: (() => void) | null = null;
 /** Screen-level keys (PIN digits, the player); true when handled. */
 let screenKeys: ((key: Key, e: KeyboardEvent, repeat: number) => boolean) | null = null;
@@ -1056,6 +1057,7 @@ function shelfIds(shelf: string | null): string[] {
 }
 
 function redrawLibraryInPlace(attempt = 0) {
+  if (libraryState.rail === "telegram") return; // shows nothing from the catalog, and a redraw would lose the viewer's place
   if (!libraryOnShow()) return; // another screen is up; Back redraws from the fresh `videos`
   if (modal) {
     // A dialog is open; the redraw would close it. Try again shortly.
@@ -1142,6 +1144,8 @@ interface LibraryState {
 }
 let libraryState: LibraryState = { rail: "home", type: "all", genre: null, show: null, focusId: null };
 let videos: Title[] = [];
+/** The chat and video the viewer left the Telegram section from, until the section is back on screen. */
+let telegramPlace: { accountId: string; place: TelegramPlace } | null = null;
 
 /** #245: one relay ticket for channel posters, per account and phone (the server's last 6 hours). */
 let posterTicket: { sessionId: string; phoneId: string; ticket: string; at: number } | undefined;
@@ -1326,64 +1330,61 @@ function libraryScreen() {
     const tgHost = h("div", "tg-section-host");
     main.appendChild(tgHost);
     followFocus(tgHost);
-    show([h("div", "library", undefined, [ambient, h("div", "lib-row", undefined, [rail, main])])], libraryBack);
-    focusEl(document.getElementById("rail-telegram")!);
+    let section: TelegramSection | null = null;
+    show([h("div", "library", undefined, [ambient, h("div", "lib-row", undefined, [rail, main])])],
+      () => { if (!(section && tgHost.contains(document.activeElement) && section.back())) libraryBack(); });
+    const railTelegram = document.getElementById("rail-telegram")!;
+    focusEl(railTelegram);
     installLibraryKeys(rail, () => lastContent, (el) => { lastContent = el; });
-    const tgSession = savedSession(entry.account.sessionId, localStorage);
+    const accountId = entry.account.sessionId;
+    const tgSession = savedSession(accountId, localStorage);
     if (tgSession && import.meta.env.VITE_TG_DIRECT === "1") {
+      const place = telegramPlace && telegramPlace.accountId === accountId ? telegramPlace.place : null;
+      telegramPlace = null;
+      const reopen = () => go("telegram", st.type);
+      const reconnect = () => { clearSession(accountId); reopen(); };
+      // Into the section, unless the viewer has moved on in the menu meanwhile.
+      const enter = () => { if (document.activeElement === railTelegram || !rail.contains(document.activeElement)) focusFirst(tgHost); };
+      tgHost.appendChild(h("div", "tg-prompt", undefined, [h("p", undefined, "Opening Telegram…")]));
       void (async () => {
-        const tg = await telegramModule();
-        const cfg = await api.telegramClientConfig();
-        if (!tg) return;
-        const discStore = new DiscoveryStore(entry.account.sessionId, localStorage);
-        const transport = tg.createGramJsDiscoveryTransport(cfg, tgSession);
-        let libraryChatId: string | null = null;
         try {
-          const link = await api.telegramLink();
-          if (link.linked) libraryChatId = "library";
-        } catch { /* ignore */ }
-        const controller = new DiscoveryController(transport, discStore, () => libraryChatId);
-        renderTelegramSection(tgHost, {
-          controller,
-          hasLibraryChannel: () => !!libraryChatId,
-          isFirstTime: () => discStore.load().scanResults.length === 0 && discStore.load().chosenChats.length === 0,
-          onFirstConsentAgreed: async () => {
-            await api.setTelegramSection(true).catch(() => {});
-            try {
-              const me = await api.me();
-              if (!me.household.telegramBotLinked) {
-                const ls = await api.telegramBotLinkStart();
-                await tg.sendBotStartWithSession(cfg, tgSession, ls.botUsername, ls.startParam);
-              }
-            } catch { /* ignore */ }
-          },
-          onPlayVideo: (v) => {
-            void (async () => {
-              const source = await tg.openTelegramSource({ chatId: v.chatId, messageId: v.messageId }, cfg, tgSession);
-              const placeholderTitle = {
-                id: `tg:${v.chatId}:${v.messageId}`,
-                title: v.title,
-                durationSeconds: v.durationSeconds,
-                mediaType: "movie",
-                inMyList: false,
-                sources: [{ kind: "telegram", isPrivate: false }],
-                genres: [],
-                addedAt: "",
-                isPrivate: false,
-                sourceKinds: ["telegram"],
-              };
-              const placeholderEntry = toEntries([placeholderTitle])[0];
-              void placeholderEntry;
-              void source;
-            })();
-          },
-          onAddedToLibrary: async () => {
-            await loadLibrary();
-          },
-          onBackToMenu: () => go("home", "all"),
-          inLibraryIds: () => new Set<string>(),
-        });
-        focusFirst(tgHost);
+          const [tg, cfg, link] = await Promise.all([telegramModule(), api.telegramClientConfig(), api.telegramLink().catch(() => null)]);
+          if (!tgHost.isConnected) return;
+          const libraryChatId = link?.libraryChatId ?? null;
+          const discStore = new DiscoveryStore(accountId, localStorage);
+          const controller = new DiscoveryController(tg.createGramJsDiscoveryTransport(cfg, tgSession), discStore, () => libraryChatId);
+          // A scan left running would save its results over what is chosen when the tab is opened again.
+          screenCleanup.push(() => controller.stopScan());
+          section = renderTelegramSection(tgHost, {
+            ui: { h, focusable },
+            controller,
+            hasLibraryChannel: () => !!libraryChatId,
+            isFirstTime: () => discStore.load().scanResults.length === 0 && discStore.load().chosenChats.length === 0,
+            onFirstConsentAgreed: async () => {
+              await api.setTelegramSection(true).catch(() => {});
+              try {
+                const me = await api.me();
+                if (!me.household.telegramBotLinked) {
+                  const ls = await api.telegramBotLinkStart();
+                  await tg.sendBotStartWithSession(cfg, tgSession, ls.botUsername, ls.startParam);
+                }
+              } catch { /* ignore */ }
+            },
+            onPlayVideo: (v, from) => {
+              telegramPlace = { accountId, place: from };
+              void startPlayback(discoveredTitle(v));
+            },
+            onAddedToLibrary: () => void refreshQuietly(),
+            onBackToMenu: () => go("home", "all"),
+            onReconnect: reconnect,
+            notify: (text) => notice(text, 4_000),
+          }, place);
+        } catch (e) {
+          if (!tgHost.isConnected) return;
+          tgHost.textContent = "";
+          tgHost.appendChild(failurePanel({ h, focusable }, e, reopen, reconnect, button("Back to library", () => go("home", "all"), "panel")));
+        }
+        enter();
       })();
     } else if (import.meta.env.VITE_TG_DIRECT === "1") {
       telegramConnectTab(tgHost, entry.account.sessionId, () => go("home", "all"), () => go("telegram", st.type));
@@ -1992,6 +1993,8 @@ function loadingClip(): { el: HTMLVideoElement; release: () => void } | null {
 async function startPlayback(v: Title) {
   const entry = current;
   if (!entry) return;
+  // Chosen in the Telegram section: there is nothing to ask the control plane, and nothing to tell it.
+  if (v.telegram) { playerScreen(v, entry.profile, "", undefined, 0, [], "engine", v.telegram); return; }
   const back = () => libraryScreen();
   let cancelled = false;
   const controller = new AbortController();
@@ -2386,7 +2389,12 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   // The library is fetched again once the last progress save is in (or after 3 s): fetched alongside it, the catalog
   // could still hold the old resume point, and nothing refetches it while the live connection is up (#254).
   let exitSave: Promise<void> = Promise.resolve();
-  const back = () => { void settled(exitSave, EXIT_SAVE_WAIT_MS).then(() => loadLibrary()); };
+  // A video from the Telegram section goes back there; the catalog only catches up with changes made meanwhile.
+  const back = () => {
+    if (t.telegram) { libraryScreen(); void refreshQuietly(); return; }
+    void settled(exitSave, EXIT_SAVE_WAIT_MS).then(() => loadLibrary());
+  };
+  const backLabel = t.telegram ? "Back to Telegram" : "Back to library";
 
   let hud: HudState = { ...initialHud };
   let started = false;
@@ -2530,6 +2538,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   const onPageHide = () => playbackReporter.stopped();
   window.addEventListener("pagehide", onPageHide);
   const refreshSubtitles = async () => {
+    if (t.telegram) return;
     const fetched = await api.subtitlePlayback(t.id).catch(() => null);
     if (!fetched || exited || !document.body.contains(wrap)) return;
     if (JSON.stringify(fetched.embeddedTimings) !== JSON.stringify(embeddedTimings)) {
@@ -2748,7 +2757,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
 
   let lastSave = 0;
   const save = (state: "playing" | "paused" | "stopped" | "completed") =>
-    api.saveProgress(p.id, t.id, video.currentTime, isFinite(video.duration) ? video.duration : t.durationSeconds, state).catch(() => {});
+    t.telegram ? Promise.resolve() : api.saveProgress(p.id, t.id, video.currentTime, isFinite(video.duration) ? video.duration : t.durationSeconds, state).catch(() => {});
   let exited = false;
   const stop = (then: () => void = back) => {
     if (exited) return;
@@ -2807,17 +2816,17 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   video.addEventListener("playing", () => {
     seekingCard.style.display = "none";
     if (!started) { started = true; starting.style.display = "none"; }
-    playbackReporter.playing(t.id, originId, positionMs(), currentVolume());
+    if (!t.telegram) playbackReporter.playing(t.id, originId, positionMs(), currentVolume());
     render(); arm();
   });
   video.addEventListener("pause", () => {
     if (!video.seeking) seekingCard.style.display = "none";
-    if (!exited && !video.ended) playbackReporter.paused(t.id, originId, positionMs(), currentVolume());
+    if (!t.telegram && !exited && !video.ended) playbackReporter.paused(t.id, originId, positionMs(), currentVolume());
     void save("paused"); render(); arm();
   });
   video.addEventListener("timeupdate", () => {
     if (hud.controlsVisible) render();
-    if (!exited && started && !video.paused) playbackReporter.playing(t.id, originId, positionMs(), currentVolume());
+    if (!t.telegram && !exited && started && !video.paused) playbackReporter.playing(t.id, originId, positionMs(), currentVolume());
     if (Date.now() - lastSave > 15_000) { lastSave = Date.now(); void save(video.paused ? "paused" : "playing"); }
   });
   video.addEventListener("ended", () => { playbackReporter.stopped(); void save("completed"); stop(); });
@@ -2865,7 +2874,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
         // Telegram ended this TV's session (or it never worked): signing in again fixes it, trying again does not.
         const reconnect = telegram && e.kind === "telegram_auth" && e.code !== "telegram_direct_not_allowed";
         errorScreen("Couldn't play this video", message ?? "This TV can't play this video's format. It plays on the Android TV app.",
-          [button("Back to library", () => libraryScreen()),
+          [button(backLabel, () => libraryScreen()),
             reconnect ? button("Connect Telegram again", () => { clearSession(current?.account.sessionId ?? ""); askToConnectTelegram(t); }, "panel")
               : button("Try again", () => void startPlayback(t), "panel")], () => libraryScreen());
       },

@@ -1,0 +1,154 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_DISCOVERY_OPTIONS, discoveredTitle } from "../src/telegram-discovery";
+import type { DiscoveryChat, DiscoveryController, DiscoveryVideo } from "../src/telegram-discovery";
+import { renderTelegramSection, sectionFailure } from "../src/telegram-section";
+import type { TelegramPlace, TelegramSectionHost } from "../src/telegram-section";
+
+/** Just enough of an element for the section: a tree, attributes and focus. */
+class FakeElement {
+  children: FakeElement[] = [];
+  attributes: Record<string, string> = {};
+  scrollTop = 0;
+  onSelect?: () => void;
+  onLong?: () => void;
+  private own = "";
+  constructor(readonly className = "", text = "", children: FakeElement[] = []) { this.own = text; this.children = children; }
+  get textContent(): string { return this.own + this.children.map((c) => c.textContent).join(""); }
+  set textContent(v: string) { this.own = v; if (this.contains(doc.activeElement)) doc.activeElement = null; this.children = []; }
+  appendChild(c: FakeElement) { this.children.push(c); }
+  setAttribute(k: string, v: string) { this.attributes[k] = v; }
+  getAttribute(k: string) { return this.attributes[k] ?? null; }
+  addEventListener() { /* focus only scrolls */ }
+  contains(el: FakeElement | null): boolean { return el === this || this.children.some((c) => c.contains(el)); }
+  querySelector() { return this.all().filter((e) => "data-autofocus" in e.attributes)[0] ?? null; }
+  focus() { doc.activeElement = this; }
+  all(): FakeElement[] { return [this, ...this.children.flatMap((c) => c.all())]; }
+}
+const doc: { activeElement: FakeElement | null } = { activeElement: null };
+vi.stubGlobal("document", doc);
+
+const chat = (n: number): DiscoveryChat => ({ id: `-100${n}`, title: `Chat ${n}`, kind: "channel" });
+const video = (n: number, protectedContent = false): DiscoveryVideo => ({ chatId: "-1001", messageId: n, title: `Film ${n}`, dateUnix: 0, protectedContent });
+const settle = () => new Promise((r) => setTimeout(r, 0));
+
+function setup(opts: { chosen?: DiscoveryChat[]; place?: TelegramPlace; library?: boolean; load?: () => Promise<DiscoveryVideo[]>; add?: () => Promise<void> } = {}) {
+  const docState = { chosenChats: opts.chosen ?? [], scanResults: [], options: { ...DEFAULT_DISCOVERY_OPTIONS } };
+  const controller = {
+    getDoc: () => docState,
+    isChosen: (id: string) => docState.chosenChats.some((c) => c.id === id),
+    toggleChat: vi.fn((c: DiscoveryChat) => { docState.chosenChats = [...docState.chosenChats, c]; }),
+    updateOptions: vi.fn(),
+    stopScan: vi.fn(),
+    scan: vi.fn(async () => [1, 2, 3].map((n) => ({ chat: chat(n), videoCount: 10 - n, fileCount: 0, scannedAt: 0 }))),
+    loadChatVideos: vi.fn(opts.load ?? (async () => [video(1), video(2, true)])),
+    addToLibrary: vi.fn(opts.add ?? (async () => undefined)),
+  };
+  const container = new FakeElement();
+  const host = {
+    ui: {
+      h: (_t: string, cls = "", text = "", children: FakeElement[] = []) => new FakeElement(cls, text, children),
+      focusable: (_t: string, cls: string, onSelect: () => void, children: FakeElement[] = [], text = "") =>
+        Object.assign(new FakeElement(`focusable ${cls}`, text, children), { onSelect }),
+    },
+    controller: controller as unknown as DiscoveryController,
+    hasLibraryChannel: () => opts.library !== false, isFirstTime: () => true, onFirstConsentAgreed: async () => undefined,
+    onPlayVideo: vi.fn(), onAddedToLibrary: vi.fn(), onBackToMenu: vi.fn(), onReconnect: vi.fn(), notify: vi.fn(),
+  };
+  const section = renderTelegramSection(container as unknown as HTMLElement, host as unknown as TelegramSectionHost, opts.place ?? null);
+  const items = () => container.all().filter((e) => e.className.startsWith("focusable"));
+  const find = (label: string) => {
+    const el = items().find((e) => e.textContent.includes(label));
+    if (!el) throw new Error(`no item "${label}" in: ${items().map((e) => e.textContent).join(" | ")}`);
+    return el;
+  };
+  const ok = async (label: string) => { const el = find(label); el.focus(); el.onSelect!(); await settle(); };
+  return { container, controller, host, section, items, find, ok };
+}
+
+beforeEach(() => { doc.activeElement = null; });
+
+describe("the Telegram section with a remote", () => {
+  it("gives every item on every screen something to do on OK", async () => {
+    const s = setup();
+    const every = () => { expect(s.items().length).toBeGreaterThan(0); expect(s.items().every((e) => typeof e.onSelect === "function")).toBe(true); };
+    every();
+    await s.ok("Look for videos"); every();
+    await s.ok("Chat 1"); await s.ok("Done"); every();
+    await s.ok("Advanced settings"); every();
+    await s.ok("Back"); await s.ok("Chat 1"); every();
+  });
+
+  it("keeps the focus on a chat when choosing it redraws the list", async () => {
+    const s = setup();
+    await s.ok("Look for videos");
+    await s.ok("Chat 2");
+    expect(s.controller.toggleChat).toHaveBeenCalledWith(chat(2));
+    expect(doc.activeElement!.textContent).toContain("[x] Chat 2");
+  });
+
+  it("doesn't take the focus from the menu when a scan ends", async () => {
+    const s = setup();
+    s.find("Look for videos").onSelect!();
+    const menu = new FakeElement(); menu.focus();
+    await settle();
+    expect(s.find("Chat 1")).toBeTruthy();
+    expect(doc.activeElement).toBe(menu);
+  });
+
+  it("plays a video on OK and reopens on it", async () => {
+    const s = setup({ chosen: [chat(1)] });
+    await s.ok("Chat 1"); await s.ok("Film 2");
+    const [played, place] = s.host.onPlayVideo.mock.calls[0] as [DiscoveryVideo, TelegramPlace];
+    expect(played.messageId).toBe(2);
+    const again = setup({ chosen: [chat(1)], place });
+    expect(again.controller.loadChatVideos).not.toHaveBeenCalled();
+    expect((again.container.querySelector() as FakeElement).textContent).toContain("Film 2");
+  });
+
+  it("adds a video to the library on hold-OK, once", async () => {
+    const s = setup({ chosen: [chat(1)] });
+    await s.ok("Chat 1");
+    s.find("Film 1").onLong!(); s.find("Film 1").onLong!(); s.find("Film 2").onLong!();
+    await settle();
+    expect(s.controller.addToLibrary.mock.calls).toEqual([["-1001", 1]]);
+    expect(s.host.notify).toHaveBeenCalledWith("This chat doesn't allow saving.");
+    expect(s.host.onPlayVideo).not.toHaveBeenCalled();
+  });
+
+  it("adds nothing without a library channel, and lets a failed add be tried again", async () => {
+    const none = setup({ chosen: [chat(1)], library: false });
+    await none.ok("Chat 1"); none.find("Film 1").onLong!();
+    expect(none.controller.addToLibrary).not.toHaveBeenCalled();
+    const failing = setup({ chosen: [chat(1)], add: async () => { throw new Error("x"); } });
+    await failing.ok("Chat 1");
+    failing.find("Film 1").onLong!(); await settle(); failing.find("Film 1").onLong!(); await settle();
+    expect(failing.controller.addToLibrary).toHaveBeenCalledTimes(2);
+    expect(failing.host.onAddedToLibrary).not.toHaveBeenCalled();
+  });
+
+  it("says when a chat can't be opened, and offers the way on", async () => {
+    const s = setup({ chosen: [chat(1)], load: async () => { throw new Error("offline"); } });
+    await s.ok("Chat 1");
+    expect(s.container.textContent).toContain("Couldn't connect Telegram");
+    expect(doc.activeElement!.textContent).toBe("Try again");
+    await s.ok("Try again");
+    expect(s.controller.loadChatVideos).toHaveBeenCalledTimes(2);
+    expect(sectionFailure({ errorMessage: "AUTH_KEY_UNREGISTERED" }).signedOut).toBe(true);
+  });
+
+  it("goes back one screen at a time, and drops videos that arrive after Back", async () => {
+    const s = setup({ chosen: [chat(1)] });
+    s.find("Chat 1").onSelect!();
+    expect(s.section.back()).toBe(true);
+    await settle();
+    expect(s.container.textContent).toContain("My Telegram chats");
+    expect(s.container.textContent).not.toContain("Film 1");
+    expect(s.section.back()).toBe(false);
+  });
+});
+
+it("marks a discovered video as played straight from its chat, with no library source", () => {
+  const t = discoveredTitle(video(7));
+  expect(t.telegram).toEqual({ chatId: "-1001", messageId: 7 });
+  expect(t.sources).toEqual([]);
+});

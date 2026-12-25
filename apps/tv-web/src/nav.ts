@@ -23,6 +23,9 @@ export function registerPlatformKeys() {
   } catch { /* not Tizen */ }
 }
 
+/** An item the remote can choose: OK runs onSelect (on release), holding OK runs onLong. Made by focusable() in main.ts. */
+export type Focusable = HTMLElement & { onSelect?: () => void; onLong?: () => void };
+
 export interface Rect { left: number; top: number; right: number; bottom: number }
 
 /** The closest rect in [dir] from [from]; overlap on the cross axis beats distance. Pure, so it is testable. */

@@ -25,6 +25,11 @@ export interface Title {
   channelPosterMessageId?: number;
   /** #245: the catalog poster, drawn when the phone's copy of the photo can't be loaded. */
   posterFallbackUrl?: string;
+  /**
+   * A video chosen in the Telegram section, played straight from its chat. It is not in the library, so nothing about it
+   * (progress, what is playing, subtitles) is sent to the control plane.
+   */
+  telegram?: { chatId: string; messageId: number };
 }
 export interface Device { id: string; kind: string; revokedAt?: string; telegramSection?: boolean; profileLockDisabled?: boolean }
 export interface MeInfo {
