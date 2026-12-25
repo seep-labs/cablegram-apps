@@ -43,7 +43,11 @@ control plane (`GET /api/telegram/client-config`, allowed per TV) and are never 
 is a GramJS `StringSession`, created by signing in on the TV with the sign-in approved on the phone (two-step password
 typed on the phone) and kept per account. For development `TG_API_ID=… TG_API_HASH=… node scripts/tg-session.mjs` signs an
 account in and prints one; treat it like a password. Without a session the TV says "Telegram isn't set up on this TV yet".
-Builds without the flag contain no Telegram code. Verified so far: the GramJS bundle loads and completes the MTProto
+Sessions are kept encrypted
+(`src/secret-store.ts`): AES-GCM in `localStorage`, with a key in IndexedDB that the browser does not let anyone export.
+That protects a copy of the storage, not a rooted TV or code running in the page; `csp.ts` writes the
+Content-Security-Policy that keeps foreign code out into `dist/_headers`, which Cloudflare serves. The local `.wgt`/`.ipk`
+builds do not get it. Builds without the flag contain no Telegram code. Verified so far: the GramJS bundle loads and completes the MTProto
 handshake in desktop Chrome, loads in the Tizen simulator and fails politely without a session; downloading a real
 file needs a signed-in account and has not been run.
 

@@ -51,11 +51,13 @@ const startMock = async (file) => {
 };
 const root = path.join(app, "dist-mock");
 const types = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".png": "image/png", ".svg": "image/svg+xml" };
+// The page gets the policy tv.cablegram.app sends (dist/_headers), so a change that would break under it fails here.
+const policy = () => /Content-Security-Policy: (.*)/.exec(fs.readFileSync(path.join(root, "_headers"), "utf8"))[1];
 const server = http.createServer((req, res) => {
   let p = path.join(root, (req.url ?? "/").split("?")[0]);
   if (p.endsWith("/")) p += "index.html";
   if (!fs.existsSync(p)) { res.writeHead(404).end(); return; }
-  res.writeHead(200, { "content-type": types[path.extname(p)] ?? "application/octet-stream" });
+  res.writeHead(200, { "content-type": types[path.extname(p)] ?? "application/octet-stream", "content-security-policy": policy() });
   fs.createReadStream(p).pipe(res);
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
@@ -64,6 +66,7 @@ try {
   await startMock(fixture);
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on("pageerror", (e) => console.log("[pageerror]", e.message));
+  page.on("console", (m) => { if (/Content Security Policy/.test(m.text())) check(false, `no CSP violation (${m.text().slice(0, 200)})`); });
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
 
   await until(() => page.evaluate(() => /Who's watching/.test(document.body.innerText)), 10000, "profile screen");
