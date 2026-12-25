@@ -112,6 +112,8 @@ describe("the Telegram section with a remote", () => {
     await settle();
     expect(s.controller.addToLibrary.mock.calls).toEqual([["-1001", 1]]);
     expect(s.host.notify).toHaveBeenCalledWith("This chat doesn't allow saving.");
+    // Only posted to the channel here: the message must not claim it is in the library already.
+    expect(s.host.notify).toHaveBeenCalledWith("Sent to your library channel. To see it in your library, open Cablegram on your phone.");
     expect(s.host.onPlayVideo).not.toHaveBeenCalled();
   });
 

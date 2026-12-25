@@ -283,7 +283,8 @@ try {
   if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(process.env.E2E_SHOTS, "videos.png") });
 
   await holdOk();
-  await shows(/Added/, "the added message");
+  await shows(/Sent to your library channel\. .*open Cablegram on your phone/, "the added message");
+  check(await visible(".notice") === "ok", "the message says what is needed for the video to appear, and fits the screen");
   check(await page.evaluate(() => JSON.stringify(window.__fakeTelegram.forwards)) === '[["-1009999999999","-1001000",[1]]]', "hold OK adds the video to the library channel, once");
   check(!(await video()), "hold OK doesn't also play the video");
 

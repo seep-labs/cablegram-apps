@@ -163,10 +163,11 @@ export function renderTelegramSection(container: HTMLElement, host: TelegramSect
       await controller.addToLibrary(v.chatId, v.messageId);
     } catch {
       adding.delete(id);
-      host.notify(`Couldn't add "${v.title}" to your library. Try again.`);
+      host.notify("Couldn't add this video to your library. Try again.");
       return;
     }
-    host.notify(`Added "${v.title}" to library.`);
+    // The post is all this TV does: a phone or Android TV puts it in the catalog, when Cablegram runs there and reads the channel.
+    host.notify("Sent to your library channel. To see it in your library, open Cablegram on your phone.");
     host.onAddedToLibrary(v);
   };
 
