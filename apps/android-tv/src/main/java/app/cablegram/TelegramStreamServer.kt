@@ -90,8 +90,8 @@ class TelegramStreamServer(private val api: TelegramApi) : NanoHTTPD("127.0.0.1"
                 val current = stream ?: reader.openStream(fileId).also { stream = it }
                 val bytes = try {
                     runBlocking { reader.read(fileId, position, want, current) }
-                } catch (e: TgException) {
-                    PairLog.e("Telegram stream: reading file $fileId failed at $position", e)
+                } catch (_: TgException) {
+                    PairLog.e("Telegram stream: reading file $fileId failed at $position")
                     null
                 }
                 buffer = bytes ?: run {

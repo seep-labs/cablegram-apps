@@ -188,13 +188,16 @@ class TelegramFileReaderTest {
     fun `stored bytes that cannot be read are dropped and fetched again`() = runTest {
         val api = FakeTelegramApi()
         api.addFile(1, size = 4096)
-        val reader = TelegramFileReader(api, window = 1024, refillAt = 256, clock = { testScheduler.currentTime })
+        val log = mutableListOf<String>()
+        val reader = TelegramFileReader(api, window = 1024, refillAt = 256, log = log::add, clock = { testScheduler.currentTime })
         api.deliver(1, bytes = 500)
         api.failReadsRemaining = Int.MAX_VALUE
         val read = async { reader.read(1, 0, 10) }
         testScheduler.advanceTimeBy(11_000)
         runCurrent()
         assertEquals(listOf("download:1@0+1024", "cancelDownload:1", "deleteLocalFile:1", "download:1@0+1024"), api.calls)
+        assertTrue(log.single().contains("error 400"))
+        assertFalse("TDLib's own text can name the film", log.single().contains("Failed to read"))
         api.failReadsRemaining = 0
         api.deliver(1, bytes = 500)
         assertEquals(10, read.await()!!.size)
@@ -214,6 +217,22 @@ class TelegramFileReaderTest {
         api.deliver(1, bytes = 100)
         assertEquals(10, newest.await()!!.size)
         abandoned.cancel()
+    }
+
+    @Test
+    fun `a read that outlives a release still recovers from a stall`() = runTest {
+        val api = FakeTelegramApi()
+        api.addFile(1, size = 4096)
+        val reader = TelegramFileReader(api, window = 1024, refillAt = 256, clock = { testScheduler.currentTime })
+        val read = async { reader.read(1, 0, 10) }
+        runCurrent()
+        reader.release(1) // the TV's previous connection closed
+        api.calls.clear()
+        testScheduler.advanceTimeBy(12_000)
+        runCurrent()
+        assertEquals(listOf("download:1@0+1024", "cancelDownload:1", "download:1@0+1024"), api.calls)
+        api.deliver(1, bytes = 100)
+        assertEquals(10, read.await()!!.size)
     }
 
     @Test

@@ -23,7 +23,7 @@ class TelegramFileReader(
     private val maxStored: Long = 256L * MB,
     private val timeoutMs: Long = 60_000,
     private val stallMs: Long = 10_000,
-    /** Why a stream waited or gave up, without names or links; the app decides where it goes. */
+    /** Why a stream waited or gave up. Error codes only: TDLib's texts can quote a file path with the film's title. */
     private val log: (String) -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
@@ -69,7 +69,7 @@ class TelegramFileReader(
                 seen = file
                 seenAt = clock()
             } else if (clock() - seenAt >= stallMs && newestRead[fileId] == id) {
-                log("Telegram file $fileId stalled at $position, asking again: ${describe(file)}${readError?.let { ", read failed: ${it.message}" }.orEmpty()}")
+                log("Telegram file $fileId stalled at $position, asking again: ${describe(file)}${readError?.let { ", read failed: error ${it.code}" }.orEmpty()}")
                 // Bytes TDLib reports but cannot read are of no use: start over without them.
                 restart(fileId, position, drop = available > 0)
                 readError = null
@@ -102,7 +102,7 @@ class TelegramFileReader(
     suspend fun release(fileId: Int) {
         windowStart.remove(fileId)
         newestStream.remove(fileId)
-        newestRead.remove(fileId)
+        // newestRead stays: a read still waiting for this file must be able to ask again.
         runCatching { api.cancelDownload(fileId) }
         runCatching { api.deleteLocalFile(fileId) }
     }
@@ -135,7 +135,7 @@ class TelegramFileReader(
         } catch (e: TgException) {
             // Forget the window, or the next read would wait for a download that never started.
             windowStart.remove(fileId, position)
-            log("Telegram refused file $fileId at $position: ${e.message}, connection ${api.connection}")
+            log("Telegram refused file $fileId at $position: error ${e.code}, connection ${api.connection}")
             false
         }
     }
