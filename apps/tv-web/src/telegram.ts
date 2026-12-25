@@ -12,6 +12,7 @@ import { StringSession } from "telegram/sessions";
 import { fastModExp } from "./telegram-modpow";
 import { peerOf } from "./telegram-identity";
 import type { TelegramRef } from "./telegram-identity";
+import { secrets } from "./secret-store";
 import { loginLink } from "./telegram-link";
 import { Slots } from "./telegram-slots";
 import type { StandaloneTelegramBackend } from "./telegram-standalone";
@@ -121,18 +122,14 @@ const SIGN_IN_CONNECT_MS = 60_000;
 
 let signIn: { apiId: number; client: TelegramClient; ready: Promise<void> } | null = null;
 
-function keyStore(): Storage | null {
-  try { return localStorage; } catch { return null; }
-}
-
 function keptKey(apiId: number): string {
-  try { return keyStore()?.getItem(`${SIGN_IN_KEY}.${apiId}`) ?? ""; } catch { return ""; }
+  try { return secrets()?.getItem(`${SIGN_IN_KEY}.${apiId}`) ?? ""; } catch { return ""; }
 }
 
 function keepKey(apiId: number, session: string | null): void {
   try {
-    if (session) keyStore()?.setItem(`${SIGN_IN_KEY}.${apiId}`, session);
-    else keyStore()?.removeItem(`${SIGN_IN_KEY}.${apiId}`);
+    if (session) secrets()?.setItem(`${SIGN_IN_KEY}.${apiId}`, session);
+    else secrets()?.removeItem(`${SIGN_IN_KEY}.${apiId}`);
   } catch { /* storage blocked: the next sign-in agrees a new key */ }
 }
 

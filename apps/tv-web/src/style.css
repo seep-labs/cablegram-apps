@@ -392,3 +392,8 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; color: 
 .tg-video { white-space: normal; }
 .tg-video-title { height: 80px; overflow: hidden; word-wrap: break-word; }
 .tg-video-meta { margin-top: 12px; font-size: 24px; line-height: 32px; color: var(--slate); }
+
+/* index.html, before the app starts. Classes, because the Content-Security-Policy refuses style attributes. */
+.boot-note { padding: 80px 112px; color: #9da1ab; font: 36px sans-serif; }
+.boot-error { color: #ff806f; font-size: 32px; }
+.boot-agent { margin-top: 16px; color: #9da1ab; font-size: 24px; }

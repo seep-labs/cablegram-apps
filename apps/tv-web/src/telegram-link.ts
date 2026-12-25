@@ -2,6 +2,8 @@
 // Telegram two-step password typed on the phone and sealed to a one-time TV key, and where the TV keeps its own Telegram
 // session. No GramJS here, so it loads everywhere and is unit-tested. Same sealing as apps/android-tv/.../PasswordSeal.kt.
 
+import { secrets, type StringStore } from "./secret-store";
+
 const SPKI_LENGTH = 91; // DER SubjectPublicKeyInfo of a P-256 key
 const IV_LENGTH = 12;
 const TAG_LENGTH = 16;
@@ -79,9 +81,8 @@ const SESSION_PREFIX = "cablegram.tv.tgSession";
 
 export interface KeyValueStore { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 
-function defaultStore(): KeyValueStore | null {
-  try { return localStorage; } catch { return null; }
-}
+/** Encrypts what it keeps (secret-store.ts); start() unlocks it before any session is read. */
+const defaultStore = (): StringStore | null => secrets();
 
 export function savedSession(accountId: string, store: KeyValueStore | null = defaultStore()): string | null {
   if (!store) return null;
@@ -130,7 +131,7 @@ export function takeSession(accountId: string, store: KeyValueStore | null = def
 }
 
 /** Removes every account's Telegram session (the TV was unpaired) and returns them, so they can be signed out. */
-export function takeAllSessions(store: (KeyValueStore & { readonly length: number; key(i: number): string | null }) | null = defaultStore() as Storage | null): string[] {
+export function takeAllSessions(store: StringStore | null = defaultStore()): string[] {
   if (!store) return [];
   const taken: string[] = [];
   try {

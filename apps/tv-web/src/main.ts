@@ -25,6 +25,7 @@ import { engineFailureMessage, EMBEDDED, lazySource, openEngine, silentVideoNoti
 import { SourceError } from "tv-media";
 import type { ByteSource } from "tv-media";
 import type { TelegramRef } from "./telegram-identity";
+import { secrets } from "./secret-store";
 import { checkCode, clearSession, moveSession, newTvKeys, openSealed, saveSession, savedSession, takeAllSessions, takeSession } from "./telegram-link";
 import { DiscoveryController, DiscoveryStore, discoveredTitle } from "./telegram-discovery";
 import { NO_PROXY_NOTE, formatFloodWaitMinutes, mapTelegramError, runQrSignInLoop, verifyTelegramUserIdMatch } from "./telegram-standalone";
@@ -579,7 +580,7 @@ async function finishStandaloneTelegramSignIn(
           );
           return;
         }
-        saveSession(session.sessionId, auth.sessionString, localStorage);
+        saveSession(session.sessionId, auth.sessionString);
         addPairedAccount({ sessionId: session.sessionId, token: p.accessToken, lanCapability: p.lanCapability });
         connectedWelcome = true;
         void loadProfiles();
@@ -808,7 +809,7 @@ async function proceedWithProfile(entry: ProfileEntry) {
   const botLinked = meInfo?.household.telegramBotLinked === true;
   const approvalButtons: Node[] = [];
   if (request.botBlocked && import.meta.env.VITE_TG_DIRECT === "1") {
-    const session = savedSession(entry.account.sessionId, localStorage);
+    const session = savedSession(entry.account.sessionId);
     if (session) {
       approvalButtons.push(button("Ask Telegram again", async () => {
         try {
@@ -1337,7 +1338,7 @@ function libraryScreen() {
     focusEl(railTelegram);
     installLibraryKeys(rail, () => lastContent, (el) => { lastContent = el; });
     const accountId = entry.account.sessionId;
-    const tgSession = savedSession(accountId, localStorage);
+    const tgSession = savedSession(accountId);
     if (tgSession && import.meta.env.VITE_TG_DIRECT === "1") {
       const place = telegramPlace && telegramPlace.accountId === accountId ? telegramPlace.place : null;
       telegramPlace = null;
@@ -1835,7 +1836,7 @@ async function deleteAccountScreen(back: () => void = () => libraryScreen()) {
   ])], leave);
 
   // This TV's Telegram session presses Start, so the question appears in the owner's Telegram right away.
-  const tgSession = import.meta.env.VITE_TG_DIRECT === "1" ? savedSession(account.sessionId, localStorage) : null;
+  const tgSession = import.meta.env.VITE_TG_DIRECT === "1" ? savedSession(account.sessionId) : null;
   let cfg: { apiId: number; apiHash: string } | null = null;
   if (tgSession) {
     try {
@@ -3113,6 +3114,7 @@ async function start() {
   }
   if (location.hash === "#diag") { diagnosticsScreen(); return; }
   if (location.hash === "#legal") { legalScreen(() => { location.hash = ""; void start(); }); return; }
+  await secrets()?.unlock();
   if (!store.accounts().length) { void pair(false); return; }
   await loadProfiles();
   // Reopen the profile this TV was on, unless it needs a PIN or a phone's approval.
