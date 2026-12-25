@@ -76,6 +76,21 @@ export function followFocus(container: HTMLElement, pad = 56) {
   });
 }
 
+/**
+ * A page that opens or scrolls under a pointer that isn't moving also sends mouseenter, and the item there would take the
+ * selection from the remote's keys. Once the pointer has moved in this page, only moving it again may select.
+ */
+export function ignoreRestingPointer(doc: Pick<Document, "addEventListener"> = document) {
+  let x = NaN;
+  let y = NaN;
+  // A real move sends mouseenter first and mousemove after it, so the position is still the old one here.
+  doc.addEventListener("mouseenter", (e) => {
+    const m = e as MouseEvent;
+    if (m.clientX === x && m.clientY === y) e.stopPropagation();
+  }, true);
+  doc.addEventListener("mousemove", (e) => { x = (e as MouseEvent).clientX; y = (e as MouseEvent).clientY; }, true);
+}
+
 export function focusFirst(root: ParentNode = document) {
   const el = (root.querySelector(".focusable[data-autofocus]") as HTMLElement | null) ?? focusables(root)[0];
   if (el) focusEl(el);

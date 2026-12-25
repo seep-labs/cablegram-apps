@@ -15,7 +15,7 @@ import {
   settled,
 } from "./library";
 import type { Entry, LibraryType, Show, TitlesSort } from "./library";
-import { focusEl, followFocus, focusFirst, keyFromEvent, moveFocus, registerPlatformKeys } from "./nav";
+import { focusEl, followFocus, focusFirst, ignoreRestingPointer, keyFromEvent, moveFocus, registerPlatformKeys } from "./nav";
 import type { Focusable } from "./nav";
 import type { Key } from "./nav";
 import { pairLink, qrCanvas } from "./pairlink";
@@ -3062,6 +3062,7 @@ function cssEscape(s: string): string { return s.replace(/["\\]/g, "\\$&"); }
 let held: { code: number; count: number } | null = null;
 let enterDown: { at: number; timer: number; long: boolean } | null = null;
 
+ignoreRestingPointer();
 document.addEventListener("keydown", (e) => {
   const key = keyFromEvent(e);
   if (!key) return;

@@ -249,6 +249,17 @@ try {
     await press("ArrowDown");
   }
   check(new Set(rowsSeen).size === 7 && rowsSeen.every((r) => r.endsWith(": ok")), `every Player Settings row is visible (${rowsSeen.join("; ")})`);
+  // A pointer resting on a row (LG's Magic Remote) must not pull the selection back while the arrow keys move it.
+  const settingAt = () => page.evaluate(() => document.querySelector(".setting-row.focused")?.firstChild?.textContent);
+  const restOn = async (selector, n) => {
+    const [x, y] = await page.evaluate(([sel, i]) => { const r = document.querySelectorAll(sel)[i].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [selector, n]);
+    await page.mouse.move(x - 3, y); await page.mouse.move(x, y); await sleep(200);
+  };
+  await restOn(".setting-row", 3);
+  const pointed = await settingAt();
+  await press("ArrowDown"); await sleep(300);
+  check(pointed === rowsSeen[3].split(":")[0] && await settingAt() === rowsSeen[4].split(":")[0], `the pointer selects a setting, and Down moves on from it (${pointed}, then ${await settingAt()})`);
+  await page.mouse.move(0, 0);
   const stacked = await page.evaluate(() => { const r = [...document.querySelectorAll(".setting-row")].map((e) => e.getBoundingClientRect()); return r.every((b, i) => !i || b.top >= r[i - 1].bottom); });
   check(stacked, "Player Settings rows are stacked, one per line");
 
@@ -321,6 +332,16 @@ try {
   await focusedIs(/Secret film 1/, "the chat's videos after OK");
   check(true, "OK opens a chat's videos");
   if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(process.env.E2E_SHOTS, "videos.png") });
+
+  await restOn(".tg-video", 3);
+  const hovered = await focused();
+  await press("Escape");
+  await focusedIs(/^Channel 1$/, "My Telegram chats");
+  await press("Enter");
+  await focusedIs(/Secret film/, "the chat's videos with a resting pointer");
+  await sleep(300);
+  check(/Secret film 4/.test(hovered) && /Secret film 1/.test(await focused()), `a resting pointer doesn't take the selection when a chat opens (${hovered}, then ${await focused()})`);
+  await page.mouse.move(0, 0);
 
   await holdOk();
   await shows(/Sent to your library channel\. .*open Cablegram on your phone/, "the added message");
