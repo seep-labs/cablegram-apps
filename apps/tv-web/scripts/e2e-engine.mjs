@@ -173,6 +173,46 @@ try {
     return "ok";
   }, selector);
 
+  // The pairing screen with every button the real server can switch on, on a TV that isn't paired yet, then with Cancel too.
+  const pairingButtons = async (paired, expected) => {
+    const tv = await browser.newPage({ viewport: { width: 1920, height: 1080 } }); // its own storage
+    const json = (body) => (route) => route.fulfill({ json: body, headers: { "access-control-allow-origin": "*" } });
+    const buttons = () => tv.evaluate(() => [...document.querySelectorAll(".pairing .btn")].map((e) => e.textContent));
+    await tv.route("**/api/auth/methods", json({ tv_reviewer_email: "reviewer@example.com", telegram_bot: { username: "example_bot" } }));
+    if (!paired) await tv.route("**/api/auth/device/m1", json({ status: "pending" }));
+    await tv.goto(`http://127.0.0.1:${server.address().port}/`);
+    if (paired) {
+      await until(() => tv.evaluate(() => /Who's watching/.test(document.body.innerText)), 10000, "profile screen");
+      await tv.route("**/api/auth/device/m1", json({ status: "pending" }));
+      await tv.evaluate(() => document.querySelector(".add-tile").onSelect());
+    }
+    await until(async () => (await buttons()).length > 0, 10000, "pairing screen");
+    const seen = {};
+    const look = async () => {
+      await sleep(300); // the focused button grows
+      const [label, problem] = await tv.evaluate(() => {
+        const el = document.activeElement;
+        const a = el.getBoundingClientRect();
+        const hit = [...document.querySelectorAll(".pairing .btn, .qr-card, .pairing-note, .pin-boxes")].find((o) => {
+          const b = o.getBoundingClientRect();
+          return o !== el && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        });
+        return [el.textContent, hit ? `touches ${hit.textContent.slice(0, 20)}` : a.bottom > innerHeight || a.right > innerWidth ? "off screen" : "ok"];
+      });
+      seen[label] = problem;
+    };
+    await look();
+    // Along every row to both ends, however the buttons are laid out.
+    const along = (key) => Array(expected.length).fill(key);
+    for (const key of [...along("ArrowRight"), "ArrowDown", ...along("ArrowLeft"), ...along("ArrowRight"), "ArrowUp"]) { await tv.keyboard.press(key); await look(); }
+    check((await buttons()).join() === expected.join() && expected.every((l) => seen[l] === "ok"),
+      `every pairing button${paired ? ", with Cancel," : ""} can be reached and is clear of the QR card and the others (${JSON.stringify(seen)})`);
+    if (process.env.E2E_SHOTS) await tv.screenshot({ path: path.join(process.env.E2E_SHOTS, `pairing-${expected.length}.png`) });
+    await tv.close();
+  };
+  await pairingButtons(false, ["New PIN", "Sign in with Telegram", "Sign in with a code", "Check this TV"]);
+  await pairingButtons(true, ["New PIN", "Sign in with Telegram", "Sign in with a code", "Cancel", "Check this TV"]);
+
   await openLibrary();
   const icons = await page.evaluate(() => [...document.querySelectorAll(".rail-item")].map((e) => `${e.id}:${e.querySelectorAll("svg > *").length > 0 && !/undefined/.test(e.textContent)}`));
   check(icons.length === 5 && icons.every((i) => i.endsWith(":true")), `every menu item has an icon (${icons.join(" ")})`);
