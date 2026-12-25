@@ -57,7 +57,9 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; color: 
 .pin-boxes { display: flex; margin-top: 52px; }
 .pin-box { width: 116px; height: 148px; margin-right: 20px; border-radius: 24px; background: var(--raised); border: 2px solid var(--outline);
   display: flex; align-items: center; justify-content: center; color: var(--acid); font: 700 80px "Roboto Mono", Menlo, Consolas, monospace; }
-.pairing .row-buttons { margin-top: 52px; }
+/* Up to five buttons: they wrap beside the QR card, with room for the focused one to grow (.btn:focus). */
+.pairing .row-buttons { flex-wrap: wrap; margin-top: 24px; }
+.pairing .row-buttons > * { margin: 28px 40px 0 0; }
 .pairing-note { margin-top: 52px; font-size: 28px; line-height: 40px; color: var(--slate); }
 .qr-card { flex: none; padding: 52px; border-radius: 48px; background: var(--soft); border: 2px solid var(--outline);
   display: flex; flex-direction: column; align-items: center; }

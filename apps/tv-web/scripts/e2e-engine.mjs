@@ -173,6 +173,46 @@ try {
     return "ok";
   }, selector);
 
+  // The pairing screen with every button the real server can switch on, on a TV that isn't paired yet, then with Cancel too.
+  const pairingButtons = async (paired, expected) => {
+    const tv = await browser.newPage({ viewport: { width: 1920, height: 1080 } }); // its own storage
+    const json = (body) => (route) => route.fulfill({ json: body, headers: { "access-control-allow-origin": "*" } });
+    const buttons = () => tv.evaluate(() => [...document.querySelectorAll(".pairing .btn")].map((e) => e.textContent));
+    await tv.route("**/api/auth/methods", json({ tv_reviewer_email: "reviewer@example.com", telegram_bot: { username: "example_bot" } }));
+    if (!paired) await tv.route("**/api/auth/device/m1", json({ status: "pending" }));
+    await tv.goto(`http://127.0.0.1:${server.address().port}/`);
+    if (paired) {
+      await until(() => tv.evaluate(() => /Who's watching/.test(document.body.innerText)), 10000, "profile screen");
+      await tv.route("**/api/auth/device/m1", json({ status: "pending" }));
+      await tv.evaluate(() => document.querySelector(".add-tile").onSelect());
+    }
+    await until(async () => (await buttons()).length > 0, 10000, "pairing screen");
+    const seen = {};
+    const look = async () => {
+      await sleep(300); // the focused button grows
+      const [label, problem] = await tv.evaluate(() => {
+        const el = document.activeElement;
+        const a = el.getBoundingClientRect();
+        const hit = [...document.querySelectorAll(".pairing .btn, .qr-card, .pairing-note, .pin-boxes")].find((o) => {
+          const b = o.getBoundingClientRect();
+          return o !== el && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        });
+        return [el.textContent, hit ? `touches ${hit.textContent.slice(0, 20)}` : a.bottom > innerHeight || a.right > innerWidth ? "off screen" : "ok"];
+      });
+      seen[label] = problem;
+    };
+    await look();
+    // Along every row to both ends, however the buttons are laid out.
+    const along = (key) => Array(expected.length).fill(key);
+    for (const key of [...along("ArrowRight"), "ArrowDown", ...along("ArrowLeft"), ...along("ArrowRight"), "ArrowUp"]) { await tv.keyboard.press(key); await look(); }
+    check((await buttons()).join() === expected.join() && expected.every((l) => seen[l] === "ok"),
+      `every pairing button${paired ? ", with Cancel," : ""} can be reached and is clear of the QR card and the others (${JSON.stringify(seen)})`);
+    if (process.env.E2E_SHOTS) await tv.screenshot({ path: path.join(process.env.E2E_SHOTS, `pairing-${expected.length}.png`) });
+    await tv.close();
+  };
+  await pairingButtons(false, ["New PIN", "Sign in with Telegram", "Sign in with a code", "Check this TV"]);
+  await pairingButtons(true, ["New PIN", "Sign in with Telegram", "Sign in with a code", "Cancel", "Check this TV"]);
+
   await openLibrary();
   const icons = await page.evaluate(() => [...document.querySelectorAll(".rail-item")].map((e) => `${e.id}:${e.querySelectorAll("svg > *").length > 0 && !/undefined/.test(e.textContent)}`));
   check(icons.length === 5 && icons.every((i) => i.endsWith(":true")), `every menu item has an icon (${icons.join(" ")})`);
@@ -209,6 +249,17 @@ try {
     await press("ArrowDown");
   }
   check(new Set(rowsSeen).size === 7 && rowsSeen.every((r) => r.endsWith(": ok")), `every Player Settings row is visible (${rowsSeen.join("; ")})`);
+  // A pointer resting on a row (LG's Magic Remote) must not pull the selection back while the arrow keys move it.
+  const settingAt = () => page.evaluate(() => document.querySelector(".setting-row.focused")?.firstChild?.textContent);
+  const restOn = async (selector, n) => {
+    const [x, y] = await page.evaluate(([sel, i]) => { const r = document.querySelectorAll(sel)[i].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [selector, n]);
+    await page.mouse.move(x - 3, y); await page.mouse.move(x, y); await sleep(200);
+  };
+  await restOn(".setting-row", 3);
+  const pointed = await settingAt();
+  await press("ArrowDown"); await sleep(300);
+  check(pointed === rowsSeen[3].split(":")[0] && await settingAt() === rowsSeen[4].split(":")[0], `the pointer selects a setting, and Down moves on from it (${pointed}, then ${await settingAt()})`);
+  await page.mouse.move(0, 0);
   const stacked = await page.evaluate(() => { const r = [...document.querySelectorAll(".setting-row")].map((e) => e.getBoundingClientRect()); return r.every((b, i) => !i || b.top >= r[i - 1].bottom); });
   check(stacked, "Player Settings rows are stacked, one per line");
 
@@ -281,6 +332,16 @@ try {
   await focusedIs(/Secret film 1/, "the chat's videos after OK");
   check(true, "OK opens a chat's videos");
   if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(process.env.E2E_SHOTS, "videos.png") });
+
+  await restOn(".tg-video", 3);
+  const hovered = await focused();
+  await press("Escape");
+  await focusedIs(/^Channel 1$/, "My Telegram chats");
+  await press("Enter");
+  await focusedIs(/Secret film/, "the chat's videos with a resting pointer");
+  await sleep(300);
+  check(/Secret film 4/.test(hovered) && /Secret film 1/.test(await focused()), `a resting pointer doesn't take the selection when a chat opens (${hovered}, then ${await focused()})`);
+  await page.mouse.move(0, 0);
 
   await holdOk();
   await shows(/Sent to your library channel\. .*open Cablegram on your phone/, "the added message");
