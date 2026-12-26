@@ -8,6 +8,17 @@ import org.junit.Test
 
 class LibraryShelvesTest {
     @Test
+    fun `an open show lists episodes added meanwhile, also when its key changes`() {
+        fun episode(number: Int, tmdb: Int? = null) =
+            Video(id = "e$number", title = "Yal", mediaType = "tv", tmdbId = tmdb, seasonNumber = 1, episodeNumber = number, matchStatus = "matched")
+        val before = listOf(episode(3), episode(4))
+        assertEquals(listOf("e3", "e4", "e5"), openShowEpisodeIds(before, before + episode(5), "title:yal"))
+        val matched = listOf(episode(3, 9), episode(4, 9), episode(5, 9), episode(6, 9))
+        assertEquals(listOf("e3", "e4", "e5", "e6"), openShowEpisodeIds(before, matched, "title:yal"))
+        assertEquals(null, openShowEpisodeIds(before, emptyList(), "title:yal"))
+    }
+
+    @Test
     fun `orders continue watching recently added my list then genres`() {
         val videos = listOf(
             video("inception", "Inception", genres = listOf("Science Fiction", "Action"), resume = 40, added = "2026-09-01T12:00:00Z", inMyList = true),
@@ -22,6 +33,21 @@ class LibraryShelvesTest {
             listOf("Continue Watching", "Recently Added", "My List", "Action", "Animation", "Science Fiction"),
             shelves.map { it.title },
         )
+    }
+
+    @Test
+    fun `a show continues after the last episode watched, not at an older one left near its end`() {
+        fun episode(number: Int, resume: Int? = null, finished: Boolean = false, at: Long? = null) = Video(
+            id = "e$number", title = "Yal", mediaType = "tv", seasonNumber = 1, episodeNumber = number, matchStatus = "matched",
+            durationSeconds = 3400, resumePositionSeconds = resume, finished = finished, watchedAtMs = at,
+        )
+        val third = episode(3, resume = 3200, at = 100)
+        val watched = listOf(third, episode(4, finished = true, at = 200), episode(5, finished = true, at = 300))
+        assertEquals(mapOf("title:yal" to "S1 · E6"), continueWatchingEpisodes(watched + episode(6)))
+        assertEquals("nothing newer yet", emptyMap<String, String?>(), continueWatchingEpisodes(watched))
+        assertEquals(mapOf("title:yal" to "S1 · E6"), continueWatchingEpisodes(watched + episode(6, resume = 60, at = 400)))
+        assertEquals("a server without times", mapOf("title:yal" to "S1 · E3"), continueWatchingEpisodes(listOf(third.copy(watchedAtMs = null), episode(4))))
+        assertEquals("not started", emptyMap<String, String?>(), continueWatchingEpisodes(listOf(episode(1), episode(2))))
     }
 
     @Test

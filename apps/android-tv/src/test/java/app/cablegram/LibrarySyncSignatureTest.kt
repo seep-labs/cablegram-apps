@@ -17,6 +17,12 @@ class LibrarySyncSignatureTest {
             original.copy(releaseYear = null),
             original.copy(overview = null),
             original.copy(isPrivate = true),
+            original.copy(tmdbId = 7),
+            original.copy(seasonNumber = 1),
+            original.copy(episodeNumber = 5),
+            original.copy(episodeTitle = "Episode 5"),
+            original.copy(sourceKinds = listOf("telegram")),
+            original.copy(unavailable = true),
         )) {
             assertNotEquals(previous, librarySyncSignature(listOf(correction)))
         }

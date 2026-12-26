@@ -319,6 +319,8 @@ class CablegramApi(
                     matchStatus = item.matchStatus,
                     // A finished title starts from the beginning and leaves Continue Watching.
                     resumePositionSeconds = item.progress?.takeIf { it.state != "completed" }?.positionSeconds,
+                    finished = item.progress?.state == "completed",
+                    watchedAtMs = item.progress?.updatedAt?.let { at -> runCatching { java.time.OffsetDateTime.parse(at).toInstant().toEpochMilli() }.getOrNull() },
                     mediaType = item.mediaType,
                     seasonNumber = item.seasonNumber ?: fromFile?.first,
                     episodeNumber = item.episodeNumber ?: fromFile?.second,
@@ -1504,6 +1506,7 @@ private data class CatalogProgressDto(
     @kotlinx.serialization.SerialName("position_seconds") @kotlinx.serialization.Serializable(with = WholeSecondsSerializer::class) val positionSeconds: Int? = null,
     @kotlinx.serialization.SerialName("duration_seconds") @kotlinx.serialization.Serializable(with = WholeSecondsSerializer::class) val durationSeconds: Int? = null,
     val state: String? = null,
+    @kotlinx.serialization.SerialName("updated_at") val updatedAt: String? = null,
 )
 
 @Serializable

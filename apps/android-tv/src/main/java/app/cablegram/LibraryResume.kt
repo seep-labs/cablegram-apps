@@ -8,8 +8,8 @@ import app.cablegram.data.Video
  * until then. A title played to 95 % or more leaves Continue Watching, as the server
  * does for a completed title.
  */
-internal fun List<Video>.withStoppedAt(videoId: String, positionSeconds: Int, durationSeconds: Int?): List<Video> {
+internal fun List<Video>.withStoppedAt(videoId: String, positionSeconds: Int, durationSeconds: Int?, nowMs: Long = System.currentTimeMillis()): List<Video> {
     val finished = durationSeconds != null && durationSeconds > 0 && positionSeconds >= durationSeconds * 95 / 100
     val resume = if (finished || positionSeconds <= 0) null else positionSeconds
-    return map { if (it.id == videoId) it.copy(resumePositionSeconds = resume) else it }
+    return map { if (it.id == videoId) it.copy(resumePositionSeconds = resume, finished = finished, watchedAtMs = nowMs) else it }
 }
