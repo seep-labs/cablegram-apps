@@ -21,7 +21,10 @@ class LibraryResumeTest {
     }
 
     @Test fun aFinishedTitleLeavesContinueWatching() {
-        assertNull(listOf(film).withStoppedAt("film", 8000, 8342).single().resumePositionSeconds)
+        val done = listOf(film).withStoppedAt("film", 8000, 8342, nowMs = 5).single()
+        assertNull(done.resumePositionSeconds)
+        assertEquals(true, done.finished)
+        assertEquals(5L, done.watchedAtMs)
     }
 
     @Test fun anUnknownDurationKeepsThePosition() {

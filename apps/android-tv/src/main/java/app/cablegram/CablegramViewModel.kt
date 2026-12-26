@@ -1525,7 +1525,7 @@ class CablegramViewModel @JvmOverloads constructor(
         playerCommands.clear()
         val closing = (screen as? ScreenState.Player)?.video?.id
         lastPlayerReport?.takeIf { it.first == closing }?.let { (videoId, position, duration) ->
-            cachedVideos = cachedVideos.withStoppedAt(videoId, position, duration)
+            cachedVideos = cachedVideos.withStoppedAt(videoId, position, duration, ServerClock.shared.now())
         }
         lastPlayerReport = null
         libraryVideos = cachedVideos

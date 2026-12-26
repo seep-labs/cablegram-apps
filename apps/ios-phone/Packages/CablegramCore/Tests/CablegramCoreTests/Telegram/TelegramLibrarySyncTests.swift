@@ -54,6 +54,33 @@ import Testing
         #expect(await eventually { reconciled.value == ["tgfile:c"] })
     }
 
+    @Test func aScanWhileTelegramCantBeReachedAddsTitlesButHidesNone() async throws {
+        let api = FakeTelegramApi()
+        api.connection = .updating
+        api.videoPages[0] = TgVideoPage(videos: [video(4, "e4")], nextFromMessageId: 0)
+        let registered = TgLocked<[Int64]>([])
+        let reconciled = TgLocked<Set<String>?>(nil)
+        let sync = TelegramLibrarySync(api: api, chatId: chat, register: { video in registered.update { $0.append(video.messageId) } },
+                                       reconcile: { reconciled.value = $0 }, upToDateTimeout: 0.05)
+        #expect(try await sync.fullScan() == 1)
+        #expect(registered.value == [4])
+        #expect(reconciled.value == nil)
+    }
+
+    @Test func aVideoPostedDuringAScanIsKept() async throws {
+        let api = FakeTelegramApi()
+        api.videoPages[0] = TgVideoPage(videos: [video(4, "e4")], nextFromMessageId: 0) // read before the post below
+        let registered = TgLocked<[Int64]>([])
+        let reconciled = TgLocked<Set<String>?>(nil)
+        let sync = TelegramLibrarySync(api: api, chatId: chat, register: { video in registered.update { $0.append(video.messageId) } }, reconcile: { reconciled.value = $0 })
+        let watch = sync.watch()
+        defer { watch.cancel() }
+        api.emitNew(TgMessage(chatId: chat, messageId: 5, video: video(5, "e5")))
+        #expect(await eventually { registered.value == [5] })
+        try await sync.fullScan()
+        #expect(reconciled.value == ["tgfile:e4", "tgfile:e5"])
+    }
+
     @Test func aCaptionNamesTheVideoOtherwiseTheFileNameDoes() {
         #expect(TelegramLibrarySync.title(video(1, "x", caption: "  Gary \nThe Bear special")) == "Gary")
         #expect(TelegramLibrarySync.title(video(1, "x")) == nil)

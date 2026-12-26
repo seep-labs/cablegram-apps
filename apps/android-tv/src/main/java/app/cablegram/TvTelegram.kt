@@ -837,10 +837,10 @@ class TvTelegram(
             },
         )
         syncJob = scope.launch {
+            sync.watch(this)
             runCatching { sync.fullScan() }
                 .onSuccess { PairLog.i("Telegram library scan: $it video(s)") }
                 .onFailure { PairLog.e("Telegram library scan failed", it) }
-            sync.watch(this)
         }
     }
 
