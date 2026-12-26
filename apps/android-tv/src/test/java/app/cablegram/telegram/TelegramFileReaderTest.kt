@@ -111,6 +111,33 @@ class TelegramFileReaderTest {
     }
 
     @Test
+    fun `dropping the local copy keeps what is ready ahead, so the player goes on`() = runTest {
+        val api = FakeTelegramApi()
+        api.addFile(1, size = 8192)
+        val reader = TelegramFileReader(api, window = 1024, refillAt = 256, maxStored = 2048, keepAhead = 200, clock = { testScheduler.currentTime })
+        api.deliver(1, bytes = 1024, stored = 1024)
+        reader.read(1, 0, 10)
+        api.files[1] = api.files.getValue(1).copy(downloadedSize = 3072)
+        api.calls.clear()
+
+        // Nothing is delivered after the drop: both reads come from memory.
+        assertArrayEquals(api.content.getValue(1).copyOfRange(800, 950), reader.read(1, 800, 150))
+        assertEquals(
+            "the download goes on after the kept bytes",
+            listOf("cancelDownload:1", "deleteLocalFile:1", "download:1@1000+1024"),
+            api.calls,
+        )
+        assertArrayEquals(api.content.getValue(1).copyOfRange(950, 1000), reader.read(1, 950, 150))
+
+        val next = async { reader.read(1, 1000, 100) }
+        runCurrent()
+        assertFalse(next.isCompleted)
+        api.deliver(1, bytes = 300)
+        assertArrayEquals(api.content.getValue(1).copyOfRange(1000, 1100), next.await())
+        assertEquals("no second request", 3, api.calls.size)
+    }
+
+    @Test
     fun `a failed read is retried instead of ending the stream`() = runTest {
         val api = FakeTelegramApi()
         api.addFile(1, size = 4096)

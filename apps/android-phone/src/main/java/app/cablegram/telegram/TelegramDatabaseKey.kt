@@ -25,6 +25,10 @@ import javax.crypto.spec.GCMParameterSpec
  * A TV keeps one session per Cablegram account on it ([account], issue #219): each in its own folder under
  * `telegram/accounts/`, with its own key. Without an account (the phone, and a TV's session from before #219) the
  * session is `telegram/db`, and [wipe] there deletes every account's too.
+ *
+ * A TV account's downloaded pieces are outside the cache folder: Android empties that when a TV is short of space, also
+ * while the film in it plays, which froze the picture. So Cablegram cleans up itself: after playback, by [trimFiles],
+ * and by [clearLeftovers] for a film left by a crash.
  */
 class TelegramDatabaseKey private constructor(
     private val context: Context,
@@ -38,7 +42,8 @@ class TelegramDatabaseKey private constructor(
     private val prefKey: String = if (slot == null) PREF_KEY else "$PREF_KEY.$slot"
 
     val databaseDirectory: File get() = File(context.filesDir, "$root/db")
-    val filesDirectory: File get() = File(context.cacheDir, "$root/files")
+    val filesDirectory: File get() = File(filesBase, "$root/files")
+    private val filesBase: File get() = if (slot == null) context.cacheDir else context.noBackupFilesDir
 
     fun databaseKey(): ByteArray {
         prefs.getString(prefKey, null)?.let { wrapped ->
@@ -101,6 +106,7 @@ class TelegramDatabaseKey private constructor(
     fun wipe() {
         File(context.filesDir, root).deleteRecursively()
         File(context.cacheDir, root).deleteRecursively()
+        File(context.noBackupFilesDir, root).deleteRecursively()
         val edit = prefs.edit().remove(prefKey)
         if (slot == null) prefs.all.keys.filter { it.startsWith("$PREF_KEY.") }.forEach(edit::remove)
         edit.apply()
@@ -154,13 +160,26 @@ class TelegramDatabaseKey private constructor(
             File(context.filesDir, "telegram/$ACCOUNTS").list()?.map { TelegramDatabaseKey(context, it, true) }.orEmpty()
 
         /**
+         * Deletes the films (not the small pictures) an earlier run left in any account's folder on this TV, and the folder
+         * older versions used in the cache. Only while no session is open. Returns the bytes deleted.
+         */
+        fun clearLeftovers(context: Context): Long {
+            val films = File(context.noBackupFilesDir, "telegram/$ACCOUNTS").listFiles().orEmpty()
+                .flatMap { account -> FILM_FOLDERS.map { File(account, "files/$it") } }
+            return (films + File(context.cacheDir, "telegram/$ACCOUNTS")).filter { it.exists() }.sumOf { dir ->
+                val bytes = dir.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
+                if (dir.deleteRecursively()) bytes else 0L
+            }
+        }
+
+        /**
          * Keeps the downloaded pieces of every account's session on this TV under [capBytes] together (8 GB devices):
          * the other accounts' pieces go first, least recently used first; [active]'s only when they alone are too many.
          * TDLib downloads a deleted piece again when it needs it. Returns the bytes deleted.
          */
         fun trimFiles(context: Context, active: String?, capBytes: Long): Long {
             val activeSlot = active?.let(::slotName)
-            val folders = File(context.cacheDir, "telegram/$ACCOUNTS").listFiles()?.map { File(it, "files") }.orEmpty()
+            val folders = File(context.noBackupFilesDir, "telegram/$ACCOUNTS").listFiles()?.map { File(it, "files") }.orEmpty()
                 .filter { it.isDirectory }
             fun size(dir: File) = dir.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
             var total = folders.sumOf(::size)
@@ -175,6 +194,8 @@ class TelegramDatabaseKey private constructor(
         }
 
         private const val ACCOUNTS = "accounts"
+        /** Where TDLib puts a film: unfinished in temp, finished by its type. */
+        private val FILM_FOLDERS = listOf("temp", "videos", "documents", "animations")
         private const val KEY_ALIAS = "cablegram.telegram.database"
         private const val PREF_KEY = "database_key_wrapped"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"

@@ -635,6 +635,9 @@ class TvTelegram(
                 val currentToken = token ?: throw app.cablegram.telegram.TelegramClientUnavailable()
                 val credentials = api.telegramClientCredentials(currentToken)
                 lastCredentials = credentials
+                // A film an earlier run left behind, after a crash say: Android doesn't delete it for us.
+                val leftover = TelegramDatabaseKey.clearLeftovers(context)
+                if (leftover > 0) PairLog.i("Telegram on TV: ${leftover / 1_000_000} MB left by an earlier run deleted")
                 // Every account's downloaded pieces together stay under the cap; this one's folder isn't open yet.
                 val trimmed = TelegramDatabaseKey.trimFiles(context, owner, FILES_CAP_BYTES)
                 if (trimmed > 0) PairLog.i("Telegram on TV: ${trimmed / 1_000_000} MB of other accounts' files deleted")
