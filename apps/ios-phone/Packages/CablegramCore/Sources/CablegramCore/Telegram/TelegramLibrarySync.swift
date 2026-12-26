@@ -5,6 +5,7 @@ import Foundation
 /// Keeps the catalog in step with the household's library channel: every video in the channel is registered as a `telegram` source,
 /// deleted ones are marked unavailable. Reads only that one channel. `register` and `reconcile` call the control plane; `onChanged`
 /// refreshes the UI. `hints` sends TMDB references found in the channel for its videos (see `ChannelHints`).
+/// Call `watch` before the first `fullScan`: a video posted while the scan runs is then neither missed nor hidden by it.
 public final class TelegramLibrarySync: @unchecked Sendable {
     private let api: any TelegramApi
     private let chatId: Int64
@@ -14,19 +15,24 @@ public final class TelegramLibrarySync: @unchecked Sendable {
     private let hints: @Sendable ([TgTmdbHint]) async throws -> Void
     /// After a new video: when to look again for a reference posted a little later (by a bot, say).
     private let hintRetryDelays: [Double]
+    /// How long a scan waits for TDLib to catch up with Telegram.
+    private let upToDateTimeout: Double
     private let lock = NSLock()
     /// File ids of the channel's videos: only references to these are sent.
     private var known = Set<String>()
+    /// Videos posted since `watch` started and not deleted since, by message id. A scan may have read the channel before them.
+    private var arrived: [Int64: TgVideo] = [:]
 
     public init(api: any TelegramApi, chatId: Int64, register: @escaping @Sendable (TgVideo) async throws -> Void, reconcile: @escaping @Sendable (Set<String>) async -> Void,
                 onChanged: @escaping @Sendable () async -> Void = {}, hints: @escaping @Sendable ([TgTmdbHint]) async throws -> Void = { _ in },
-                hintRetryDelays: [Double] = TelegramLibrarySync.defaultHintRetryDelays) {
+                hintRetryDelays: [Double] = TelegramLibrarySync.defaultHintRetryDelays, upToDateTimeout: Double = 60) {
         self.api = api; self.chatId = chatId; self.register = register; self.reconcile = reconcile; self.onChanged = onChanged; self.hints = hints
-        self.hintRetryDelays = hintRetryDelays
+        self.hintRetryDelays = hintRetryDelays; self.upToDateTimeout = upToDateTimeout
     }
 
     public static let defaultHintRetryDelays: [Double] = [5, 15, 30, 60, 120, 300]
     private static let pageSize = 100
+    private static let upToDatePoll = 0.25
     private static let recentMessages = 50
     private static let hintsPerRequest = 500
     /// Enough for 10 000 messages; a library channel is far smaller.
@@ -35,9 +41,25 @@ public final class TelegramLibrarySync: @unchecked Sendable {
     private var knownIds: Set<String> { lock.withLock { known } }
     private func remember(_ id: String) { lock.withLock { _ = known.insert(id) } }
 
+    private var arrivedVideos: [TgVideo] { lock.withLock { Array(arrived.values) } }
+
+    /// Waits until TDLib has caught up with Telegram; false when it doesn't in time (offline, say).
+    private func awaitUpToDate() async throws -> Bool {
+        let deadline = Date().addingTimeInterval(upToDateTimeout)
+        while api.connection != .ready {
+            if Date() >= deadline { return false }
+            try await Task.sleep(nanoseconds: UInt64(Self.upToDatePoll * 1_000_000_000))
+        }
+        return true
+    }
+
     /// Registers every video in the channel, then marks the rest unavailable. Returns how many there are.
+    ///
+    /// Until TDLib is up to date it answers from its own database, without the newest posts. Such a list must not mark anything
+    /// unavailable: opening the phone app hid the episodes added since it was last open, for every device.
     @discardableResult
     public func fullScan() async throws -> Int {
+        let upToDate = try await awaitUpToDate()
         var keys: [String] = []
         var seen = Set<String>()
         var texts: [TgMessage] = []
@@ -51,7 +73,12 @@ public final class TelegramLibrarySync: @unchecked Sendable {
             texts += page.notes
             return false
         }
-        await reconcile(Set(keys))
+        if upToDate, api.connection == .ready {
+            let present = Set(keys).union(arrivedVideos.map(Self.stableKey))
+            await reconcile(present)
+            // Posted while the server was working: it may have been hidden right after it was registered.
+            for video in arrivedVideos where !present.contains(Self.stableKey(video)) { try? await register(video) }
+        }
         // Newest first: the newest reference for a video wins.
         let known = knownIds
         var unique: [TgTmdbHint] = []
@@ -74,6 +101,7 @@ public final class TelegramLibrarySync: @unchecked Sendable {
                         guard let self else { return }
                         if let video = message.video {
                             self.remember(video.file.uniqueId)
+                            self.lock.withLock { self.arrived[message.messageId] = video }
                             try? await self.register(video)
                             await self.onChanged()
                         }
@@ -89,7 +117,11 @@ public final class TelegramLibrarySync: @unchecked Sendable {
                     for await message in edited where message.chatId == chat { guard let self else { return }; await self.sendHints(ChannelHints.from(message, known: self.knownIds)) }
                 }
                 group.addTask { [weak self] in
-                    for await gone in deleted where gone.chatId == chat { _ = try? await self?.fullScan() }
+                    for await gone in deleted where gone.chatId == chat {
+                        guard let self else { return }
+                        self.lock.withLock { for id in gone.messageIds { self.arrived[id] = nil } }
+                        _ = try? await self.fullScan()
+                    }
                 }
             }
             _ = self

@@ -154,10 +154,11 @@ class TelegramTvApprovalWatcher(private val context: Context, private val scope:
                 val ready = withTimeoutOrNull(30_000) { session.state.first { it is TelegramState.Ready } }
                 if (ready == null) { delay(RETRY_MS); continue }
                 val sync = phoneLibrarySync(store, client, session.api, chatId)
+                val watching = sync.watch(this)
                 runCatching { sync.fullScan() }
                     .onSuccess { PairLog.i("Telegram library scan on phone: $it video(s)") }
                     .onFailure { PairLog.e("Telegram library scan on phone failed", it) }
-                sync.watch(this).join()
+                watching.join()
             }
         }
     }
