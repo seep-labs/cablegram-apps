@@ -735,15 +735,18 @@ final class TvController {
         pendingApprovals.removeAll { $0.attemptId == approval.attemptId }
         return Task {
             let profile = approval.kind == .profile
-            let what = approval.title ?? L("ui_the_profile_31580c")
+            let join = approval.kind == .phoneJoin
+            let what = approval.title ?? L(join ? "join_request_new_phone" : "ui_the_profile_31580c")
             let ok = await catalog().answerApproval(token: token, approval: approval, allow: approve)
             if ok {
                 let tv = approval.tvName ?? L("ui_the_tv_adfd45")
                 setStatus(profile && approve ? text("ui_can_open_3f1941", tv, what) : profile ? text("ui_won_t_open_b1de63", tv, what)
+                          : join ? text(approve ? "join_request_allowed" : "join_request_denied", what)
                           : approve ? L("ui_playback_allowed_for_this_attempt_2fcc98") : L("ui_playback_denied_270488"))
             } else {
                 let reason = L("ui_the_request_was_not_accepted_refresh_and_try_again_35aa7e")
                 setStatus(profile && approve ? text("ui_couldnt_allow_profile", what, reason) : profile ? text("ui_couldnt_deny_profile", what, reason)
+                          : join ? text("join_request_failed", what, reason)
                           : approve ? text("ui_couldnt_allow_playback", reason) : text("ui_couldnt_deny_playback", reason))
                 refreshPendingApprovals()
             }

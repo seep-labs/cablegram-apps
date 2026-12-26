@@ -217,8 +217,9 @@ export function createApi({ base, storage = globalThis.localStorage, fetch: fetc
     pollJoinRequest: async (id, secret) =>
       keep(await send(`/api/auth/join-requests/${encodeURIComponent(id)}`, { auth: false, headers: { authorization: `Join ${secret}` } })),
     pendingJoinRequests: async () => (await send("/api/auth/join-requests/pending")).requests || [],
-    answerJoinRequest: (id, allow) =>
-      send(`/api/auth/join-requests/${encodeURIComponent(id)}/${allow ? "approve" : "deny"}`, { method: "POST", body: {} }),
+    /** `code` is the one shown to the person who allowed it: the server checks that it belongs to this very request. */
+    answerJoinRequest: (id, allow, code) =>
+      send(`/api/auth/join-requests/${encodeURIComponent(id)}/${allow ? "approve" : "deny"}`, { method: "POST", body: allow && code ? { short_code: code } : {} }),
     /**
      * Sign in with Telegram (contracts/telegram-tv-sign-in.md §8): `{ id, deep_link, poll_token, expires_at }`. The body is
      * strict, so it carries no `client`; the server gives a `platform: "web"` start a web session.

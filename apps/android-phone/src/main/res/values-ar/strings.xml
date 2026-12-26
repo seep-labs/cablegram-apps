@@ -1127,4 +1127,12 @@
     <string name="telegram_unused_account_signed_out">"كان هذا الهاتف مسجّلًا الدخول إلى Telegram باسم %1$s، وهو حساب لا يستخدمه حساب Cablegram هذا. سجّل Cablegram خروجه على هذا الهاتف."</string>
     <string name="telegram_replaced_account">"أصبح Telegram %1$s يحل محل %2$s لحساب Cablegram هذا. لم تعد الفيديوهات من قناة مكتبة %2$s متاحة، وستسجّل أجهزة التلفاز المسجّلة باسم %2$s الخروج."</string>
     <string name="ui_open_remote" formatted="false">"فتح جهاز التحكم"</string>
+    <string name="join_request_title" formatted="false">"هاتف يريد الانضمام إلى هذا الخادم"</string>
+    <string name="join_request_from">"%1$s يريد الانضمام إلى هذا الخادم"</string>
+    <string name="join_request_new_phone" formatted="false">"هاتف جديد"</string>
+    <string name="join_request_check_code">"اسمح فقط إذا كان ذلك الهاتف يعرض الرمز %1$s."</string>
+    <string name="join_request_no_code" formatted="false">"اسمح فقط إذا كنت تقوم بإعداد ذلك الهاتف."</string>
+    <string name="join_request_allowed">"يمكن لـ %1$s الآن استخدام هذا الخادم."</string>
+    <string name="join_request_denied">"لم يُسمح بدخول %1$s."</string>
+    <string name="join_request_failed">"تعذّر الرد على %1$s: %2$s"</string>
 </resources>

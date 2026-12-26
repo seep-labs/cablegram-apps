@@ -1332,14 +1332,16 @@ function joinRequestBanners() {
       state.joinRequests = state.joinRequests.filter((r) => r.id !== request.id);
       document.getElementById("banners")?.replaceChildren(...banners());
       try {
-        await api.answerJoinRequest(request.id, allow);
+        await api.answerJoinRequest(request.id, allow, request.short_code);
       } catch (e) {
         if (!signedOut(e)) toast(e instanceof ApiError && e.status === 409 ? "That request already ended." : message(e));
       }
     };
     return h("div", { class: "banner", role: "alert" },
       h("p", {}, `${request.device_name || "A new device"} wants to join this server`),
-      h("p", { class: "hint" }, `Confirm that the code on the other device is ${request.short_code}.`),
+      h("p", { class: "hint" }, request.short_code
+        ? `Allow it only if that device shows the code ${request.short_code}.`
+        : "Allow it only if you are setting up that device."),
       h("div", { class: "row" },
         h("button", { class: "primary", onclick: () => answer(true) }, "Allow"),
         h("button", { onclick: () => answer(false) }, "Don't allow"),

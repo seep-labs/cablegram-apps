@@ -28,6 +28,11 @@ enum Approvals {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
+    /// What to check before letting a phone in: its code, or, from a server that sends none, only who is setting it up.
+    static func joinHint(_ approval: PendingApproval) -> String {
+        approval.joinCode.map { L("join_request_check_code", $0) } ?? L("join_request_no_code")
+    }
+
     static func notify(_ approval: PendingApproval) {
         let tv = (approval.tvName ?? "").isEmpty ? L("ui_your_tv_f04452") : approval.tvName!
         let content = UNMutableNotificationContent()
@@ -41,12 +46,12 @@ enum Approvals {
             content.body = approval.title ?? L("ui_a_private_title_is_waiting_for_your_approval_43ca2a")
             content.categoryIdentifier = playbackCategory
         case .phoneJoin:
-            let dev = approval.title ?? "Phone"
-            content.title = "Allow \(dev) to join?"
-            content.body = "\(dev) wants to connect to your Cablegram account."
+            content.title = L("join_request_from", approval.title ?? L("join_request_new_phone"))
+            content.body = joinHint(approval)
             content.categoryIdentifier = profileCategory
         }
         content.userInfo = ["attempt_id": approval.attemptId, "kind": approval.kind.rawValue]
+        if let code = approval.joinCode { content.userInfo["join_code"] = code }
         content.interruptionLevel = .timeSensitive
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "approval-\(approval.attemptId)", content: content, trigger: nil))
     }
@@ -74,13 +79,14 @@ final class ApprovalNotificationHandler: NSObject, UNUserNotificationCenterDeleg
         let info = response.notification.request.content.userInfo
         guard let attemptId = info["attempt_id"] as? String else { return }
         let kind = ApprovalKind(rawValue: info["kind"] as? String ?? "") ?? .playback
+        let joinCode = info["join_code"] as? String
         let allow: Bool
         switch response.actionIdentifier {
         case Approvals.allowAction: allow = true
         case Approvals.denyAction: allow = false
         default: return // tapping the notification just opens the app, where the same request is a card
         }
-        let sending = await MainActor.run { Self.respond?(PendingApproval(attemptId: attemptId, kind: kind), allow) }
+        let sending = await MainActor.run { Self.respond?(PendingApproval(attemptId: attemptId, kind: kind, joinCode: joinCode), allow) }
         await sending?.value
     }
 

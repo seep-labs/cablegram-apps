@@ -330,12 +330,14 @@ public struct JoinRequestPollResponse: Codable, Sendable, Equatable {
 public struct PendingJoinRequest: Codable, Sendable, Equatable {
     public var id: String
     public var deviceName: String
+    public var shortCode: String?
     public var expiresAt: String?
     public var createdAt: String?
 
-    public init(id: String, deviceName: String = "Phone", expiresAt: String? = nil, createdAt: String? = nil) {
+    public init(id: String, deviceName: String = "Phone", shortCode: String? = nil, expiresAt: String? = nil, createdAt: String? = nil) {
         self.id = id
         self.deviceName = deviceName
+        self.shortCode = shortCode
         self.expiresAt = expiresAt
         self.createdAt = createdAt
     }
@@ -343,6 +345,7 @@ public struct PendingJoinRequest: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey {
         case id
         case deviceName = "device_name"
+        case shortCode = "short_code"
         case expiresAt = "expires_at"
         case createdAt = "created_at"
     }
@@ -355,7 +358,8 @@ public struct PendingJoinRequest: Codable, Sendable, Equatable {
             expiresAt: expiresAt,
             tvName: deviceName,
             sharedTv: false,
-            kind: .phoneJoin
+            kind: .phoneJoin,
+            joinCode: (shortCode ?? "").isEmpty ? nil : shortCode
         )
     }
 }

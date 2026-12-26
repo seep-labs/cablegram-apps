@@ -563,7 +563,7 @@ extension Network {
         MockHTTP.enqueue(200, """
         {
             "requests": [
-                { "id": "req-99", "device_name": "LivingRoomPhone", "expires_at": "2026-10-22T12:00:00Z" }
+                { "id": "req-99", "device_name": "LivingRoomPhone", "short_code": "654321", "expires_at": "2026-10-22T12:00:00Z" }
             ]
         }
         """)
@@ -576,6 +576,17 @@ extension Network {
         #expect(ok)
         let req = MockHTTP.requests[1]
         #expect(req.path == "/api/auth/join-requests/req-99/approve")
+    }
+
+    @Test func approvingAPhoneSendsTheCodeThatWasShown() async {
+        let approval = PendingJoinRequest(id: "req-99", shortCode: "654321").asApproval()
+        #expect(approval.joinCode == "654321")
+        for _ in 0..<3 { MockHTTP.enqueue(200, "{}") }
+        _ = await client().answerApproval(token: "t", approval: approval, allow: true)
+        _ = await client().answerApproval(token: "t", approval: approval, allow: false)
+        // A server that sends no code gets none back.
+        _ = await client().answerApproval(token: "t", approval: PendingJoinRequest(id: "req-1").asApproval(), allow: true)
+        #expect(MockHTTP.requests.map { $0.body["short_code"] as? String } == ["654321", nil, nil])
     }
 
     @Test func serverUrlHelpersNormalizeAndCheckLan() {

@@ -1127,4 +1127,12 @@
     <string name="telegram_unused_account_signed_out">"این گوشی با حساب %1$s وارد تلگرام شده بود که این حساب Cablegram از آن استفاده نمی‌کند. Cablegram آن را روی این گوشی از تلگرام خارج کرد."</string>
     <string name="telegram_replaced_account">"حساب تلگرام %1$s اکنون جای %2$s را برای این حساب Cablegram می‌گیرد. ویدیوهای کانال کتابخانهٔ %2$s دیگر در دسترس نیستند و تلویزیون‌هایی که با %2$s وارد شده‌اند خارج می‌شوند."</string>
     <string name="ui_open_remote" formatted="false">"باز کردن کنترل از راه دور"</string>
+    <string name="join_request_title" formatted="false">"یک گوشی می‌خواهد به این سرور بپیوندد"</string>
+    <string name="join_request_from">"%1$s می‌خواهد به این سرور بپیوندد"</string>
+    <string name="join_request_new_phone" formatted="false">"یک گوشی جدید"</string>
+    <string name="join_request_check_code">"فقط اگر آن گوشی کد %1$s را نشان می‌دهد، اجازه دهید."</string>
+    <string name="join_request_no_code" formatted="false">"فقط اگر در حال راه‌اندازی آن گوشی هستید، اجازه دهید."</string>
+    <string name="join_request_allowed">"%1$s اکنون می‌تواند از این سرور استفاده کند."</string>
+    <string name="join_request_denied">"به %1$s اجازهٔ ورود داده نشد."</string>
+    <string name="join_request_failed">"پاسخ به %1$s ممکن نشد: %2$s"</string>
 </resources>

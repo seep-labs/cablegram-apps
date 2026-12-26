@@ -282,10 +282,12 @@ public struct CatalogClient: Sendable {
         return list.requests
     }
 
-    /// Answers a pending join request.
+    /// Answers a pending join request. `code` is the one shown to the person who allowed it: the server checks that it belongs to this very request.
     @discardableResult
-    public func answerJoinRequest(id: String, token: String, approved: Bool) async -> Bool {
-        await send("POST", "/api/auth/join-requests/\(id)/\(approved ? "approve" : "deny")", token: token, json: [:]).isSuccess
+    public func answerJoinRequest(id: String, token: String, approved: Bool, code: String? = nil) async -> Bool {
+        var body: [String: Any] = [:]
+        if approved, let code { body["short_code"] = code }
+        return await send("POST", "/api/auth/join-requests/\(id)/\(approved ? "approve" : "deny")", token: token, json: body).isSuccess
     }
 
     // MARK: Account
