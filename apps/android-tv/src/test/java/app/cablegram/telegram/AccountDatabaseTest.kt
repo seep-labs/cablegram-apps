@@ -23,6 +23,7 @@ class AccountDatabaseTest {
         single.wipeStandalone()
         File(context.filesDir, "telegram").deleteRecursively()
         File(context.cacheDir, "telegram").deleteRecursively()
+        File(context.noBackupFilesDir, "telegram").deleteRecursively()
     }
 
     private fun write(dir: File, text: String, bytes: Int = 0) {
@@ -86,6 +87,30 @@ class AccountDatabaseTest {
         write(a.databaseDirectory, "a")
         write(b.databaseDirectory, "b")
         assertEquals(2, TelegramDatabaseKey.stored(context).count { it.hasLocalData() })
+    }
+
+    @Test fun `an account's film is outside the cache folder, which Android empties, and goes with the session`() {
+        assertFalse(a.filesDirectory.path.startsWith(context.cacheDir.path))
+        write(a.databaseDirectory, "a")
+        write(a.filesDirectory, "", 600)
+        a.wipe()
+        assertFalse(a.filesDirectory.exists())
+        write(a.filesDirectory, "", 600)
+        single.wipe()
+        assertFalse(a.filesDirectory.exists())
+    }
+
+    @Test fun `a film left by a crash is deleted, pictures and sessions stay`() {
+        write(a.databaseDirectory, "a")
+        write(File(a.filesDirectory, "temp"), "", 600)
+        write(File(b.filesDirectory, "videos"), "", 300)
+        write(File(a.filesDirectory, "photos"), "", 50)
+        write(File(context.cacheDir, "telegram/accounts/old/files/temp"), "", 100) // from before the move
+        assertEquals(1_000L, TelegramDatabaseKey.clearLeftovers(context))
+        assertEquals(50L, a.filesSize())
+        assertEquals(0L, b.filesSize())
+        assertTrue(a.hasLocalData())
+        assertEquals(0L, TelegramDatabaseKey.clearLeftovers(context))
     }
 
     @Test fun `trimming deletes other accounts' files first and keeps the sessions`() {

@@ -14,20 +14,27 @@ import java.util.concurrent.atomic.AtomicLong
  * TDLib, left alone, downloads a whole file as fast as it can: on a Chromecast that filled the
  * storage and froze playback (spike, 2026-09-29). So only a window ahead of the reader is
  * requested, it moves with the reader, and once more than [maxStored] bytes of a file are on disk
- * the local copy is dropped and the window restarts at the reader's position.
+ * the local copy is dropped and the window restarts at the reader's position. What was ready just ahead of the reader
+ * (up to [keepAhead]) stays in memory over that, so the player has something to play until the download runs again.
  */
 class TelegramFileReader(
     private val api: TelegramApi,
     private val window: Long = 48L * MB,
     private val refillAt: Long = 16L * MB,
     private val maxStored: Long = 256L * MB,
+    private val keepAhead: Long = 8L * MB,
     private val timeoutMs: Long = 60_000,
     private val stallMs: Long = 10_000,
     /** Why a stream waited or gave up. Error codes only: TDLib's texts can quote a file path with the film's title. */
     private val log: (String) -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
+    private class Kept(val start: Long, val bytes: ByteArray) {
+        val end: Long get() = start + bytes.size
+    }
+
     private val windowStart = ConcurrentHashMap<Int, Long>()
+    private val kept = ConcurrentHashMap<Int, Kept>()
     val bytesServed = AtomicLong(0)
     private val newestStream = ConcurrentHashMap<Int, Long>()
     private val streams = AtomicLong(0)
@@ -59,10 +66,13 @@ class TelegramFileReader(
         var readError: TgException? = null
         while (clock() < deadline) {
             if (stream != null && !isNewestStream(fileId, stream)) return null
+            keptAt(fileId, position, want)?.let { return it }
             if (!ensureWindow(fileId, position)) {
                 delay(REQUEST_RETRY_MS)
                 continue
             }
+            // Moving the window may just have kept these bytes.
+            keptAt(fileId, position, want)?.let { return it }
             val file = api.file(fileId)
             val available = availableAt(file, position)
             if (file != seen) {
@@ -101,6 +111,7 @@ class TelegramFileReader(
     /** Drops what is stored for [fileId] (playback stopped). */
     suspend fun release(fileId: Int) {
         windowStart.remove(fileId)
+        kept.remove(fileId)
         newestStream.remove(fileId)
         // newestRead stays: a read still waiting for this file must be able to ask again.
         runCatching { api.cancelDownload(fileId) }
@@ -114,10 +125,40 @@ class TelegramFileReader(
         val file = api.file(fileId)
         if (file.downloadedSize > maxStored) {
             log("Telegram file $fileId: dropping the ${file.downloadedSize / MB} MB stored, continuing at $position")
+            val ahead = readAhead(file, position)
             runCatching { api.cancelDownload(fileId) }
             runCatching { api.deleteLocalFile(fileId) }
+            if (ahead != null) {
+                kept[fileId] = ahead
+                if (ahead.end < file.size) return request(fileId, ahead.end)
+                windowStart[fileId] = ahead.end
+                return true
+            }
         }
+        kept.remove(fileId)
         return request(fileId, position)
+    }
+
+    /** The bytes of [file] ready at [position], at most [keepAhead]; null when there are none or they can't be read. */
+    private suspend fun readAhead(file: TgFile, position: Long): Kept? {
+        val count = minOf(availableAt(file, position), keepAhead)
+        if (count <= 0) return null
+        val bytes = try {
+            api.readPart(file.id, position, count)
+        } catch (_: TgException) {
+            return null
+        }
+        return bytes.takeIf { it.isNotEmpty() }?.let { Kept(position, it) }
+    }
+
+    /** Bytes at [position] from what was kept in memory; frees them once the reader is past them. */
+    private fun keptAt(fileId: Int, position: Long, want: Int): ByteArray? {
+        val ahead = kept[fileId] ?: return null
+        if (position >= ahead.end) kept.remove(fileId, ahead)
+        if (position !in ahead.start until ahead.end) return null
+        val from = (position - ahead.start).toInt()
+        return ahead.bytes.copyOfRange(from, minOf(from.toLong() + want, ahead.bytes.size.toLong()).toInt())
+            .also { bytesServed.addAndGet(it.size.toLong()) }
     }
 
     /** Cancelled first, so that TDLib starts afresh even if it still counts the old download as running. */
