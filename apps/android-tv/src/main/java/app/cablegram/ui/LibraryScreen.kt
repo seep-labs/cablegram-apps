@@ -202,12 +202,15 @@ internal fun LibraryScreen(
         toLibraryEntries(videos).filterIsInstance<ShowEntry>().associate { it.id to it.show }
     }
     val restoredShow = remember(fullShows, restoredShowKey) {
-        restoredShowKey?.let { key -> fullShows[key] }
+        restoredShowKey?.let { key -> currentShow(fullShows, key, listOfNotNull(restoredFocusId)) }
     }
     LaunchedEffect(restoredShow?.id) {
         if (restoredShow != null) selectedShow = restoredShow
     }
-    val activeShow = selectedShow ?: restoredShow
+    // [selectedShow] is the show as it was opened; the page follows the library, so an episode added meanwhile appears.
+    val activeShow = remember(fullShows, selectedShow, restoredShow) {
+        selectedShow?.let { opened -> currentShow(fullShows, opened.id, opened.episodes.map { it.id }) ?: opened } ?: restoredShow
+    }
     LaunchedEffect(restoredFocusId, restoredShowKey) {
         if (restoredFocusId == null && restoredShowKey == null) {
             withFrameNanos { }
@@ -358,9 +361,10 @@ internal fun LibraryScreen(
                     return@Column
                 }
                 val selectShow: (TvShow) -> Unit = { show ->
-                    selectedShow = fullShows[show.id] ?: show
+                    val full = fullShows[show.id] ?: show
+                    selectedShow = full
                     focusedEntry = null
-                    onExplorerFocus(show.episodes.firstOrNull()?.id, show.id)
+                    onExplorerFocus(full.nextEpisode()?.id, full.id)
                 }
                 val toggleMyList: (LibraryEntry) -> Unit = { entry ->
                     val ids = entry.myListVideoIds()
@@ -1619,7 +1623,6 @@ private fun buildLibraryShelves(
     val typed = when (selectedType) {
         "tv" -> videos.filter { it.mediaType == "tv" }
         "movie" -> videos.filter { it.mediaType != "tv" }
-        "watchlist" -> videos.filter { (it.resumePositionSeconds ?: 0) > 0 }
         "mylist" -> videos.filter { it.inMyList }
         else -> videos
     }
@@ -1627,12 +1630,11 @@ private fun buildLibraryShelves(
     val catalog = toLibraryEntries(scoped).sortedByDescending { it.addedAt }
     if (catalog.isEmpty()) return emptyList()
 
-    val continueWatching = toLibraryEntries(scoped.filter { (it.resumePositionSeconds ?: 0) > 0 })
-        .sortedByDescending { it.resumeSeconds() }
+    val continueWatching = continueWatchingEntries(scoped)
     // The Continue and My List destinations are single lists; repeating the
     // Home shelves ("Recently Added", genres) inside them was confusing.
     when (selectedType) {
-        "watchlist" -> return listOf(LibraryShelf("continue", "Continue Watching", continueWatching))
+        "watchlist" -> return if (continueWatching.isEmpty()) emptyList() else listOf(LibraryShelf("continue", "Continue Watching", continueWatching))
         "mylist" -> return listOf(LibraryShelf("mylist", "My List", catalog))
     }
     val recentlyAdded = catalog.take(24)
@@ -1701,10 +1703,25 @@ private fun toLibraryEntries(videos: List<Video>): List<LibraryEntry> {
     return movies + shows
 }
 
-private fun LibraryEntry.resumeSeconds(): Int = when (this) {
-    is MovieEntry -> video.resumePositionSeconds ?: 0
-    is ShowEntry -> show.episodes.maxOf { it.resumePositionSeconds ?: 0 }
-}
+/** Films in progress, and each show at the episode to watch now ([TvShow.upNext]); the last watched comes first. */
+private fun continueWatchingEntries(videos: List<Video>): List<LibraryEntry> =
+    toLibraryEntries(videos).mapNotNull { entry ->
+        when (entry) {
+            is MovieEntry -> entry.takeIf { it.video.inProgress() }?.let { it to it.video.watchedAtMs }
+            is ShowEntry -> entry.show.upNext()?.let { episode ->
+                ShowEntry(TvShow(entry.id, listOf(episode))) to entry.show.lastWatched()?.watchedAtMs
+            }
+        }
+    }.sortedWith(
+        compareByDescending<Pair<LibraryEntry, Long?>> { it.second ?: 0L }.thenByDescending { (entry, _) ->
+            when (entry) {
+                is MovieEntry -> entry.video.resumePositionSeconds ?: 0
+                is ShowEntry -> entry.show.episodes.first().resumePositionSeconds ?: 0
+            }
+        },
+    ).map { it.first }
+
+private fun Video.inProgress() = (resumePositionSeconds ?: 0) > 0
 
 private sealed interface LibraryEntry {
     val id: String
@@ -1772,16 +1789,46 @@ private data class TvShow(val id: String, val episodes: List<Video>) {
     /** Wide artwork for a landscape card: a public episode's backdrop, else the poster. */
     val landscapeArt: Any? = episodes.firstOrNull { !it.isPrivate && !it.backdropUrl.isNullOrBlank() }?.backdropUrl ?: poster
     val addedAt: String = episodes.maxOf { it.addedAtTimestamp }
-    fun heroEpisode(): Video = episodes.maxBy { it.resumePositionSeconds ?: 0 }
 
-    /** The episode to land on: the one in progress, else the first unwatched. */
-    fun nextEpisode(): Video? = episodes.firstOrNull { (it.resumePositionSeconds ?: 0) > 0 } ?: episodes.firstOrNull()
+    /** The episode played last; without times (an older server), the one furthest in. */
+    fun lastWatched(): Video? = episodes.filter { it.finished || it.inProgress() }
+        .maxWithOrNull(compareBy<Video>({ it.watchedAtMs ?: 0L }, { it.resumePositionSeconds ?: 0 }))
+
+    /**
+     * The episode to watch now: the last one played, or once that is finished the next unfinished one after it. An earlier
+     * episode left just before its end doesn't hold the show back. Null when not started, or when nothing newer is there yet.
+     */
+    fun upNext(): Video? {
+        val last = lastWatched() ?: return null
+        if (!last.finished) return last
+        return episodes.drop(episodes.indexOf(last) + 1).firstOrNull { !it.finished }
+    }
+
+    fun heroEpisode(): Video = upNext() ?: lastWatched() ?: episodes.first()
+
+    /** The episode to land on when the show opens. */
+    fun nextEpisode(): Video? = heroEpisode()
 
     fun seasonSummary(ui: Resources): String {
         val seasons = episodes.mapNotNull { it.seasonNumber }.distinct().size
         val count = ui.getQuantityString(R.plurals.tv_episodes, episodes.size, episodes.size)
         return if (seasons > 1) "${ui.getQuantityString(R.plurals.tv_seasons, seasons, seasons)} · $count" else count
     }
+}
+
+/** The show under [key] now, or, when a correction gave it another key, the one that holds one of [episodeIds]. */
+private fun currentShow(shows: Map<String, TvShow>, key: String, episodeIds: Collection<String>): TvShow? =
+    shows[key] ?: shows.values.firstOrNull { show -> show.episodes.any { it.id in episodeIds } }
+
+/** The badge of the episode a show stands at in Continue Watching, by show key (for tests). */
+internal fun continueWatchingEpisodes(videos: List<Video>): Map<String, String?> =
+    continueWatchingEntries(videos).filterIsInstance<ShowEntry>().associate { it.id to it.show.episodes.single().episodeBadge() }
+
+/** The episodes an open show's page lists after the library changed from [before] to [now] (for tests). */
+internal fun openShowEpisodeIds(before: List<Video>, now: List<Video>, key: String): List<String>? {
+    fun shows(videos: List<Video>) = toLibraryEntries(videos).filterIsInstance<ShowEntry>().associate { it.id to it.show }
+    val opened = shows(before)[key] ?: return null
+    return currentShow(shows(now), key, opened.episodes.map { it.id })?.episodes?.map { it.id }
 }
 
 private val episodeComparator = compareBy<Video>(

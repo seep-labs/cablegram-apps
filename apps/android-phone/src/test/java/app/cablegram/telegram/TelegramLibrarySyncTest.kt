@@ -1,5 +1,6 @@
 package app.cablegram.telegram
 
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -58,6 +59,55 @@ class TelegramLibrarySyncTest {
         api.deletedMessages.emit(TgDeletedMessages(chat, longArrayOf(20)))
         runCurrent()
         assertEquals(setOf("tgfile:c"), reconciled)
+    }
+
+    @Test
+    fun `a scan waits until Telegram is up to date, so it does not hide the newest episodes`() = runTest {
+        val api = FakeTelegramApi().apply { connection = TgConnection.Updating }
+        api.videoPages[0L] = TgVideoPage(listOf(video(4, "e4")), nextFromMessageId = 0) // TDLib's own, older list
+        var reconciled: Set<String>? = null
+        val sync = TelegramLibrarySync(api, chat, {}, { reconciled = it })
+        backgroundScope.launch { sync.fullScan() }
+        testScheduler.advanceTimeBy(5_000); runCurrent()
+        assertNull(reconciled)
+
+        api.videoPages[0L] = TgVideoPage(listOf(video(5, "e5"), video(4, "e4")), nextFromMessageId = 0)
+        api.connection = TgConnection.Ready
+        testScheduler.advanceTimeBy(1_000); runCurrent()
+        assertEquals(setOf("tgfile:e4", "tgfile:e5"), reconciled)
+    }
+
+    @Test
+    fun `a scan while Telegram can't be reached adds titles but hides none`() = runTest {
+        val api = FakeTelegramApi().apply { connection = TgConnection.Connecting }
+        api.videoPages[0L] = TgVideoPage(listOf(video(4, "e4")), nextFromMessageId = 0)
+        val registered = mutableListOf<Long>()
+        var reconciled: Set<String>? = null
+        val sync = TelegramLibrarySync(api, chat, { registered += it.messageId }, { reconciled = it })
+        assertEquals(1, sync.fullScan())
+        assertEquals(listOf(4L), registered)
+        assertNull(reconciled)
+    }
+
+    @Test
+    fun `a video posted during a scan is kept, until it is deleted`() = runTest {
+        val api = FakeTelegramApi()
+        api.videoPages[0L] = TgVideoPage(listOf(video(4, "e4")), nextFromMessageId = 0) // read before the post below
+        val registered = mutableListOf<Long>()
+        val reconciled = mutableListOf<Set<String>>()
+        val sync = TelegramLibrarySync(api, chat, { registered += it.messageId }, { keys ->
+            reconciled += keys
+            // Episode 6 arrives while the server works on the list, which can hide it again.
+            if (reconciled.size == 1) { api.newMessages.emit(TgMessage(chat, 6, video(6, "e6"))); kotlinx.coroutines.yield() }
+        })
+        sync.watch(backgroundScope)
+        api.newMessages.emit(TgMessage(chat, 5, video(5, "e5"))); runCurrent()
+        sync.fullScan(); runCurrent()
+        assertEquals(setOf("tgfile:e4", "tgfile:e5"), reconciled.single())
+        assertEquals("registered again after the list", 2, registered.count { it == 6L })
+
+        api.deletedMessages.emit(TgDeletedMessages(chat, longArrayOf(5))); runCurrent()
+        assertEquals(setOf("tgfile:e4", "tgfile:e6"), reconciled.last())
     }
 
     @Test

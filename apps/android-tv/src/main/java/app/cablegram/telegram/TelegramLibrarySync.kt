@@ -2,10 +2,12 @@ package app.cablegram.telegram
 
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 // Shared by apps/android-phone and apps/android-tv (spec 004). Keep both copies identical.
 
@@ -14,6 +16,7 @@ import kotlinx.coroutines.launch
  * channel is registered as a `telegram` source, deleted ones are marked unavailable. Reads only that
  * one channel (FR-005). [register] and [reconcile] call the control plane; [onChanged] refreshes the UI.
  * [hints] sends TMDB references found in the channel for its videos (CAB-60, see [ChannelHints]).
+ * Call [watch] before the first [fullScan]: a video posted while the scan runs is then neither missed nor hidden by it.
  */
 class TelegramLibrarySync(
     private val api: TelegramApi,
@@ -28,8 +31,17 @@ class TelegramLibrarySync(
     /** File ids of the channel's videos: only references to these are sent. */
     private val known: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-    /** Registers every video in the channel, then marks the rest unavailable. Returns how many there are. */
+    /** Videos posted since [watch] started and not deleted since, by message id. A scan may have read the channel before them. */
+    private val arrived = ConcurrentHashMap<Long, TgVideo>()
+
+    /**
+     * Registers every video in the channel, then marks the rest unavailable. Returns how many there are.
+     *
+     * Until TDLib is up to date it answers from its own database, without the newest posts. Such a list must not mark
+     * anything unavailable: opening the phone app hid the episodes added since it was last open, for every device.
+     */
     suspend fun fullScan(): Int {
+        val upToDate = awaitUpToDate()
         val keys = linkedSetOf<String>()
         val texts = mutableListOf<TgMessage>()
         forEachPage(api, chatId) { page ->
@@ -41,24 +53,37 @@ class TelegramLibrarySync(
             texts += page.notes
             false
         }
-        reconcile(keys)
+        if (upToDate && api.connection == TgConnection.Ready) {
+            val present = keys + arrived.values.map(::stableKey)
+            reconcile(present)
+            // Posted while the server was working: it may have been hidden right after it was registered.
+            arrived.values.filter { stableKey(it) !in present }.forEach { runCatching { register(it) } }
+        }
         // Newest first: the newest reference for a video wins.
         sendHints(texts.flatMap { ChannelHints.from(it, known) }.distinctBy { it.uniqueId })
         onChanged()
         return keys.size
     }
 
+    /** Waits until TDLib has caught up with Telegram; false when it doesn't in time (offline, say). */
+    private suspend fun awaitUpToDate(): Boolean = withTimeoutOrNull(UP_TO_DATE_TIMEOUT_MS) {
+        while (api.connection != TgConnection.Ready) delay(UP_TO_DATE_POLL_MS)
+        true
+    } ?: false
+
     /**
      * New videos register at once; deletions trigger a rescan (TDLib reports ids, not files). New and edited messages
      * are read for TMDB references, and after a new video the channel is looked at again a few times, since a bot's
      * reply often comes seconds later, or first as a placeholder that is edited afterwards.
+     * Listens from the moment it returns (undispatched), so a scan started next can't miss a post in between.
      */
-    fun watch(scope: CoroutineScope): Job = scope.launch {
-        launch {
+    fun watch(scope: CoroutineScope): Job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        launch(start = CoroutineStart.UNDISPATCHED) {
             api.newMessages.filter { it.chatId == chatId }.collect { message ->
                 val video = message.video
                 if (video != null) {
                     known += video.file.uniqueId
+                    arrived[message.messageId] = video
                     runCatching { register(video) }
                     onChanged()
                 }
@@ -67,11 +92,14 @@ class TelegramLibrarySync(
                 if (video != null && found.none { it.uniqueId == video.file.uniqueId }) launch { lookAgain(video.file.uniqueId) }
             }
         }
-        launch {
+        launch(start = CoroutineStart.UNDISPATCHED) {
             api.editedMessages.filter { it.chatId == chatId }.collect { sendHints(ChannelHints.from(it, known)) }
         }
-        launch {
-            api.deletedMessages.filter { it.chatId == chatId }.collect { runCatching { fullScan() } }
+        launch(start = CoroutineStart.UNDISPATCHED) {
+            api.deletedMessages.filter { it.chatId == chatId }.collect { gone ->
+                gone.messageIds.forEach(arrived::remove)
+                runCatching { fullScan() }
+            }
         }
     }
 
@@ -97,6 +125,8 @@ class TelegramLibrarySync(
 
     companion object {
         private const val PAGE_SIZE = 100
+        private const val UP_TO_DATE_TIMEOUT_MS = 60_000L
+        private const val UP_TO_DATE_POLL_MS = 250L
         private const val RECENT_MESSAGES = 50
         private const val HINTS_PER_REQUEST = 500
         val HINT_RETRY_DELAYS_MS = listOf(5_000L, 15_000L, 30_000L, 60_000L, 120_000L, 300_000L)

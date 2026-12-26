@@ -274,9 +274,11 @@ final class TelegramTvWork {
                     reconcile: { keys in if let token = current() { try? await client.reconcileTelegramVideos(token: token, present: keys) } },
                     onChanged: { changed?() },
                     hints: { found in if let token = current() { try await client.postTelegramHints(token: token, hints: found) } })
-                _ = try? await sync.fullScan()
                 let watching = sync.watch()
-                await withTaskCancellationHandler { await watching.value } onCancel: { watching.cancel() }
+                await withTaskCancellationHandler {
+                    _ = try? await sync.fullScan()
+                    await watching.value
+                } onCancel: { watching.cancel() }
                 if Task.isCancelled { return }
             }
         }

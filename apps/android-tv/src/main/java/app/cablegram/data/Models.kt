@@ -223,6 +223,10 @@ data class Video(
     // `ingesting` means the bot is still copying/remuxing this video for TV playback.
     val tier: String = "hot",
     @SerialName("resume_position_seconds") val resumePositionSeconds: Int? = null,
+    /** Played to the end by this profile (then [resumePositionSeconds] is null). */
+    val finished: Boolean = false,
+    /** When this profile last played it, in epoch milliseconds; null when never, or from a server that doesn't say. */
+    val watchedAtMs: Long? = null,
     @SerialName("release_year") val releaseYear: Int? = null,
     val resolution: String? = null,
     val overview: String? = null,
