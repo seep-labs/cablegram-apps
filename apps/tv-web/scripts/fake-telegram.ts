@@ -1,6 +1,6 @@
 // Stands in for src/telegram.ts in the browser check (E2E_FAKE_TELEGRAM=1, see vite.config.ts): a signed-in Telegram
 // account with many chats and videos, no network. The videos' bytes are the fixture the mock control plane serves.
-import { HttpRangeSource } from "tv-media";
+import { HttpRangeSource, SourceError } from "tv-media";
 import type { DiscoveryChat, DiscoveryTransport, DiscoveryVideo } from "../src/telegram-discovery";
 
 const LIBRARY = "-1009999999999";
@@ -12,7 +12,8 @@ const video = (chatId: string, n: number): DiscoveryVideo => ({
   dateUnix: 1, protectedContent: n === 3,
 });
 
-const log: { forwards: unknown[]; opened: unknown[] } = { forwards: [], opened: [] };
+/** `lost`: how many of the next reads fail the way a stalled download does once TelegramSource has given up on it. */
+const log: { forwards: unknown[]; opened: unknown[]; lost: number } = { forwards: [], opened: [], lost: 0 };
 (window as unknown as { __fakeTelegram: typeof log }).__fakeTelegram = log;
 
 export function createGramJsDiscoveryTransport(): DiscoveryTransport {
@@ -27,7 +28,13 @@ export function createGramJsDiscoveryTransport(): DiscoveryTransport {
 export async function openTelegramSource(ref: { chatId: string; messageId: number }) {
   log.opened.push(ref);
   if (ref.messageId === 2) throw Object.assign(new Error("not_found"), { reason: "not_found" });
-  return new HttpRangeSource(`${import.meta.env.VITE_API_BASE}/relay/fake-telegram`);
+  const source = new HttpRangeSource(`${import.meta.env.VITE_API_BASE}/relay/fake-telegram`, { chunkSize: 65536, readAheadBytes: 0 });
+  const read = source.read.bind(source);
+  source.read = async (offset, length, signal) => {
+    if (log.lost > 0) { log.lost--; throw new SourceError("telegram_error", "Telegram stopped answering", undefined, "stalled"); }
+    return read(offset, length, signal);
+  };
+  return source;
 }
 
 export async function sendBotStartWithSession() { /* the bot is not there */ }

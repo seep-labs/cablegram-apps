@@ -12,6 +12,24 @@ describe("parseTitle", () => {
     expect(t.resumeSeconds).toBeUndefined();
     expect(t.sources[0].originIdentity).toBe("x");
   });
+  it("reads when a title was last played, and whether it was finished", () => {
+    const at = "2026-12-26T16:24:34.000Z";
+    expect(parseTitle({ id: "1", progress: { state: "completed", position_seconds: 50, updated_at: at } })).toMatchObject({ finished: true, watchedAt: Date.parse(at) });
+    const older = parseTitle({ id: "1", progress: { state: "paused", position_seconds: 50 } });
+    expect(older.finished).toBe(false);
+    expect(older.watchedAt).toBeUndefined();
+  });
+});
+
+describe("saveProgress", () => {
+  it("reports a title as completed from 95 % on, whatever ended it, as on Android TV", async () => {
+    const sent: string[] = [];
+    const api = createApi({ token: () => "t", fetch: async (_url: string, init?: RequestInit) => { sent.push(JSON.parse(String(init?.body)).state); return json(200, {}); } } as never);
+    await api.saveProgress("p", "i", 949, 1000, "stopped");
+    await api.saveProgress("p", "i", 950, 1000, "stopped");
+    await api.saveProgress("p", "i", 950, undefined, "paused");
+    expect(sent).toEqual(["stopped", "completed", "paused"]);
+  });
 });
 
 describe("relayUrl", () => {

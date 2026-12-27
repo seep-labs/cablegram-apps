@@ -12,6 +12,11 @@ export interface TelegramFileApi {
   refreshReference(): Promise<void>;
   /** Moves the download connection to another data centre after FILE_MIGRATE_X. */
   migrate?(dc: number): Promise<void>;
+  /**
+   * The request at `offset` has had no answer for a while: open the download connection again and send what waits on it
+   * once more. The first request stays the one that is awaited.
+   */
+  askAgain?(offset: number): void;
 }
 
 export class TelegramRpcError extends Error {
@@ -29,8 +34,15 @@ export interface TelegramSourceOptions extends ChunkedOptions {
   maxFloodWaitSec?: number;
   /** Retries per chunk for flood waits, migrations and reference refreshes. Default 4. */
   maxRetries?: number;
+  /** Quiet time before a request is asked again. It doubles, then triples, and then the read fails. Default 10 s: 10 + 20 + 30. */
+  stallMs?: number;
   sleep?: (ms: number) => Promise<void>;
 }
+
+/** Telegram's own passing trouble: the same request works a moment later. */
+const PASSING = /^(TIMEOUT|RPC_CALL_FAIL|RPC_MCGET_FAIL|INTERDC_\d+_CALL(_RICH)?_ERROR)$/i;
+const RETRY_MS = 2_000;
+const STALL_ROUNDS = 3;
 
 /**
  * Telegram files as a ByteSource. Telegram's rules (core.telegram.org/api/files): offset and limit are multiples of
@@ -41,6 +53,7 @@ export interface TelegramSourceOptions extends ChunkedOptions {
 export class TelegramSource extends ChunkedSource {
   private readonly maxFloodWaitSec: number;
   private readonly maxRetries: number;
+  private readonly stallMs: number;
   private readonly sleep: (ms: number) => Promise<void>;
 
   constructor(
@@ -53,6 +66,7 @@ export class TelegramSource extends ChunkedSource {
     this.size = fileSize;
     this.maxFloodWaitSec = opts.maxFloodWaitSec ?? 30;
     this.maxRetries = opts.maxRetries ?? 4;
+    this.stallMs = opts.stallMs ?? 10_000;
     this.sleep = opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   }
 
@@ -60,16 +74,46 @@ export class TelegramSource extends ChunkedSource {
     // nothing to learn: the size came with the document
   }
 
+  /**
+   * getFile, asked again when Telegram goes quiet. A download can stop without any error, and nothing restarts it: waiting
+   * alone ended the film.
+   */
+  private ask(offset: number, signal: AbortSignal): Promise<Uint8Array> {
+    return new Promise<Uint8Array>((resolve, reject) => {
+      let round = 1;
+      let timer: ReturnType<typeof setTimeout>;
+      const wait = () => {
+        timer = setTimeout(() => {
+          if (round === STALL_ROUNDS) { reject(new SourceError("telegram_error", "Telegram stopped answering", undefined, "stalled")); return; }
+          round++;
+          this.api.askAgain?.(offset);
+          wait();
+        }, this.stallMs * round);
+      };
+      wait();
+      this.api.getFile(offset, MiB, signal).then(
+        (bytes) => { clearTimeout(timer); resolve(bytes); },
+        (e) => { clearTimeout(timer); reject(e); },
+      );
+    });
+  }
+
   protected async fetchChunk(index: number, signal: AbortSignal): Promise<Uint8Array> {
     let refreshed = false;
     for (let attempt = 0; ; attempt++) {
       if (signal.aborted) throw new SourceError("source_aborted", "request aborted");
       try {
-        return await this.api.getFile(index * MiB, MiB, signal);
+        return await this.ask(index * MiB, signal);
       } catch (e) {
         if (signal.aborted) throw new SourceError("source_aborted", "request aborted");
+        if (e instanceof SourceError) throw e;
         const rpc = e instanceof TelegramRpcError ? e.rpc : null;
-        if (rpc === null) throw new SourceError("source_network", `telegram: ${(e as Error).message}`);
+        if ((rpc === null || PASSING.test(rpc)) && attempt < this.maxRetries) {
+          await this.sleep(RETRY_MS);
+          continue;
+        }
+        // The code tells the app that Telegram was not reached, rather than the phone or Cablegram.
+        if (rpc === null) throw new SourceError("source_network", "telegram: connection failed", undefined, "telegram_unreachable");
 
         const flood = /^(?:FLOOD_PREMIUM_WAIT|FLOOD_WAIT)_(\d+)$/.exec(rpc);
         if (flood) {

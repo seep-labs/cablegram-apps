@@ -142,14 +142,47 @@ export function toEntries(videos: Title[]): Entry[] {
 
 export const entryAddedAt = (e: Entry) => (e.kind === "movie" ? e.video.addedAt : e.show.addedAt);
 export const entryInMyList = (e: Entry) => (e.kind === "movie" ? e.video.inMyList : e.show.episodes.some((x) => x.inMyList));
-export const heroEpisode = (s: Show) => s.episodes.reduce((a, b) => ((b.resumeSeconds ?? 0) > (a.resumeSeconds ?? 0) ? b : a));
-/** The episode to land on: the one in progress, else the first. */
-export const nextEpisode = (s: Show) => s.episodes.filter((e) => (e.resumeSeconds ?? 0) > 0)[0] ?? s.episodes[0];
+const inProgress = (t: Title) => (t.resumeSeconds ?? 0) > 0;
+
+/** The episode played last; without times (an older server), the one furthest in. */
+export function lastWatched(s: Show): Title | undefined {
+  let last: Title | undefined;
+  s.episodes.filter((e) => e.finished || inProgress(e)).forEach((e) => {
+    const later = last ? (e.watchedAt ?? 0) - (last.watchedAt ?? 0) || (e.resumeSeconds ?? 0) - (last.resumeSeconds ?? 0) : 1;
+    if (later > 0) last = e;
+  });
+  return last;
+}
+
+/**
+ * The episode to watch now: the last one played, or once that is finished the next unfinished one after it. An earlier
+ * episode left just before its end doesn't hold the show back. Undefined when not started, or when nothing newer is there yet.
+ */
+export function upNext(s: Show): Title | undefined {
+  const last = lastWatched(s);
+  if (!last || !last.finished) return last;
+  return s.episodes.slice(s.episodes.indexOf(last) + 1).filter((e) => !e.finished)[0];
+}
+
+/** The episode a show stands at: its card's progress, and where focus lands when the show opens. */
+export const heroEpisode = (s: Show): Title => upNext(s) ?? lastWatched(s) ?? s.episodes[0];
+
+/** The show under `key` now or, when a correction gave it another key, the one that holds one of `episodeIds`. */
+export function currentShow(shows: Record<string, Show>, key: string, episodeIds: string[]): Show | undefined {
+  if (shows[key]) return shows[key];
+  return Object.keys(shows).map((k) => shows[k]).filter((s) => s.episodes.some((e) => episodeIds.indexOf(e.id) >= 0))[0];
+}
+
+/** Every show in the library with all its episodes, by key. */
+export function showsByKey(videos: Title[]): Record<string, Show> {
+  const shows: Record<string, Show> = {};
+  toEntries(videos).forEach((e) => { if (e.kind === "show") shows[e.id] = e.show; });
+  return shows;
+}
 export const entryProgress = (e: Entry) => progressFraction(e.kind === "movie" ? e.video : heroEpisode(e.show));
 export const entryOverview = (e: Entry) => (e.kind === "movie" ? e.video.overview : heroEpisode(e.show).overview);
 export const entryBackdrop = (e: Entry) => (e.kind === "movie" ? e.video.backdropUrl : e.show.episodes.map((x) => x.backdropUrl).filter(Boolean)[0]);
 export const entryIds = (e: Entry) => (e.kind === "movie" ? [e.video.id] : e.show.episodes.map((x) => x.id));
-const resumeOf = (e: Entry) => (e.kind === "movie" ? e.video.resumeSeconds ?? 0 : Math.max(...e.show.episodes.map((x) => x.resumeSeconds ?? 0)));
 
 export function seasonSummary(s: Show): string {
   const seasons: number[] = [];
@@ -197,6 +230,22 @@ export interface Shelf { id: string; title: string; entries: Entry[] }
 
 const byAddedDesc = (a: Entry, b: Entry) => (entryAddedAt(a) < entryAddedAt(b) ? 1 : entryAddedAt(a) > entryAddedAt(b) ? -1 : 0);
 
+/** Films in progress, and each show at the episode to watch now (upNext); the last played comes first. */
+function continueWatchingEntries(videos: Title[]): Entry[] {
+  const rows: Array<{ entry: Entry; at: number; resume: number; index: number }> = [];
+  toEntries(videos).forEach((e, index) => {
+    if (e.kind === "movie") {
+      if (inProgress(e.video)) rows.push({ entry: e, at: e.video.watchedAt ?? 0, resume: e.video.resumeSeconds ?? 0, index });
+      return;
+    }
+    const episode = upNext(e.show);
+    if (!episode) return;
+    rows.push({ entry: { ...e, show: { ...e.show, episodes: [episode] } }, at: lastWatched(e.show)?.watchedAt ?? 0, resume: episode.resumeSeconds ?? 0, index });
+  });
+  // The index keeps ties in order: sort() is not stable in the TVs' older engines.
+  return rows.sort((a, b) => b.at - a.at || b.resume - a.resume || a.index - b.index).map((r) => r.entry);
+}
+
 /**
  * Continue watching, Recently added, My List, one shelf per collection of the account, then one per genre; Continue and My List
  * alone are single lists.
@@ -204,14 +253,13 @@ const byAddedDesc = (a: Entry, b: Entry) => (entryAddedAt(a) < entryAddedAt(b) ?
 export function buildShelves(videos: Title[], type: LibraryType, genre: string | null): Shelf[] {
   const typed = type === "tv" ? videos.filter((v) => v.mediaType === "tv")
     : type === "movie" ? videos.filter((v) => v.mediaType !== "tv")
-    : type === "watchlist" ? videos.filter((v) => (v.resumeSeconds ?? 0) > 0)
     : type === "mylist" ? videos.filter((v) => v.inMyList)
     : videos;
   const scoped = genre ? typed.filter((v) => v.genres.indexOf(genre) >= 0) : typed;
   const catalog = toEntries(scoped).sort(byAddedDesc);
   if (!catalog.length) return [];
-  const continueWatching = toEntries(scoped.filter((v) => (v.resumeSeconds ?? 0) > 0)).sort((a, b) => resumeOf(b) - resumeOf(a));
-  if (type === "watchlist") return [{ id: "continue", title: "Continue watching", entries: continueWatching }];
+  const continueWatching = continueWatchingEntries(scoped);
+  if (type === "watchlist") return !continueWatching.length ? [] : [{ id: "continue", title: "Continue watching", entries: continueWatching }];
   if (type === "mylist") return [{ id: "mylist", title: "My List", entries: catalog }];
   const shelves: Shelf[] = [];
   if (continueWatching.length) shelves.push({ id: "continue", title: "Continue watching", entries: continueWatching });
