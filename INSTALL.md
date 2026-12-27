@@ -64,7 +64,8 @@ adb install cablegram-tv-arm64-v8a-<tag>.apk
 The LG app is a small wrapper that opens the hosted TV app at <https://tv.cablegram.app>. It is not in the LG
 Content Store yet, so it needs Developer Mode on the TV:
 
-1. Download the `.ipk` attached to the latest `tv-v*` release.
+1. Download <https://tv.cablegram.app/app.cablegram.tv.ipk>, which is always the current package. The same file is
+   attached to the latest `tv-v*` release.
 2. Turn on Developer Mode on the TV and note the TV's IP address and passphrase.
 3. Install the `.ipk` with webOS Dev Manager or the `ares-install` command.
 

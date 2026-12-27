@@ -1,6 +1,7 @@
 name: TV web
-# Publishes apps/tv-web to Cloudflare (tv.cablegram.app, Workers static assets) from a tagged commit and attaches the webOS wrapper
-# package to a GitHub release. Tag it `tv-v1.0.0`; the Android releases use `v*` tags and the web remote `web-v*`, neither is affected.
+# Publishes apps/tv-web to Cloudflare (tv.cablegram.app, Workers static assets) from a tagged commit, with the webOS wrapper package at a
+# fixed address there, and attaches that package to a GitHub release. Tag it `tv-v1.0.0`; the Android releases use `v*` tags and the
+# web remote `web-v*`, neither is affected.
 on:
   push:
     tags: ["tv-v*"]
@@ -31,6 +32,17 @@ jobs:
         env:
           VITE_TG_DIRECT: "1"
         run: npm run build
+      - name: Package the webOS wrapper
+        # The wrapper only redirects to tv.cablegram.app, so it changes when platforms/webos-hosted does, not with every app release.
+        working-directory: apps/tv-web
+        run: |
+          # The package carries the licence and notices, like every other build of the apps.
+          mkdir -p platforms/webos-hosted/legal
+          cp ../../LICENSE ../../NOTICE platforms/webos-hosted/legal/
+          npx --yes -p @webos-tools/cli ares-package platforms/webos-hosted -o build
+          # Also served at https://tv.cablegram.app/app.cablegram.tv.ipk: the guide at cablegram.app/lg links to that address, which
+          # is the same for every release. (GitHub's releases/latest is the Android app.)
+          cp build/*.ipk dist/app.cablegram.tv.ipk
       - name: Publish with Wrangler
         uses: cloudflare/wrangler-action@v3
         with:
@@ -40,14 +52,6 @@ jobs:
           # The action installs Wrangler 3.90 by default, which cannot deploy an assets-only Worker (no `main`).
           wranglerVersion: "4"
           command: deploy
-      - name: Package the webOS wrapper
-        # The wrapper only redirects to tv.cablegram.app, so it changes when platforms/webos-hosted does, not with every app release.
-        working-directory: apps/tv-web
-        run: |
-          # The package carries the licence and notices, like every other build of the apps.
-          mkdir -p platforms/webos-hosted/legal
-          cp ../../LICENSE ../../NOTICE platforms/webos-hosted/legal/
-          npx --yes -p @webos-tools/cli ares-package platforms/webos-hosted -o build
       - name: Attach it to a release
         env:
           GH_TOKEN: ${{ github.token }}
