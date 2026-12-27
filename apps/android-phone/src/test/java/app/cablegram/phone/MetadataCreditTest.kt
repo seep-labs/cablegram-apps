@@ -13,6 +13,13 @@ class MetadataCreditTest {
     }
 
     @Test
+    fun `the server's copy of the artwork credits the same service`() {
+        assertEquals(MetadataCredit.TheTvdb, MetadataCredit.of("https://api.cablegram.app/api/artwork/tvdb/abc/banners/a.jpg"))
+        assertEquals(MetadataCredit.Tmdb, MetadataCredit.of("https://api.cablegram.app/api/artwork/tmdb/abc/t/p/w500/a.jpg"))
+        assertNull(MetadataCredit.of("https://example.com/x/api/artwork/tvdb/a.jpg"))
+    }
+
+    @Test
     fun `the user's own cover, no cover and look-alike addresses credit nobody`() {
         assertNull(MetadataCredit.of(null))
         assertNull(MetadataCredit.of("https://api.cablegram.app/api/catalog/items/1/poster"))
