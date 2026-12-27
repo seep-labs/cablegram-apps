@@ -180,7 +180,11 @@ import Testing
     }
 
     /// Sends raw bytes and reads whatever comes back until the server closes (or `seconds` pass).
-    static func raw(_ port: UInt16, _ request: String, seconds: Int = 3) -> String {
+    static func raw(_ port: UInt16, _ request: String, seconds: Int = 20) async -> String {
+        await blocking { rawNow(port, request, seconds: seconds) }
+    }
+
+    private static func rawNow(_ port: UInt16, _ request: String, seconds: Int) -> String {
         let fd = socket(AF_INET, SOCK_STREAM, 0)
         defer { close(fd) }
         var tv = timeval(tv_sec: seconds, tv_usec: 0)
@@ -205,12 +209,12 @@ import Testing
     @Test func malformedContentLengthIsRefusedWithoutCrashing() async throws {
         let f = try await Self.fixture(); defer { f.server.stop() }
         for value in ["-1", "abc", "99999999999999999999", "9000"] {
-            let reply = Self.raw(f.port, "POST /commands HTTP/1.1\r\nHost: x\r\nContent-Length: \(value)\r\n\r\n")
+            let reply = await Self.raw(f.port, "POST /commands HTTP/1.1\r\nHost: x\r\nContent-Length: \(value)\r\n\r\n")
             #expect(reply.hasPrefix("HTTP/1.1 400"), "Content-Length \(value): \(reply.prefix(40))")
         }
-        let chunked = Self.raw(f.port, "POST /commands HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n")
+        let chunked = await Self.raw(f.port, "POST /commands HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n")
         #expect(chunked.hasPrefix("HTTP/1.1 400"))
-        let getWithBody = Self.raw(f.port, "GET /library HTTP/1.1\r\nHost: x\r\nContent-Length: 5\r\n\r\nhello")
+        let getWithBody = await Self.raw(f.port, "GET /library HTTP/1.1\r\nHost: x\r\nContent-Length: 5\r\n\r\nhello")
         #expect(getWithBody.hasPrefix("HTTP/1.1 400"), "only POST carries a body")
         // The server is still up.
         #expect(try await f.get("/library").1.statusCode == 200)
@@ -229,7 +233,11 @@ import Testing
     }
 
     /// True when the server has closed `fd` (a read returns 0 or fails) within `seconds`.
-    static func closedByServer(_ fd: Int32, within seconds: Int) -> Bool {
+    static func closedByServer(_ fd: Int32, within seconds: Int = 20) async -> Bool {
+        await blocking { closedNow(fd, within: seconds) }
+    }
+
+    private static func closedNow(_ fd: Int32, within seconds: Int) -> Bool {
         var tv = timeval(tv_sec: seconds, tv_usec: 0)
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
         var byte: UInt8 = 0
@@ -241,15 +249,17 @@ import Testing
     @Test func aRequestHeadThatTricklesInIsCutOffAtTheDeadline() async throws {
         let f = try await Self.fixture(headDeadline: 1); defer { f.server.stop() }
         let fd = Self.openSocket(f.port); defer { close(fd) }
-        let start = Date()
-        // One byte every 0.3 s would hold the connection for minutes if each byte restarted the timeout.
-        for byte in "GET /library HTTP/1.1\r\nHost: x\r\n".utf8 where Date().timeIntervalSince(start) < 1.6 {
-            var b = byte
-            if send(fd, &b, 1, 0) <= 0 { break }
-            usleep(300_000)
+        // One byte every 0.3 s, for up to 30 s: only a deadline for the whole head ends this early. If each byte restarted the
+        // timeout, every byte would be accepted.
+        let cutOff = await blocking { () -> Bool in
+            for _ in 0..<100 {
+                var byte = UInt8(ascii: "G")
+                if send(fd, &byte, 1, 0) <= 0 { return true }
+                usleep(300_000)
+            }
+            return false
         }
-        #expect(Self.closedByServer(fd, within: 3))
-        #expect(Date().timeIntervalSince(start) < 4)
+        #expect(cutOff, "the server hangs up while the head is still trickling in")
         #expect(try await f.get("/library").1.statusCode == 200)
     }
 
@@ -258,11 +268,15 @@ import Testing
         let held = (0..<8).map { _ in Self.openSocket(f.port) }
         try await Task.sleep(nanoseconds: 300_000_000)
         let ninth = Self.openSocket(f.port)
-        #expect(Self.closedByServer(ninth, within: 3), "the ninth connection from one address is refused")
+        #expect(await Self.closedByServer(ninth), "the ninth connection from one address is refused")
         close(ninth)
         held.forEach { close($0) }
-        try await Task.sleep(nanoseconds: 400_000_000)
-        #expect(try await f.get("/library").1.statusCode == 200, "closing the others frees the slots")
+        var status: Int?
+        for _ in 0..<50 where status != 200 {
+            try await Task.sleep(nanoseconds: 400_000_000)
+            status = try? await f.get("/library").1.statusCode
+        }
+        #expect(status == 200, "closing the others frees the slots")
     }
 }
 

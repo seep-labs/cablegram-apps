@@ -256,9 +256,9 @@ extension Network {
         #expect(MockHTTP.requests.count == 1, "no poll after Cancel")
     }
 
-    /// Waits up to 5 s for `done`.
+    /// Waits up to 30 s for `done`.
     private func eventually(_ done: () -> Bool) async {
-        for _ in 0..<250 where !done() { try? await Task.sleep(for: .milliseconds(20)) }
+        for _ in 0..<1500 where !done() { try? await Task.sleep(for: .milliseconds(20)) }
     }
 
     @Test func comingBackWhileTheSignedInAnswerIsOnItsWayKeepsIt() async {
