@@ -1791,6 +1791,9 @@ function settingsPanel(): HTMLElement {
       h("div", "settings-text", "Cablegram plays videos you own or are allowed to watch. It provides no media of its own and never stores your videos on its servers."),
       h("div", "settings-text small", "Privacy policy: https://cablegram.app/privacy.html"),
       h("div", "settings-text small", "Source code: https://github.com/seep-labs/cablegram-apps (GPL-3.0)"),
+      // Credits TheTVDB and TMDB ask for, in their own wording.
+      h("div", "settings-text small", "Metadata provided by TheTVDB. Please consider adding missing information or subscribing. https://thetvdb.com"),
+      h("div", "settings-text small", "This product uses the TMDB API but is not endorsed or certified by TMDB. https://www.themoviedb.org"),
     ]),
     actions,
   ]);

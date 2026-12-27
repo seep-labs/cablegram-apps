@@ -362,3 +362,12 @@ test("account() says whether the account has an email, and nothing when the serv
   assert.equal((await api.account()).hasEmail, true);
   assert.equal((await api.account()).hasEmail, null);
 });
+
+test("a title credits the service its poster came from", async () => {
+  const { metadataCredit } = await import("../src/api.js");
+  assert.equal(metadataCredit("https://artworks.thetvdb.com/banners/a.jpg").url, "https://thetvdb.com");
+  assert.equal(metadataCredit("https://image.tmdb.org/t/p/w500/a.jpg").url, "https://www.themoviedb.org");
+  for (const own of [null, undefined, "", "https://api.cablegram.app/api/catalog/items/1/poster", "https://example.com/artworks.thetvdb.com/a.jpg"]) {
+    assert.equal(metadataCredit(own), null);
+  }
+});

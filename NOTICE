@@ -31,6 +31,9 @@ Third-party software used by the apps, each under its own licence:
 - ZXing (`com.google.zxing:core`) and zxing-android-embedded (QR codes), Coil 3 (images) and AndroidX TV
   Material: Apache License 2.0.
 
+TheTVDB (https://thetvdb.com): title search, metadata and artwork shown in the apps come from TheTVDB through the
+Cablegram service. Metadata provided by TheTVDB. Please consider adding missing information or subscribing.
+
 The Movie Database (TMDB): title search, metadata and artwork shown in the apps come from the TMDB API through the Cablegram service. This product uses
 the TMDB API but is not endorsed or certified by TMDB.
 

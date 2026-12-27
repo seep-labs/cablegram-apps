@@ -336,6 +336,7 @@ struct SettingsScreen: View {
                 .buttonStyle(AccentTextButtonStyle())
             Link(destination: sourceCodeURL) { Text(key: "ui_source_code_on_github_6de0bf") }
                 .buttonStyle(AccentTextButtonStyle())
+            ForEach(MetadataCredit.allCases, id: \.self) { MetadataCreditLink(credit: $0) }
             Text(key: "settings_feedback_note")
                 .font(.system(.caption)).foregroundStyle(Color.phoneMuted)
                 .padding(.top, 4)

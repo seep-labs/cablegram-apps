@@ -1,5 +1,5 @@
 import { API_BASE, APP_STORE_URL, PLAY_STORE_URL } from "../config.js";
-import { createApi, REMOTE, ApiError, validateServerUrl, TIMING_STEPS, formatShift, nextTimingMs, timingTarget } from "./api.js";
+import { createApi, REMOTE, ApiError, validateServerUrl, TIMING_STEPS, formatShift, nextTimingMs, timingTarget, metadataCredit } from "./api.js";
 import { trackCommand, OUTCOME } from "./outcome.js";
 import { capturePairLink, clearPendingPair, pendingPair } from "./pairlink.js";
 
@@ -972,7 +972,7 @@ function subtitle(entry) {
   return entry.episodes.length > 1 ? `${entry.episodes.length} episodes` : episodeLabel(entry.episodes[0]);
 }
 
-/** Posters are public (TMDB, or the API's /poster route), so a plain lazy <img> loads them. */
+/** Posters are public (TheTVDB, TMDB, or the API's /poster route), so a plain lazy <img> loads them. */
 function art(url, title, cls = "art") {
   const blank = () => h("div", { class: `${cls} noposter`, "aria-hidden": "true" }, title.trim().charAt(0).toUpperCase() || "▶︎");
   return url
@@ -1010,6 +1010,7 @@ function tile(entry) {
 }
 
 function openDetails(entry) {
+  const credit = metadataCredit(entry.poster);
   const first = entry.item || entry.episodes[0];
   const meta = [
     first.year,
@@ -1022,6 +1023,7 @@ function openDetails(entry) {
       h("div", {}, h("h3", { class: "sheet-title" }, entry.title), meta && h("p", { class: "meta" }, meta)),
     ),
     first.overview && h("p", { class: "overview" }, first.overview),
+    credit && h("p", { class: "hint" }, link(credit.url, credit.text)),
     entry.item
       ? h("button", { class: "primary wide", onclick: () => playItem(entry.item, entry.title) }, icon("play"), h("span", {}, `Play on ${tvName()}`))
       : h("ul", { class: "episodes" }, entry.episodes.map((ep) => {
