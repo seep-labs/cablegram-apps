@@ -156,4 +156,50 @@ describe("TelegramSource", () => {
     ctl.abort();
     await expect(p).rejects.toMatchObject({ kind: "source_aborted" });
   });
+
+  it("asks again when Telegram goes quiet, and takes the answer to the first request", async () => {
+    const api = new FakeApi();
+    let answer!: (b: Uint8Array) => void;
+    let asked: number[] = [];
+    api.getFile = () => new Promise((r) => { answer = r; });
+    (api as TelegramFileApi).askAgain = (offset) => { asked.push(offset); answer(new Uint8Array(MiB).fill(5)); };
+    expect(Array.from(await make(api, { stallMs: 5 }).read(MiB, 3))).toEqual([5, 5, 5]);
+    expect(asked).toEqual([MiB]);
+  });
+
+  it("gives up after asking twice", async () => {
+    const api = new FakeApi();
+    let asked = 0;
+    api.getFile = () => new Promise(() => undefined);
+    (api as TelegramFileApi).askAgain = () => { asked++; };
+    expect(await make(api, { stallMs: 5 }).read(0, 8).catch((e) => e)).toMatchObject({ kind: "telegram_error", code: "stalled" });
+    expect(asked).toBe(2);
+  });
+
+  it("doesn't ask again for a download that answers in time", async () => {
+    const api = new FakeApi();
+    let asked = 0;
+    (api as TelegramFileApi).askAgain = () => { asked++; };
+    await make(api, { stallMs: 40 }).read(0, 8);
+    await new Promise((r) => setTimeout(r, 60));
+    expect(asked).toBe(0);
+  });
+
+  it("tries again after Telegram's passing errors and a lost connection", async () => {
+    const api = new FakeApi();
+    api.script = ["RPC_CALL_FAIL", "Timeout"];
+    expectBytes(await make(api).read(0, 8), 0);
+    const real = api.getFile.bind(api);
+    let failures = 1;
+    api.getFile = async (o, l) => { if (failures--) throw new Error("socket closed: Secret film.mkv"); return real(o, l); };
+    expectBytes(await make(api).read(0, 8), 0);
+  });
+
+  it("keeps the client's own error text, which could quote a title, out of its errors", async () => {
+    const api = new FakeApi();
+    api.getFile = async () => { throw new Error("cannot read Secret film.mkv"); };
+    const err = await make(api).read(0, 8).catch((e) => e);
+    expect(err).toMatchObject({ kind: "source_network", code: "telegram_unreachable" });
+    expect(err.message).not.toContain("Secret");
+  });
 });

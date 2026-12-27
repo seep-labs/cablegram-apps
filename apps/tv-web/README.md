@@ -43,6 +43,8 @@ control plane (`GET /api/telegram/client-config`, allowed per TV) and are never 
 is a GramJS `StringSession`, created by signing in on the TV with the sign-in approved on the phone (two-step password
 typed on the phone) and kept per account. For development `TG_API_ID=… TG_API_HASH=… node scripts/tg-session.mjs` signs an
 account in and prints one; treat it like a password. Without a session the TV says "Telegram isn't set up on this TV yet".
+A download that goes quiet is asked for again after 10 seconds on a new connection (`TelegramSource`, `askAgain`), and a film that
+still loses its stream is reopened once at the same place before the viewer sees an error.
 Sessions are kept encrypted
 (`src/secret-store.ts`): AES-GCM in `localStorage`, with a key in IndexedDB that the browser does not let anyone export.
 That protects a copy of the storage, not a rooted TV or code running in the page; `csp.ts` writes the
@@ -83,6 +85,7 @@ npm install
 npm test                 # api, library shelves, artwork, player remote and D-pad navigation tests
 npm run build            # type-check + legacy-compatible bundle (Chromium 53+) in dist/
 npm run e2e              # headless Chrome against the mock API: pairing, engine playback, audio switch, subtitles, fallback, Telegram messages, the Telegram section (fake Telegram)
+npm run e2e:remote       # the same setup at 1920x1080 with only arrows, OK and Back: Home, Continue watching, timeline, About, a lost Telegram stream
 npm run package:webos    # stages build/webos, then: ares-package build/webos -o build   (npm i -g @webos-tools/cli)
                          # appinfo.json declares "requiredACG": [] (LG access control groups, mandatory from webOS TV 27); the app calls no Luna API. Add a group here if one is ever used.
 npm run package:tizen    # stages build/tizen, then: tizen package -t wgt -s <cert profile> -- build/tizen

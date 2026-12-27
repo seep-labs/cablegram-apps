@@ -81,7 +81,12 @@ async function dropShared(): Promise<void> {
 
 async function connect(config: Config, session: string): Promise<TelegramClient> {
   const key = sessionKey(config, session);
-  if (shared && shared.key === key) return shared.client;
+  if (shared && shared.key === key) {
+    const kept = shared.client;
+    // GramJS gives up on a lost connection after a few tries, and nothing would answer on it any more.
+    if (!kept.connected) { note("connecting again"); await within("connect", 30_000, kept.connect()); }
+    return kept;
+  }
   await dropShared();
   const client = makeClient(config, session);
   note("connecting");
@@ -310,13 +315,17 @@ export async function openTelegramSource(
   // requests. FILE_MIGRATE can still move it.
   let dc: number | null = doc.dcId !== client.session.dcId ? doc.dcId : null;
   const slots = new Slots(2);
+  // The connection that carried the last request. Undefined until the first one is up: agreeing its key can take 20 s on an
+  // old TV, and starting over would only take longer.
+  let sender: Awaited<ReturnType<TelegramClient["getSender"]>> | undefined;
 
   const api: TelegramFileApi = {
     async getFile(offset, limit, signal) {
       try {
         const result = await slots.run(signal, () => {
           const request = new Api.upload.GetFile({ location: location(), offset: bigInt(offset), limit, precise: false, cdnSupported: false });
-          return within("download", 45_000, dc === null ? client.invoke(request) : client.getSender(dc).then((sender) => sender.send(request)));
+          // TelegramSource gives up first, after a minute; this only frees the slot of a request nobody waits for.
+          return within("download", 75_000, client.getSender(dc ?? 0 /* the client's own */).then((s) => { sender = s; return dc === null ? client.invoke(request) : s.send(request); }));
         });
         if (!(result instanceof Api.upload.File)) throw new TelegramRpcError("CDN_REDIRECT_UNSUPPORTED");
         const b = result.bytes;
@@ -328,6 +337,11 @@ export async function openTelegramSource(
         if (rpc) throw new TelegramRpcError(rpc);
         throw e;
       }
+    },
+    askAgain(offset) {
+      note(`no answer for a chunk at ${Math.round(offset / 1048576)} MB, ${sender ? "asking again" : "still connecting"}`);
+      // GramJS sends the waiting requests again on the new connection. Its login key is kept, so this takes about a second.
+      sender?.reconnect();
     },
     async refreshReference() {
       doc = await fetchDocument();

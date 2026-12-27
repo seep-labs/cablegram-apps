@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { audioMenu, engineFailureMessage, insertCues, silentVideoNotice, trackLabel } from "../src/engine-adapter";
+import { PlayerError } from "tv-media";
+import { audioMenu, engineFailureMessage, insertCues, silentVideoNotice, trackLabel, worthReopening } from "../src/engine-adapter";
+
+describe("a Telegram film that lost its connection", () => {
+  it("names Telegram, not the phone or Cablegram", () => {
+    for (const e of [new PlayerError("telegram_error", "", undefined, "stalled"), new PlayerError("source_network", "", undefined, "telegram_unreachable")]) {
+      expect(engineFailureMessage(e)).toMatch(/^Telegram isn't answering/);
+      expect(worthReopening(e)).toBe(true);
+    }
+    expect(engineFailureMessage(new PlayerError("source_network", ""))).toMatch(/Can't reach Cablegram/);
+    expect(worthReopening(new PlayerError("telegram_file", "", undefined, "not_found"))).toBe(false);
+  });
+});
 
 describe("trackLabel", () => {
   it("uses the language name and a distinct track name", () => {

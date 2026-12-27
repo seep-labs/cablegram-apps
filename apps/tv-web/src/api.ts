@@ -13,6 +13,11 @@ type Json = Record<string, any>;
 
 const str = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
 const num = (v: unknown): number | undefined => (typeof v === "number" ? v : undefined);
+const time = (v: unknown): number | undefined => { const at = Date.parse(str(v) ?? ""); return isNaN(at) ? undefined : at; };
+
+/** A title played this far counts as finished, as on Android TV: the credits are rarely watched to the last second. */
+export const isFinished = (positionSeconds: number, durationSeconds: number | undefined): boolean =>
+  !!durationSeconds && durationSeconds > 0 && positionSeconds >= durationSeconds * 0.95;
 
 /** Phone-served sources (LAN/relay) carry an origin identity and are neither Telegram, the household cloud nor a web link. */
 export const isPhoneSource = (s: Source) =>
@@ -39,6 +44,8 @@ export function parseTitle(raw: Json): Title {
     year: num(raw.year) ?? num(raw.release_year),
     durationSeconds: num(raw.duration_seconds) ?? num(progress?.duration_seconds),
     resumeSeconds: resume,
+    finished: progress?.state === "completed",
+    watchedAt: time(progress?.updated_at),
     mediaType: str(raw.media_type) ?? "movie",
     season: num(raw.season_number), episode: num(raw.episode_number), episodeTitle: str(raw.episode_title),
     inMyList: raw.in_my_list === true,
@@ -523,7 +530,8 @@ export function createApi(opts: { base?: string | (() => string); fetch?: Fetch;
       state: "playing" | "paused" | "stopped" | "completed") {
       await call(`api/profiles/${profileId}/progress/${itemId}`, {
         method: "PUT",
-        body: JSON.stringify({ position_seconds: Math.floor(positionSeconds), duration_seconds: durationSeconds === undefined ? undefined : Math.round(durationSeconds), state,
+        body: JSON.stringify({ position_seconds: Math.floor(positionSeconds), duration_seconds: durationSeconds === undefined ? undefined : Math.round(durationSeconds),
+          state: isFinished(positionSeconds, durationSeconds) ? "completed" : state,
           client_updated_at: new Date().toISOString() }),
       });
     },

@@ -10,7 +10,7 @@ import {
 import type { Aspect, DpadKey, HudContext, HudEffect, HudState, HudTrack, SettingsRow } from "./hud";
 import {
   allGenres, allTitles, buildShelves, displayTitle, entryBackdrop, entryHint, entryIds, entryInMyList, entryMetadata, entryOverview,
-  entryProgress, entryRemaining, entrySourceBadge, entryUnavailable, episodeBadge, episodeCaption, metadataParts, monogram, nextEpisode,
+  entryProgress, entryRemaining, entrySourceBadge, entryUnavailable, episodeBadge, episodeCaption, metadataParts, monogram, currentShow, heroEpisode, showsByKey,
   placeholderColors, privateThumbnail, progressFraction, remainingLabel, seasonSummary, showTitle, sourceBadge, TITLES_SORT_LABEL, TITLES_SORTS, toEntries,
   settled,
 } from "./library";
@@ -21,7 +21,7 @@ import type { Key } from "./nav";
 import { pairLink, qrCanvas } from "./pairlink";
 import * as diag from "./diagnostics";
 import { loadNotice, nextScrollTop, readText } from "./legal";
-import { engineFailureMessage, EMBEDDED, lazySource, openEngine, silentVideoNotice } from "./engine-adapter";
+import { engineFailureMessage, EMBEDDED, lazySource, openEngine, silentVideoNotice, worthReopening } from "./engine-adapter";
 import { SourceError } from "tv-media";
 import type { ByteSource } from "tv-media";
 import type { TelegramRef } from "./telegram-identity";
@@ -1074,7 +1074,7 @@ function redrawLibraryInPlace(attempt = 0) {
   const pills = Array.prototype.slice.call(root.querySelectorAll(".topbar .pill")) as HTMLElement[];
   const pillIndex = !onCard && active ? pills.indexOf(active) : -1;
   const open = libraryState.show;
-  if (open && !toEntries(videos).some((e) => e.kind === "show" && e.id === open.id)) {
+  if (open && !currentShow(showsByKey(videos), open.id, open.episodes.map((x) => x.id))) {
     libraryState = { ...libraryState, show: null, focusId: null }; // the open show was removed
   }
   libraryScreen();
@@ -1197,9 +1197,9 @@ function libraryScreen() {
   const catalogEntries: Entry[] = [];
   shelves.forEach((s) => s.entries.forEach((e) => { if (!catalogEntries.some((c) => c.id === e.id)) catalogEntries.push(e); }));
   // Shelves hold filtered episode subsets; opening a show always lists every episode.
-  const fullShows: Record<string, Show> = {};
-  toEntries(videos).forEach((e) => { if (e.kind === "show") fullShows[e.id] = e.show; });
-  if (st.show) st.show = fullShows[st.show.id] ?? st.show;
+  const fullShows = showsByKey(videos);
+  // The page follows the library: an episode added meanwhile appears, also when a correction gave the show another key.
+  if (st.show) st.show = currentShow(fullShows, st.show.id, st.show.episodes.map((x) => x.id)) ?? st.show;
 
   const backdrop = h("div", "ambient-image");
   const tint = h("div", "ambient-tint");
@@ -1252,18 +1252,19 @@ function libraryScreen() {
   // ---- Top bar
   const top = h("div", "topbar", undefined, [brandMark()]);
   if (st.rail === "home" && !st.show) {
-    const pill = (label: string, selected: boolean, onSelect: () => void, outlined = false) => {
+    const pill = (id: string, label: string, selected: boolean, onSelect: () => void, outlined = false) => {
       const el = focusable("div", `pill${selected ? " selected" : ""}${outlined ? " outlined" : ""}`, onSelect, [], label);
+      el.id = `filter-${id}`;
       el.setAttribute("data-left", "rail-home");
       return el;
     };
     const setType = (type: LibraryType) => () => { libraryState = { ...st, type, show: null, focusId: null }; libraryScreen(); focusPill(type); };
     top.appendChild(h("div", "pills", undefined, [
-      pill("All", st.type === "all", setType("all")),
-      pill("Movies", st.type === "movie", setType("movie")),
-      pill("TV Shows", st.type === "tv", setType("tv")),
-      pill("All titles", st.type === "titles", setType("titles")),
-      pill(`Genre: ${st.genre ?? "All"}`, !!st.genre, () => {
+      pill("all", "All", st.type === "all", setType("all")),
+      pill("movie", "Movies", st.type === "movie", setType("movie")),
+      pill("tv", "TV Shows", st.type === "tv", setType("tv")),
+      pill("titles", "All titles", st.type === "titles", setType("titles")),
+      pill("genre", `Genre: ${st.genre ?? "All"}`, !!st.genre, () => {
         if (!genres.length) return;
         const i = st.genre ? genres.indexOf(st.genre) : -1;
         libraryState = { ...st, genre: i === genres.length - 1 ? null : genres[(i + 1) % genres.length], focusId: null };
@@ -1404,7 +1405,7 @@ function libraryScreen() {
   if (st.show) {
     // ---- An open show: its episodes in one landscape row.
     const showEntry = st.show;
-    const target = (st.focusId && showEntry.episodes.some((x) => x.id === st.focusId) ? st.focusId : nextEpisode(showEntry).id);
+    const target = (st.focusId && showEntry.episodes.some((x) => x.id === st.focusId) ? st.focusId : heroEpisode(showEntry).id);
     const describeEpisode = (ep?: Title) => {
       const sEntry: Entry = { kind: "show", id: showEntry.id, title: showEntry.title, show: showEntry };
       describe(showEntry.title, ep ? metadataParts(ep) : entryMetadata(sEntry),
@@ -1414,6 +1415,7 @@ function libraryScreen() {
     };
     const all = h("div", "pill outlined focusable", "‹  All titles") as Focusable;
     all.tabIndex = -1;
+    all.id = "all-titles"; // found again by redrawLibraryInPlace
     all.setAttribute("data-left", "rail-home");
     const closeShow = () => { libraryState = { ...st, show: null, focusId: showEntry.id }; libraryScreen(); };
     all.onSelect = closeShow;
@@ -1530,7 +1532,13 @@ function libraryScreen() {
         : st.rail === "library" ? "Nothing saved yet. Hold OK on a title to add it." : "No titles match these filters.")]));
   } else {
     const list = h("div", "shelves");
-    shelves.forEach((shelf) => {
+    // Up from the first row goes to the selected filter, and Down goes back to the poster it came from. Left to the
+    // distances on screen, focus landed on the menu or on whichever filter happened to be nearest.
+    const downToRow = (id: string) => {
+      const pills = top.querySelectorAll(".pill");
+      for (let i = 0; i < pills.length; i++) pills[i].setAttribute("data-down", id);
+    };
+    shelves.forEach((shelf, row) => {
       const strip = h("div", "strip");
       shelf.entries.forEach((e, i) => {
         const isShow = e.kind === "show";
@@ -1548,6 +1556,12 @@ function libraryScreen() {
           },
           onLong: () => toggleMyList(e),
         });
+        if (row === 0) {
+          c.id = `first-row-${i}`;
+          c.setAttribute("data-up", `filter-${st.type}`);
+          c.addEventListener("focus", () => downToRow(c.id));
+          if (i === 0) downToRow(c.id);
+        }
         strip.appendChild(c);
       });
       list.appendChild(h("div", "shelf", undefined, [
@@ -2382,6 +2396,9 @@ const EXIT_SAVE_WAIT_MS = 3_000;
 /** How often a refused relay slot is retried before the player gives up (the browser's own extra range request often holds it briefly). */
 const SLOT_RETRIES = 4;
 
+/** A Telegram stream that was opened again and played this long may be opened again after another loss (as on Android TV). */
+const REOPEN_RECOVERED_SECONDS = 15;
+
 function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attempt = 0, smart: SmartSubtitle[] = [], mode: "engine" | "plain" = "plain", telegram?: TelegramRef) {
   const video = document.createElement("video");
   video.autoplay = true;
@@ -2575,7 +2592,10 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   // The saved timing fixes for tracks inside the file (the saved Cablegram subtitle came with the playback).
   onSubtitleHint();
 
-  const positionMs = () => (isFinite(video.currentTime) ? video.currentTime * 1000 : 0);
+  // Where a stream that is being opened again will go on (seconds): the element says 0 until then.
+  let reopeningAt: number | null = null;
+  const position = () => reopeningAt ?? video.currentTime;
+  const positionMs = () => (isFinite(position()) ? position() * 1000 : 0);
   const durationMs = () => (isFinite(video.duration) ? video.duration * 1000 : (t.durationSeconds ?? 0) * 1000);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -2760,14 +2780,16 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   });
 
   let lastSave = 0;
-  const save = (state: "playing" | "paused" | "stopped" | "completed") =>
-    t.telegram ? Promise.resolve() : api.saveProgress(p.id, t.id, video.currentTime, isFinite(video.duration) ? video.duration : t.durationSeconds, state).catch(() => {});
+  // Nothing is saved before the picture is there: opening a title and going straight back would move its resume point to 0.
+  const save = (state: "playing" | "paused" | "stopped" | "completed", at = position()): Promise<void> =>
+    t.telegram || !started ? Promise.resolve() : api.saveProgress(p.id, t.id, at, isFinite(video.duration) ? video.duration : t.durationSeconds, state).catch(() => {});
   let exited = false;
   const stop = (then: () => void = back) => {
     if (exited) return;
     exited = true;
     playbackReporter.stopped();
-    exitSave = save("stopped");
+    // One last word: a "stopped" after "completed" would leave a finished episode unfinished, and the show with it.
+    exitSave = save(video.ended ? "completed" : "stopped");
     if (engine) engine.destroy();
     else {
       video.removeAttribute("src");
@@ -2776,11 +2798,14 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
     then();
   };
 
+  // A stream that is opened again interrupts play(); its own "playing" event says when the picture is back.
+  const play = () => { void video.play().catch(() => undefined); };
   const apply = (effects: HudEffect[]) => {
     effects.forEach((e) => {
+      if (reopeningAt !== null && (e.type === "seekBy" || e.type === "seekTo")) return; // nothing to seek in yet
       switch (e.type) {
         case "exit": stop(); break;
-        case "play": void video.play(); break;
+        case "play": play(); break;
         case "pause": video.pause(); break;
         case "seekBy": video.currentTime = Math.max(0, video.currentTime + e.deltaMs / 1000); break;
         case "seekTo": video.currentTime = e.positionMs / 1000; break;
@@ -2816,9 +2841,10 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
     if (resume && resume < video.duration - 10) video.currentTime = resume;
   });
   video.addEventListener("seeking", () => { if (started) seekingCard.style.display = ""; });
-  video.addEventListener("seeked", () => { if (video.paused || video.readyState >= 3) seekingCard.style.display = "none"; });
+  video.addEventListener("seeked", () => { if (video.paused) reopeningAt = null; if (video.paused || video.readyState >= 3) seekingCard.style.display = "none"; });
   video.addEventListener("playing", () => {
     seekingCard.style.display = "none";
+    reopeningAt = null;
     if (!started) { started = true; starting.style.display = "none"; }
     if (!t.telegram) playbackReporter.playing(t.id, originId, positionMs(), currentVolume());
     render(); arm();
@@ -2826,17 +2852,20 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   video.addEventListener("pause", () => {
     if (!video.seeking) seekingCard.style.display = "none";
     if (!t.telegram && !exited && !video.ended) playbackReporter.paused(t.id, originId, positionMs(), currentVolume());
-    void save("paused"); render(); arm();
+    // At the end "ended" follows, and saves the title as completed.
+    if (!exited && !video.ended && reopeningAt === null) void save("paused");
+    render(); arm();
   });
   video.addEventListener("timeupdate", () => {
     if (hud.controlsVisible) render();
+    if (exited || !started || reopeningAt !== null) return; // the element is being emptied or filled: its time means nothing
     if (!t.telegram && !exited && started && !video.paused) playbackReporter.playing(t.id, originId, positionMs(), currentVolume());
     if (Date.now() - lastSave > 15_000) { lastSave = Date.now(); void save(video.paused ? "paused" : "playing"); }
   });
-  video.addEventListener("ended", () => { playbackReporter.stopped(); void save("completed"); stop(); });
+  video.addEventListener("ended", () => stop());
   video.addEventListener("error", () => {
     if (exited || engine) return; // the engine reports media errors itself
-    const at = started ? video.currentTime : startAt;
+    const at = started ? position() : startAt;
     // Release our own relay stream before asking why: the relay counts open requests.
     exited = true;
     playbackReporter.stopped();
@@ -2851,21 +2880,45 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
         window.setTimeout(() => { if (document.body.contains(wrap)) playerScreen(t, p, url, at, attempt + 1, smart); }, 2_000 * (attempt + 1));
         return;
       }
-      if (started) void save("stopped");
+      exitSave = save("stopped", at);
       const message = failure ? relayMessage(failure.status, failure.error, isPhoneTelegramUrl(url))
         : "This TV can't play this video's format. It plays on the Android TV app.";
       errorScreen("Couldn't play this video", message,
-        [button("Back to library", () => libraryScreen()), button("Try again", () => void startPlayback(t), "panel")], () => libraryScreen());
+        [button("Back to library", back), button("Try again", () => void startPlayback(resumedAt(at)), "panel")], back);
     })();
   });
 
-  if (mode === "engine") {
-    engine = openEngine(video, telegram ? lazySource(() => telegramSource(telegram)) : url, engineStart, {
+  // "Try again" goes on where the film stopped, not where it was when the library was fetched.
+  const resumedAt = (at?: number): Title => (started && at ? { ...t, resumeSeconds: Math.floor(at) } : t);
+  // Seconds played since the Telegram stream was opened again: only then may another loss open it once more.
+  let playedSinceReopen = REOPEN_RECOVERED_SECONDS;
+  if (telegram) every(1_000, () => { if (reopeningAt === null && !video.paused && video.readyState >= 3) playedSinceReopen++; });
+  /** The same film from the same place on a new stream; the picture, the sound track and the subtitle stay as chosen. */
+  const reopen = () => {
+    const at = position();
+    const audio = selectedAudio();
+    video.autoplay = !video.paused;
+    reopeningAt = at;
+    playedSinceReopen = 0;
+    console.info(`[tg] opening the stream again at ${Math.round(at)} s`);
+    engine?.destroy();
+    seekingCard.style.display = "";
+    startEngine(at);
+    const opened = engine;
+    opened?.player.ready.then(() => {
+      if (engine !== opened) return;
+      video.playbackRate = speed;
+      if (audio && opened && audio !== opened.selectedAudio()) opened.selectAudio(audio);
+    }).catch(() => undefined);
+  };
+  const startEngine = (from: number) => {
+    engine = openEngine(video, telegram ? lazySource(() => telegramSource(telegram)) : url, from, {
       onError: (e) => {
         if (exited) return;
+        if (telegram && started && worthReopening(e) && playedSinceReopen >= REOPEN_RECOVERED_SECONDS) { reopen(); return; }
         exited = true;
         playbackReporter.stopped();
-        const at = started ? video.currentTime : startAt;
+        const at = started ? position() : startAt;
         engine?.destroy();
         engine = null;
         const message = engineFailureMessage(e, !telegram && isPhoneTelegramUrl(url));
@@ -2874,18 +2927,21 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
           playerScreen(t, p, url, at, 0, smart, "plain");
           return;
         }
-        if (started) void save("stopped");
+        exitSave = save("stopped", at);
         // Telegram ended this TV's session (or it never worked): signing in again fixes it, trying again does not.
         const reconnect = telegram && e.kind === "telegram_auth" && e.code !== "telegram_direct_not_allowed";
         errorScreen("Couldn't play this video", message ?? "This TV can't play this video's format. It plays on the Android TV app.",
-          [button(backLabel, () => libraryScreen()),
+          [button(backLabel, back),
             reconnect ? button("Connect Telegram again", () => { clearSession(current?.account.sessionId ?? ""); askToConnectTelegram(t); }, "panel")
-              : button("Try again", () => void startPlayback(t), "panel")], () => libraryScreen());
+              : button("Try again", () => void startPlayback(resumedAt(at)), "panel")], back);
       },
     });
+  };
+  if (mode === "engine") {
+    startEngine(engineStart);
     // For inspection from a debugger on the TV (tracks, codecs); not used by the app.
-    (window as unknown as { __player?: unknown }).__player = engine.player;
-    engine.player.ready.then(() => {
+    (window as unknown as { __player?: unknown }).__player = engine!.player;
+    engine!.player.ready.then(() => {
       const say = silentVideoNotice(engine?.audioTracks().filter((t) => !t.disabled).length ?? 0, engine?.player.unplayableAudio.map((t) => t.codec) ?? []);
       if (say) notice(say, 9_000);
     }).catch(() => undefined);
@@ -3009,7 +3065,7 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
   bar.addEventListener("mousemove", (e) => {
     if (menuOpen(hud)) return;
     pointerHoveringTimeline = true;
-    hud = { ...hud, controlsVisible: true, focus: "timeline", previewPositionMs: pointerTimeMs(e), holdMultiplier: 1, seekFlashDeltaMs: null };
+    hud = { ...hud, controlsVisible: true, focus: "timeline", previewPositionMs: pointerTimeMs(e), skimmed: false, holdMultiplier: 1, seekFlashDeltaMs: null };
     render(); arm();
   });
   bar.addEventListener("mouseleave", () => {
@@ -3037,8 +3093,8 @@ function playerScreen(t: Title, p: Profile, url: string, startAt?: number, attem
       const [next, effects] = reduceHud(hud, d, repeat, ctx());
       hud = next;
       apply(effects);
-    } else if (key === "playpause") { if (video.paused) void video.play(); else video.pause(); hud = { ...hud, controlsVisible: true }; }
-    else if (key === "play") { void video.play(); hud = { ...hud, controlsVisible: true, overlay: "closed" }; }
+    } else if (key === "playpause") { if (video.paused) play(); else video.pause(); hud = { ...hud, controlsVisible: true }; }
+    else if (key === "play") { play(); hud = { ...hud, controlsVisible: true, overlay: "closed" }; }
     else if (key === "pause") { video.pause(); hud = { ...hud, controlsVisible: true, overlay: "closed" }; }
     else if (key === "ff" || key === "rw") {
       const delta = key === "ff" ? SEEK_STEP_MS : -SEEK_STEP_MS;

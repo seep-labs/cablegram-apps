@@ -43,12 +43,14 @@ export type HudEffect =
 
 export interface HudState {
   controlsVisible: boolean; overlay: OverlayMenu; focus: ControlsFocus; menuSection: MenuSection; menuIndex: number;
-  settingsRow: SettingsRow; previewPositionMs: number | null; seekFlashDeltaMs: number | null; holdMultiplier: number;
+  settingsRow: SettingsRow; previewPositionMs: number | null;
+  /** True once Left or Right moved the preview; merely passing through the timeline must not seek. */
+  skimmed: boolean; seekFlashDeltaMs: number | null; holdMultiplier: number;
 }
 
 export const initialHud: HudState = {
   controlsVisible: false, overlay: "closed", focus: "playPause", menuSection: "audio", menuIndex: 0,
-  settingsRow: "speed", previewPositionMs: null, seekFlashDeltaMs: null, holdMultiplier: 1,
+  settingsRow: "speed", previewPositionMs: null, skimmed: false, seekFlashDeltaMs: null, holdMultiplier: 1,
 };
 
 export const menuOpen = (s: HudState) => s.overlay !== "closed";
@@ -86,13 +88,13 @@ export function reduceHud(state: HudState, key: DpadKey, repeatCount: number, ct
 }
 
 const showControls = (s: HudState): HudState => ({
-  ...s, controlsVisible: true, overlay: "closed", focus: "playPause", previewPositionMs: null, seekFlashDeltaMs: null, holdMultiplier: 1,
+  ...s, controlsVisible: true, overlay: "closed", focus: "playPause", previewPositionMs: null, skimmed: false, seekFlashDeltaMs: null, holdMultiplier: 1,
 });
 export const hideControls = (s: HudState): HudState => ({
-  ...s, controlsVisible: false, overlay: "closed", focus: "playPause", previewPositionMs: null, seekFlashDeltaMs: null, holdMultiplier: 1,
+  ...s, controlsVisible: false, overlay: "closed", focus: "playPause", previewPositionMs: null, skimmed: false, seekFlashDeltaMs: null, holdMultiplier: 1,
 });
 const enterTimeline = (s: HudState, ctx: HudContext): HudState => ({
-  ...s, focus: "timeline", previewPositionMs: ctx.positionMs, holdMultiplier: 1, seekFlashDeltaMs: null,
+  ...s, focus: "timeline", previewPositionMs: ctx.positionMs, skimmed: false, holdMultiplier: 1, seekFlashDeltaMs: null,
 });
 
 /**
@@ -107,7 +109,7 @@ function fullscreenSeek(state: HudState, delta: number, repeatCount: number, ctx
   const duration = Math.max(0, ctx.durationMs);
   let target = Math.max(0, ctx.positionMs + (delta < 0 ? -step : step));
   if (duration > 0) target = Math.min(duration, target);
-  return [{ ...state, controlsVisible: true, overlay: "closed", focus: "timeline", previewPositionMs: target,
+  return [{ ...state, controlsVisible: true, overlay: "closed", focus: "timeline", previewPositionMs: target, skimmed: true,
     holdMultiplier: holdMultiplier(repeatCount), seekFlashDeltaMs: null }, []];
 }
 
@@ -161,16 +163,22 @@ function reduceTimeline(state: HudState, key: DpadKey, repeatCount: number, ctx:
   const step = seekStepMs(repeatCount);
   const multiplier = holdMultiplier(repeatCount);
   switch (key) {
-    case "left": return [{ ...state, previewPositionMs: Math.max(0, current - step), holdMultiplier: multiplier, seekFlashDeltaMs: null }, []];
+    case "left": return [{ ...state, previewPositionMs: Math.max(0, current - step), skimmed: true, holdMultiplier: multiplier, seekFlashDeltaMs: null }, []];
     case "right": {
       const next = duration > 0 ? Math.min(duration, current + step) : current + step;
-      return [{ ...state, previewPositionMs: next, holdMultiplier: multiplier, seekFlashDeltaMs: null }, []];
+      return [{ ...state, previewPositionMs: next, skimmed: true, holdMultiplier: multiplier, seekFlashDeltaMs: null }, []];
     }
-    case "up": return [{ ...state, focus: "playPause", previewPositionMs: null, holdMultiplier: 1 }, []];
-    case "down": return [{ ...state, focus: "audioSubtitles", previewPositionMs: null, holdMultiplier: 1 }, []];
-    case "ok": return [{ ...state, previewPositionMs: null, holdMultiplier: 1 }, [{ type: "seekTo", positionMs: Math.max(0, current) }, { type: "play" }]];
+    case "up": return leaveTimeline(state, "playPause");
+    case "down": return leaveTimeline(state, "audioSubtitles");
+    case "ok": return [{ ...state, previewPositionMs: null, skimmed: false, holdMultiplier: 1 }, [{ type: "seekTo", positionMs: Math.max(0, current) }, { type: "play" }]];
     case "back": return [hideControls(state), []];
   }
+}
+
+/** Moving off the timeline keeps a skimmed position, playing or paused as before. Back is the way to drop it. */
+function leaveTimeline(state: HudState, focus: ControlsFocus): Result {
+  const target = state.skimmed ? state.previewPositionMs : null;
+  return [{ ...state, focus, previewPositionMs: null, skimmed: false, holdMultiplier: 1 }, target != null ? [{ type: "seekTo", positionMs: target }] : []];
 }
 
 function reduceTracksMenu(state: HudState, key: DpadKey, ctx: HudContext): Result {

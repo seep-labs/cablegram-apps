@@ -95,6 +95,24 @@ http.createServer((req, res) => {
     createReadStream(file, { start, end }).pipe(res);
     return;
   }
+  // Progress is remembered with its time, as on the server, so Continue Watching can be seen changing.
+  const progress = /^\/api\/profiles\/p1\/progress\/(.+)$/.exec(path);
+  // POST /mock/items adds a title while the app is open.
+  if ((progress && req.method === "PUT") || (path === "/mock/items" && req.method === "POST")) {
+    let text = "";
+    req.on("data", (d) => { text += d; }).on("end", () => {
+      const sent = JSON.parse(text);
+      if (!progress) items.push(sent);
+      else {
+        const item = items.find((i) => i.id === progress[1]);
+        if (item && !(item.progress?.updated_at > sent.client_updated_at)) {
+          item.progress = { position_seconds: sent.position_seconds, duration_seconds: sent.duration_seconds, state: sent.state, updated_at: sent.client_updated_at };
+        }
+      }
+      res.writeHead(200, { ...cors, "content-type": "application/json" }).end("{}");
+    });
+    return;
+  }
   const body = path === "/api/catalog/items" ? { items } : routes[`${req.method} ${path}`]
     ?? (path.startsWith("/api/subtitles/playback/item/") ? { subtitles: [] } : null)
     ?? (req.method === "PUT" || req.method === "DELETE" ? {} : null);

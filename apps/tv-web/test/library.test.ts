@@ -4,7 +4,7 @@ import { initialHud, reduceHud } from "../src/hud";
 import type { HudContext } from "../src/hud";
 import {
   allTitles, buildShelves, displayTitle, formatRuntime, metadataParts, monogram, placeholderColors, privateThumbnail, remainingLabel, showTitle,
-  entryUnavailable, sourceBadge, toEntries,
+  currentShow, entryUnavailable, heroEpisode, showsByKey, sourceBadge, toEntries,
 } from "../src/library";
 
 const t = (raw: Record<string, unknown>) => parseTitle({ media_type: "movie", ...raw });
@@ -182,5 +182,61 @@ describe("titles no source can play", () => {
     expect(entryUnavailable(allGone)).toBe(true);
     const [oneLeft] = toEntries([ep("1", [gone]), ep("2", [{ kind: "telegram", origin_identity: "tg:1:2" }])]);
     expect(entryUnavailable(oneLeft)).toBe(false);
+  });
+});
+
+describe("a show continues after the last episode played (Android TV, LibraryShelvesTest)", () => {
+  const at = (n: number) => new Date(Date.UTC(2026, 11, 1, 0, n)).toISOString();
+  const episode = (n: number, progress?: Record<string, unknown>, more: Record<string, unknown> = {}) =>
+    t({ id: `e${n}`, title: "Yal", media_type: "tv", season_number: 1, episode_number: n, duration_seconds: 3400, created_at: at(n), progress, ...more });
+  const paused = (seconds: number, n?: number) => ({ position_seconds: seconds, state: "paused", ...(n ? { updated_at: at(n) } : {}) });
+  const done = (n: number) => ({ position_seconds: 3400, state: "completed", updated_at: at(n) });
+  const continues = (list: ReturnType<typeof t>[]) => buildShelves(list, "all", null).filter((s) => s.id === "continue")
+    .map((s) => s.entries.map((e) => (e.kind === "show" ? e.show.episodes.map((x) => x.id).join() : e.id))).concat([[]])[0];
+  const third = episode(3, paused(3200, 10));
+  const watched = [third, episode(4, done(20)), episode(5, done(30))];
+
+  it("stands at the next episode, not at an older one left near its end", () => {
+    expect(continues([...watched, episode(6)])).toEqual(["e6"]);
+    expect(continues([...watched, episode(6, paused(60, 40))])).toEqual(["e6"]);
+  });
+  it("leaves the row while nothing newer is there, or when not started", () => {
+    expect(continues(watched)).toEqual([]);
+    expect(buildShelves(watched, "watchlist", null)).toEqual([]);
+    expect(continues([episode(1), episode(2)])).toEqual([]);
+  });
+  it("falls back to the episode furthest in on a server without times", () => {
+    expect(continues([episode(3, paused(3200)), episode(4)])).toEqual(["e3"]);
+  });
+  it("opens the show on that episode, and on the first one when not started", () => {
+    const show = (list: ReturnType<typeof t>[]) => showsByKey(list)["title:yal"];
+    expect(heroEpisode(show([...watched, episode(6)])).id).toBe("e6");
+    expect(heroEpisode(show(watched)).id).toBe("e5");
+    expect(heroEpisode(show([episode(1), episode(2)])).id).toBe("e1");
+  });
+  it("orders the row by when a title was last played, not by how far in it is", () => {
+    const film = (id: string, seconds: number, n: number) => t({ id, title: id, duration_seconds: 9000, created_at: at(1), progress: paused(seconds, n) });
+    expect(continues([film("long ago", 8000, 5), film("just now", 60, 50), ...watched, episode(6)])).toEqual(["just now", "e6", "long ago"]);
+  });
+  it("keeps an open show current: new episodes, also when a correction changes its key", () => {
+    const before = [episode(3), episode(4)];
+    const ids = (list: ReturnType<typeof t>[]) => currentShow(showsByKey(list), "title:yal", ["e3", "e4"])?.episodes.map((e) => e.id);
+    expect(ids([...before, episode(5)])).toEqual(["e3", "e4", "e5"]);
+    expect(ids([3, 4, 5].map((n) => episode(n, undefined, { tmdb_id: 9 })))).toEqual(["e3", "e4", "e5"]);
+    expect(ids([])).toBeUndefined();
+  });
+});
+
+describe("the timeline (Android TV, PlaybackHudTest)", () => {
+  const ctx: HudContext = { isPlaying: false, positionMs: 60_000, durationMs: 600_000, audioTracks: [], subtitleTracks: [], selectedAudioId: null, selectedSubtitleId: null, speed: 1, aspect: "Fit" };
+  const onTimeline = { ...initialHud, controlsVisible: true, focus: "timeline" as const, previewPositionMs: 60_000 };
+  const skimmed = reduceHud(onTimeline, "right", 0, ctx)[0];
+  it("keeps a skimmed position when Up or Down leaves it", () => {
+    expect(reduceHud(skimmed, "up", 0, ctx)).toMatchObject([{ focus: "playPause", previewPositionMs: null, skimmed: false }, [{ type: "seekTo", positionMs: 70_000 }]]);
+    expect(reduceHud(skimmed, "down", 0, ctx)).toMatchObject([{ focus: "audioSubtitles" }, [{ type: "seekTo", positionMs: 70_000 }]]);
+  });
+  it("doesn't seek when only passing through, and Back drops the position", () => {
+    expect(reduceHud(onTimeline, "down", 0, ctx)[1]).toEqual([]);
+    expect(reduceHud(skimmed, "back", 0, ctx)).toMatchObject([{ controlsVisible: false, skimmed: false }, []]);
   });
 });

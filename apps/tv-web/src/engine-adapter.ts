@@ -113,11 +113,17 @@ export function openEngine(video: HTMLVideoElement, source: string | ByteSource,
   };
 }
 
+const TELEGRAM_QUIET = "Telegram isn't answering. Check the TV's internet connection, then try again.";
+
+/** A film that was playing from Telegram and lost it: opening the stream once more may bring it back. */
+export const worthReopening = (e: Pick<PlayerError, "kind" | "code">): boolean =>
+  e.code === "stalled" || e.code === "telegram_unreachable";
+
 /** What to tell the viewer, or null when the engine failed in a way plain <video> might still survive. */
 export function engineFailureMessage(e: PlayerError, telegramThroughPhone = false): string | null {
   switch (e.kind) {
     case "source_http": return relayMessage(e.status ?? null, e.code, telegramThroughPhone);
-    case "source_network": return relayMessage(null, undefined);
+    case "source_network": return e.code === "telegram_unreachable" ? TELEGRAM_QUIET : relayMessage(null, undefined);
     case "telegram_flood": return "Telegram is limiting downloads right now. Try again in a few minutes.";
     case "telegram_auth":
       if (e.code === "telegram_direct_not_allowed") return "Direct Telegram playback isn't turned on for this TV.";
@@ -126,7 +132,7 @@ export function engineFailureMessage(e: PlayerError, telegramThroughPhone = fals
     case "telegram_file":
       if (e.code === "protected") return "This Telegram channel doesn't allow saving its videos, so Cablegram can't play them.";
       return "This video is no longer available in Telegram.";
-    case "telegram_error": return "Telegram couldn't deliver this video.";
+    case "telegram_error": return e.code === "stalled" ? TELEGRAM_QUIET : "Telegram couldn't deliver this video.";
     default: return null; // unsupported_*, decode, malformed, buffer: fall back to the plain player
   }
 }

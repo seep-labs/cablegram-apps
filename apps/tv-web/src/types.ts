@@ -14,6 +14,10 @@ export interface Title {
   id: string; title?: string; posterUrl?: string; backdropUrl?: string; overview?: string; year?: number;
   durationSeconds?: number; resumeSeconds?: number; mediaType: string; season?: number; episode?: number;
   episodeTitle?: string; inMyList: boolean; sources: Source[];
+  /** Played to the end by this profile (then `resumeSeconds` is undefined). */
+  finished?: boolean;
+  /** When this profile last played it, in epoch milliseconds; undefined when never, or from a server that doesn't say. */
+  watchedAt?: number;
   genres: string[]; addedAt: string; tmdbId?: number; isPrivate: boolean;
   /** Where the title can play from (usable source kinds), for the poster's source badge. */
   sourceKinds: string[];
