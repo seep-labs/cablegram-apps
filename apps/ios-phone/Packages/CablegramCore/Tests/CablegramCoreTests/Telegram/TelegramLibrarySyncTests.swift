@@ -120,6 +120,6 @@ import Testing
         sent.value = []
         api.videoPages[0] = TgVideoPage(videos: [], nextFromMessageId: 0, notes: [TgMessage(chatId: chat, messageId: 51, video: nil, text: "#eeeeeeee #tv_42_s01e02")])
         api.emitNew(TgMessage(chatId: chat, messageId: 50, video: video(50, "eeeeeeee")))
-        #expect(await eventually(timeout: 3) { sent.value == [TgTmdbHint(uniqueId: "eeeeeeee", tmdbType: "tv", tmdbId: 42, season: 1, episode: 2)] })
+        #expect(await eventually { sent.value == [TgTmdbHint(uniqueId: "eeeeeeee", tmdbType: "tv", tmdbId: 42, season: 1, episode: 2)] })
     }
 }

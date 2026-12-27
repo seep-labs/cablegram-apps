@@ -32,13 +32,28 @@ actor TgGate {
 }
 
 /// Polls `condition` (every 10 ms, up to `timeout` seconds) on the caller's actor; true once it holds.
-func eventually(timeout: Double = 2, isolation: isolated (any Actor)? = #isolation, _ condition: () -> Bool) async -> Bool {
+/// The limit only matters when a test fails, so it is generous: a busy CI Mac can be seconds late.
+func eventually(timeout: Double = 30, isolation: isolated (any Actor)? = #isolation, _ condition: () -> Bool) async -> Bool {
     let deadline = Date().addingTimeInterval(timeout)
     while Date() < deadline {
         if condition() { return true }
         try? await Task.sleep(for: .milliseconds(10))
     }
     return condition()
+}
+
+/// The task's result; cancels it after `seconds`. A read on a clock that only the test moves would otherwise wait forever once an
+/// earlier step went wrong, and hang the whole run instead of failing one test.
+func finish<T: Sendable>(_ task: Task<T, Error>, within seconds: Double = 30) async throws -> T {
+    let limit = Task { try await Task.sleep(for: .seconds(seconds)); task.cancel() }
+    defer { limit.cancel() }
+    return try await task.value
+}
+
+/// Runs blocking `work` (socket calls) on a thread of its own. Swift's tasks share about one thread per core: blocking those stops
+/// every other test, and the server under test with them.
+func blocking<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
+    await withCheckedContinuation { continuation in Thread.detachNewThread { continuation.resume(returning: work()) } }
 }
 
 /// A short pause for "nothing else happens" assertions.

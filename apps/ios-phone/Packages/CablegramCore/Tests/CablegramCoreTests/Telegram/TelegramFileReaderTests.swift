@@ -27,7 +27,7 @@ import Testing
         let read = Task { try await reader.read(fileId: 1, position: 0, want: 512) }
         #expect(await eventually { api.calls == ["download:1@0+1024"] })
         api.deliver(1, bytes: 300)
-        let bytes = try #require(try await read.value)
+        let bytes = try #require(try await finish(read))
         #expect(bytes.count == 300, "only what is downloaded is served")
         #expect(bytes == api.content[1]!.subdata(in: 0..<300))
         #expect(reader.bytesServed == 300)
@@ -62,7 +62,7 @@ import Testing
         #expect(await eventually { api.calls == expected })
         #expect(api.calls == expected)
         api.deliver(1, bytes: 1024)
-        #expect(try await far.value?.count == 10)
+        #expect(try await finish(far)?.count == 10)
     }
 
     @Test func aFailedReadIsRetriedInsteadOfEndingTheStream() async throws {
@@ -95,7 +95,7 @@ import Testing
 
     private func looksAgain(_ api: FakeTelegramApi, reads: Int = 1) async {
         let before = api.fileRequests
-        #expect(await eventually(timeout: 10) { api.fileRequests >= before + 3 * reads })
+        #expect(await eventually { api.fileRequests >= before + 3 * reads })
     }
 
     @Test func aStalledDownloadIsRequestedAgainAndTheReadGoesOn() async throws {
@@ -116,7 +116,7 @@ import Testing
         #expect(await eventually { api.calls == expected })
         #expect(api.calls == expected)
         api.deliver(1, bytes: 200)
-        #expect(try await next.value == api.content[1]!.subdata(in: 300..<400))
+        #expect(try await finish(next) == api.content[1]!.subdata(in: 300..<400))
         #expect(log.value.count == 1)
         #expect(log.value.first?.contains("stalled at 300") == true)
     }
@@ -137,7 +137,7 @@ import Testing
         }
         #expect(api.calls == ["download:1@0+1024"])
         api.deliver(1, bytes: 800)
-        #expect(try await ahead.value?.count == 10)
+        #expect(try await finish(ahead)?.count == 10)
     }
 
     @Test func storedBytesThatCannotBeReadAreDroppedAndFetchedAgain() async throws {
@@ -156,7 +156,7 @@ import Testing
         #expect(api.calls == expected)
         api.failReadsRemaining = 0
         api.deliver(1, bytes: 500)
-        #expect(try await read.value?.count == 10)
+        #expect(try await finish(read)?.count == 10)
         #expect(log.value.first?.contains("read failed: error 400") == true)
         #expect(!log.value.joined().contains("Private Title"), "TDLib's message can quote a path")
     }
@@ -172,7 +172,7 @@ import Testing
         await looksAgain(api)
         #expect(api.calls == Array(repeating: "download:1@0+1024", count: 3), "asked until accepted, then left alone")
         api.deliver(1, bytes: 100)
-        #expect(try await read.value?.count == 10)
+        #expect(try await finish(read)?.count == 10)
         #expect(log.value.count == 2)
         #expect(log.value.first?.contains("refused file 1 at 0: 500 INTERNAL") == true)
     }
@@ -209,7 +209,7 @@ import Testing
         expected += ["cancelDownload:1", "download:1@5000+1024"]
         #expect(api.calls == expected, "only the newest read asks again")
         api.deliver(1, bytes: 100)
-        #expect(try await newest.value?.count == 10)
+        #expect(try await finish(newest)?.count == 10)
 
         // Between two reads of the active connection the abandoned one still has no say.
         await advance(clock, 11, api)
