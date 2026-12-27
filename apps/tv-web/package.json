@@ -1,7 +1,7 @@
 {
   "name": "cablegram-tv-web",
   "private": true,
-  "version": "1.1.1",
+  "version": "1.1.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,12 +10,14 @@
     "package:tizen": "node scripts/package.mjs tizen",
     "package:webos": "node scripts/package.mjs webos",
     "e2e": "node scripts/e2e-engine.mjs",
-    "e2e:remote": "node scripts/e2e-remote.mjs"
+    "e2e:remote": "node scripts/e2e-remote.mjs",
+    "e2e:old-engine": "node scripts/e2e-old-engine.mjs"
   },
   "devDependencies": {
     "@types/jsbn": "^1.2.33",
     "@types/node": "^26.6.5",
     "@vitejs/plugin-legacy": "^7.2.1",
+    "acorn": "^8.15.0",
     "playwright-core": "^1.64.1",
     "terser": "^5.51.4",
     "typescript": "5.9.3",
