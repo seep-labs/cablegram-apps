@@ -139,6 +139,7 @@ struct ArtworkEditorScreen: View {
                         if let overview = candidate.overview { Text(String(overview.prefix(220))).font(.system(.caption)).foregroundStyle(Color.phoneMuted) }
                     }
                 }
+                if let credit = MetadataCredit.of(candidate.posterUrl, candidate.backdropUrl) { MetadataCreditLink(credit: credit) }
                 Button { controller.useDetails() } label: { Text(key: "ui_use_these_details_780f71") }
                     .buttonStyle(OutlinedButtonStyle()).disabled(draft.saving || draft.searching).accessibilityIdentifier("artwork_use_details")
                 Button {

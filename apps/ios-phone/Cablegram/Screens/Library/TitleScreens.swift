@@ -250,6 +250,7 @@ struct DetailOverlay: View {
         if let overview = item.overview, !overview.trimmingCharacters(in: .whitespaces).isEmpty {
             Text(overview).font(PhoneFont.bodyLarge).foregroundStyle(Color.phoneMuted)
         }
+        if let credit = MetadataCredit.of(item.posterUrl) { MetadataCreditLink(credit: credit) }
         subtitleButtons
         SectionCard(title: L("ui_your_copy_c7710a")) {
             HStack {

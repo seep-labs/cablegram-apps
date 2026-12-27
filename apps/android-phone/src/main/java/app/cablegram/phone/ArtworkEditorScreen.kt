@@ -149,6 +149,7 @@ fun ArtworkEditorScreen(controller: ArtworkEditorController) {
                                 candidate.overview?.let { Text(it.take(220), color = VlcMuted, style = MaterialTheme.typography.bodySmall) }
                             }
                         }
+                        MetadataCredit.of(candidate.posterUrl, candidate.backdropUrl)?.let { MetadataCreditLink(it) }
                         OutlinedButton(onClick = controller::useDetails, enabled = !draft.saving && !draft.searching, modifier = Modifier.fillMaxWidth().maestro("artwork_use_details")) { Text(ui.getString(R.string.ui_use_these_details_780f71)) }
                         OutlinedButton(onClick = { controller.update { it.copy(cover = CoverChoice.Catalog(requireNotNull(draft.catalogPath), requireNotNull(candidate.posterUrl))) } }, enabled = draft.catalogPath != null && candidate.posterUrl != null && !draft.saving && !draft.searching, modifier = Modifier.fillMaxWidth().maestro("artwork_use_catalog_cover")) { Text(ui.getString(R.string.ui_use_this_cover_241378)) }
                     }

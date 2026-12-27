@@ -306,3 +306,14 @@ export function createApi({ base, storage = globalThis.localStorage, fetch: fetc
       (await send("/api/household", { method: "PATCH", body: { shared_tv_idle_minutes: minutes } })).household?.shared_tv_idle_minutes,
   };
 }
+
+// Credits the title services ask for, in their own wording. TheTVDB also asks for a direct link where its data is shown.
+const METADATA_CREDITS = {
+  "artworks.thetvdb.com": { text: "Metadata provided by TheTVDB. Please consider adding missing information or subscribing.", url: "https://thetvdb.com" },
+  "image.tmdb.org": { text: "This product uses the TMDB API but is not endorsed or certified by TMDB.", url: "https://www.themoviedb.org" },
+};
+
+/** The credit for the service a title came from, by its poster's address; null for the user's own cover or none. */
+export function metadataCredit(posterUrl) {
+  try { return METADATA_CREDITS[new URL(posterUrl).hostname] ?? null; } catch { return null; }
+}

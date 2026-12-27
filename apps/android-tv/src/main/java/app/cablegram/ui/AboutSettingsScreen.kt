@@ -210,6 +210,9 @@ internal fun AboutSettingsPanel(
                 Text(ui.getString(R.string.ui_source_code_on_github_6de0bf))
             }
             Text(SOURCE_CODE_URL, color = Slate, fontSize = 12.sp)
+            // Credits TheTVDB and TMDB ask for, in their own wording, so not translated.
+            Text("Metadata provided by TheTVDB. Please consider adding missing information or subscribing. https://thetvdb.com", color = Slate, fontSize = 12.sp)
+            Text("This product uses the TMDB API but is not endorsed or certified by TMDB. https://www.themoviedb.org", color = Slate, fontSize = 12.sp)
             var showLegal by remember { mutableStateOf(false) }
             Button(
                 onClick = { showLegal = !showLegal },

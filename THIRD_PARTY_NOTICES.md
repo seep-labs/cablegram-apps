@@ -136,8 +136,9 @@ whose authors license it under GPL-3.0-or-later.
 - **Screenshots** in `docs/screenshots/` show Blender Foundation open movies (Sintel, Tears of Steel, Elephants
   Dream, Big Buck Bunny, Caminandes: Gran Dillama) under Creative Commons Attribution licences. Credits and
   licence versions: [docs/screenshots/CREDITS.md](docs/screenshots/CREDITS.md).
-- **Title search, metadata and artwork** shown in the apps come from The Movie Database (TMDB) through the
-  Cablegram service. This product uses the TMDB API but is not endorsed or certified by TMDB.
+- **Title search, metadata and artwork** shown in the apps come from TheTVDB (https://thetvdb.com) or The Movie
+  Database (TMDB) through the Cablegram service. Metadata provided by TheTVDB. Please consider adding missing
+  information or subscribing. This product uses the TMDB API but is not endorsed or certified by TMDB.
 - **App icons** in the repository were made with AI tools (Gemini, ChatGPT and Claude) at the direction of the
   Cablegram authors, and are published under the licence of this repository.
 

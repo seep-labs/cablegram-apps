@@ -1341,6 +1341,7 @@ private fun SettingsScreen(viewModel: PhoneViewModel) {
             TextButton(onClick = { showLegal = true }) { Text(ui.getString(R.string.ui_licence_and_third_party_notices_0dcfa5)) }
             val sourceUriHandler = androidx.compose.ui.platform.LocalUriHandler.current
             TextButton(onClick = { sourceUriHandler.openUri(SOURCE_CODE_URL) }) { Text(ui.getString(R.string.ui_source_code_on_github_6de0bf)) }
+            MetadataCredit.entries.forEach { MetadataCreditLink(it) }
             Text(ui.getString(R.string.settings_feedback_note), color = VlcMuted, style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = { sourceUriHandler.openUri(FEEDBACK_URL) }, modifier = Modifier.maestro("settings_send_feedback")) { Text(ui.getString(R.string.settings_feedback_button)) }
             Text(ui.getString(R.string.ui_cablegram_your_videos_your_screen_your_space_b83cca, BuildConfig.VERSION_NAME), color = VlcMuted, style = MaterialTheme.typography.bodySmall)
@@ -1631,6 +1632,7 @@ private fun DetailOverlay(viewModel: PhoneViewModel, item: LibraryItem) {
                 OutlinedButton(onClick = viewModel::syncNow, enabled = viewModel.librarySyncState != LibrarySyncState.Running) { Text(ui.getString(R.string.ui_check_source_again_115706)) }
             }
             item.overview?.takeIf { it.isNotBlank() }?.let { Text(it, color = VlcMuted, style = MaterialTheme.typography.bodyLarge) }
+            MetadataCredit.of(item.posterUrl)?.let { MetadataCreditLink(it) }
             LaunchedEffect(item.id) { viewModel.refreshSubtitleStatus(item) }
             // Finding, attaching, timing and the look all live behind one Subtitles row.
             SubtitlesRow(viewModel, item, enabled = !sourceUnavailable && viewModel.accountTokenOrNull() != null)
