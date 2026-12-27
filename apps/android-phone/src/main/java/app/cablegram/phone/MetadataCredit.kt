@@ -13,15 +13,18 @@ import androidx.compose.ui.text.style.TextDecoration
  * The services the server gets titles, summaries and artwork from. Both ask for a credit in the app; TheTVDB also asks
  * for a direct link where its data is shown. The wording is theirs, so it is not translated.
  */
-enum class MetadataCredit(val text: String, val url: String, private val imageHost: String) {
-    TheTvdb("Metadata provided by TheTVDB. Please consider adding missing information or subscribing.", "https://thetvdb.com", "artworks.thetvdb.com"),
-    Tmdb("This product uses the TMDB API but is not endorsed or certified by TMDB.", "https://www.themoviedb.org", "image.tmdb.org");
+enum class MetadataCredit(val text: String, val url: String, private val imageHost: String, private val serverPath: String) {
+    TheTvdb("Metadata provided by TheTVDB. Please consider adding missing information or subscribing.", "https://thetvdb.com", "artworks.thetvdb.com", "/api/artwork/tvdb/"),
+    Tmdb("This product uses the TMDB API but is not endorsed or certified by TMDB.", "https://www.themoviedb.org", "image.tmdb.org", "/api/artwork/tmdb/");
 
     companion object {
-        /** The service a title came from, by its artwork's address; null for the user's own cover or none. */
+        /**
+         * The service a title came from, by its artwork's address: the service's own, or the server's copy of it
+         * (`/api/artwork/<service>/`). Null for the user's own cover or none.
+         */
         fun of(vararg imageUrls: String?): MetadataCredit? = imageUrls.firstNotNullOfOrNull { url ->
-            val host = url?.let { runCatching { java.net.URI(it).host }.getOrNull() }
-            entries.firstOrNull { it.imageHost.equals(host, ignoreCase = true) }
+            val address = url?.let { runCatching { java.net.URI(it) }.getOrNull() }
+            entries.firstOrNull { it.imageHost.equals(address?.host, ignoreCase = true) || address?.path?.startsWith(it.serverPath) == true }
         }
     }
 }

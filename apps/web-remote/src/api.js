@@ -313,7 +313,16 @@ const METADATA_CREDITS = {
   "image.tmdb.org": { text: "This product uses the TMDB API but is not endorsed or certified by TMDB.", url: "https://www.themoviedb.org" },
 };
 
-/** The credit for the service a title came from, by its poster's address; null for the user's own cover or none. */
+const SERVER_COPIES = { tvdb: "artworks.thetvdb.com", tmdb: "image.tmdb.org" };
+
+/**
+ * The credit for the service a title came from, by its poster's address: the service's own, or our server's copy of it
+ * (`/api/artwork/<service>/`). Null for the user's own cover or none.
+ */
 export function metadataCredit(posterUrl) {
-  try { return METADATA_CREDITS[new URL(posterUrl).hostname] ?? null; } catch { return null; }
+  try {
+    const { hostname, pathname } = new URL(posterUrl);
+    const copied = /^\/api\/artwork\/(tvdb|tmdb)\//.exec(pathname)?.[1];
+    return METADATA_CREDITS[copied ? SERVER_COPIES[copied] : hostname] ?? null;
+  } catch { return null; }
 }

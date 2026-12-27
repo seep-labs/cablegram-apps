@@ -26,11 +26,21 @@ public enum MetadataCredit: CaseIterable, Sendable {
         }
     }
 
-    /// The service a title came from, by its artwork's address; nil for the user's own cover or none.
+    /// Where our server keeps its copies of the service's images.
+    private var serverPath: String {
+        switch self {
+        case .theTVDB: "/api/artwork/tvdb/"
+        case .tmdb: "/api/artwork/tmdb/"
+        }
+    }
+
+    /// The service a title came from, by its artwork's address: the service's own, or the server's copy of it.
+    /// Nil for the user's own cover or none.
     public static func of(_ imageUrls: String?...) -> MetadataCredit? {
         for case let url? in imageUrls {
-            let host = URL(string: url)?.host?.lowercased()
-            if let credit = allCases.first(where: { $0.imageHost == host }) { return credit }
+            guard let address = URL(string: url) else { continue }
+            let host = address.host?.lowercased()
+            if let credit = allCases.first(where: { $0.imageHost == host || address.path.hasPrefix($0.serverPath) }) { return credit }
         }
         return nil
     }
