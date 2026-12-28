@@ -94,7 +94,7 @@ class CablegramApi(
         LibraryAds()
     }
 
-    suspend fun createDeviceSession(deviceName: String, hardwareId: String? = null): DeviceSession {
+    suspend fun createDeviceSession(deviceName: String, hardwareId: String? = null, ownServer: Boolean = false): DeviceSession {
         val body = json.encodeToString(buildJsonObject {
             put("deviceName", deviceName)
             hardwareId?.let { put("hardwareId", it) }
@@ -104,7 +104,7 @@ class CablegramApi(
             .post(body.toRequestBody(jsonMediaType))
             .build()
         val dto = execute<DeviceSessionDto>(request)
-        val qr = pairLink(BuildConfig.WEB_APP_BASE, dto.pin, deviceName)
+        val qr = pairLink(BuildConfig.WEB_APP_BASE, dto.pin, deviceName, ownServer)
         return DeviceSession(
             sessionId = dto.sessionId,
             pairingToken = dto.pairingToken,

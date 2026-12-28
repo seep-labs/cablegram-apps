@@ -263,6 +263,8 @@
     <string name="ui_who_s_watching_d0ec3b" formatted="false">"Who\'s watching?"</string>
     <string name="ui_wi_fi_connection_lost_591289" formatted="false">"WI‑FI CONNECTION LOST"</string>
     <string name="ui_wi_fi_first_relay_when_away_4ab75e" formatted="false">"Wi‑Fi first, relay when away"</string>
+    <string name="playback_path_own_server" formatted="false">"Same Wi‑Fi only"</string>
+    <string name="playback_path_own_server_body" formatted="false">"With your own server, your phone and this TV must be on the same Wi-Fi network to play videos from your phone."</string>
     <string name="ui_wrong_pin_try_again_c5ce26" formatted="false">"Wrong PIN. Try again."</string>
     <string name="ui_x_db967f">"%1$s  %2$sx"</string>
     <string name="ui_you_can_leave_this_screen_with_back_and_return_to_the__848751" formatted="false">"You can leave this screen with Back and return to the title later."</string>

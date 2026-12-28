@@ -239,9 +239,10 @@ internal fun AboutSettingsPanel(
             Text(ui.getString(R.string.ui_connection_639a40), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             SettingValue(ui.getString(R.string.ui_this_tv_3e2400), tvLanIp ?: ui.getString(R.string.ui_waiting_for_wi_fi_72c813), monospace = true)
             SettingValue(ui.getString(R.string.ui_media_source_de4006), ui.getString(R.string.ui_your_paired_phone_7e4f9a))
-            SettingValue(ui.getString(R.string.ui_playback_path_5cecee), ui.getString(R.string.ui_wi_fi_first_relay_when_away_4ab75e))
+            SettingValue(ui.getString(R.string.ui_playback_path_5cecee), ui.getString(if (onReturnToCablegram == null) R.string.ui_wi_fi_first_relay_when_away_4ab75e else R.string.playback_path_own_server))
             Text(
-                ui.getString(R.string.ui_same_wi_fi_gives_the_fastest_start_and_best_quality_el_50f729),
+                // Only Cablegram's own server has a relay.
+                ui.getString(if (onReturnToCablegram == null) R.string.ui_same_wi_fi_gives_the_fastest_start_and_best_quality_el_50f729 else R.string.playback_path_own_server_body),
                 color = Muted,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,

@@ -10,6 +10,7 @@ function memoryStorage() {
 test("a TV's pairing link gives the PIN and the TV's name", () => {
   assert.deepEqual(readPairLink("?pair=042891&tv=Living+room+TV"), { pin: "042891", tv: "Living room TV" });
   assert.deepEqual(readPairLink("?pair=042891"), { pin: "042891", tv: "your TV" });
+  assert.deepEqual(readPairLink("?pair=042891&tv=Den&own=1"), { pin: "042891", tv: "Den", ownServer: true });
   assert.equal(readPairLink("?pair=4289"), null);
   assert.equal(readPairLink("?pair=abcdef&tv=x"), null);
   assert.equal(readPairLink(""), null);
@@ -17,9 +18,9 @@ test("a TV's pairing link gives the PIN and the TV's name", () => {
 
 test("the link is kept for after sign-in and removed from the address, other parameters stay", () => {
   const storage = memoryStorage();
-  const cleaned = capturePairLink({ search: "?pair=123456&tv=Den&x=1", pathname: "/", hash: "#library" }, storage);
+  const cleaned = capturePairLink({ search: "?pair=123456&tv=Den&own=1&x=1", pathname: "/", hash: "#library" }, storage);
   assert.equal(cleaned, "/?x=1#library");
-  assert.deepEqual(pendingPair(storage), { pin: "123456", tv: "Den" });
+  assert.deepEqual(pendingPair(storage), { pin: "123456", tv: "Den", ownServer: true });
   clearPendingPair(storage);
   assert.equal(pendingPair(storage), null);
 });

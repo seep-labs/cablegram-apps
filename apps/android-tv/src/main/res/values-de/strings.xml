@@ -266,6 +266,8 @@
     <string name="ui_who_s_watching_d0ec3b" formatted="false">"Wer schaut gerade?"</string>
     <string name="ui_wi_fi_connection_lost_591289" formatted="false">"WLAN-VERBINDUNG UNTERBROCHEN"</string>
     <string name="ui_wi_fi_first_relay_when_away_4ab75e" formatted="false">"WLAN bevorzugt, sonst Relay-Dienst"</string>
+    <string name="playback_path_own_server" formatted="false">"Nur im selben WLAN"</string>
+    <string name="playback_path_own_server_body" formatted="false">"Mit deinem eigenen Server müssen Telefon und Fernseher im selben WLAN sein, um Videos von deinem Telefon abzuspielen."</string>
     <string name="ui_wrong_pin_try_again_c5ce26" formatted="false">"Falsche PIN. Versuche es erneut."</string>
     <string name="ui_x_db967f">"%1$s  %2$sx"</string>
     <string name="ui_you_can_leave_this_screen_with_back_and_return_to_the__848751" formatted="false">"Du kannst diesen Bildschirm mit der Zurück-Taste verlassen und später zum Titel zurückkehren."</string>

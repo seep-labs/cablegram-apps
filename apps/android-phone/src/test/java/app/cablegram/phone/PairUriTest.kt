@@ -60,6 +60,8 @@ class PairUriTest {
     @Test
     fun `parses the web pairing link from a TV's QR code`() {
         val parsed = parsePairUri("https://app.cablegram.app/?pair=042891&tv=Living+room+TV")
+        // A TV on its own server marks its link; the app pairs it like any other.
+        assertEquals(parsed, parsePairUri("https://app.cablegram.app/?pair=042891&tv=Living+room+TV&own=1"))
         assertEquals("042891", parsed?.first)
         assertEquals("Living room TV", parsed?.second)
         assertEquals("TV", parsePairUri("https://app.cablegram.app/?pair=042891")?.second)

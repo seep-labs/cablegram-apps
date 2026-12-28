@@ -266,6 +266,8 @@
     <string name="ui_who_s_watching_d0ec3b" formatted="false">"من يشاهد؟"</string>
     <string name="ui_wi_fi_connection_lost_591289" formatted="false">"انقطع اتصال Wi-Fi"</string>
     <string name="ui_wi_fi_first_relay_when_away_4ab75e" formatted="false">"Wi-Fi أولًا، والخادم الوسيط على الشبكات الأخرى"</string>
+    <string name="playback_path_own_server" formatted="false">"شبكة Wi-Fi نفسها فقط"</string>
+    <string name="playback_path_own_server_body" formatted="false">"عند استخدام خادمك الخاص، يجب أن يكون هاتفك وهذا التلفزيون على شبكة Wi-Fi نفسها لتشغيل الفيديوهات من هاتفك."</string>
     <string name="ui_wrong_pin_try_again_c5ce26" formatted="false">"رمز PIN غير صحيح. حاول مرة أخرى."</string>
     <string name="ui_x_db967f">"%1$s  %2$sx"</string>
     <string name="ui_you_can_leave_this_screen_with_back_and_return_to_the__848751" formatted="false">"يمكنك مغادرة هذه الشاشة بزر الرجوع والعودة إلى هذا العنوان لاحقًا."</string>

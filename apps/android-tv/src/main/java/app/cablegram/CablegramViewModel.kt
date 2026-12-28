@@ -1823,7 +1823,7 @@ class CablegramViewModel @JvmOverloads constructor(
             val hardwareId = runCatching {
                 android.provider.Settings.Secure.getString(getApplication<android.app.Application>().contentResolver, android.provider.Settings.Secure.ANDROID_ID)
             }.getOrNull()
-            val session = api.createDeviceSession(deviceName, hardwareId)
+            val session = api.createDeviceSession(deviceName, hardwareId, ownServer = !authStore.usesDefaultServer)
             // A New PIN press can still be in flight when demo mode opens (instrumented tests);
             // a late session must not replace it.
             if (isDemoMode) return
@@ -1841,7 +1841,7 @@ class CablegramViewModel @JvmOverloads constructor(
         } catch (error: Exception) {
             if (isDemoMode) return
             val pin = (0..999_999).random().toString().padStart(6, '0')
-            val qr = app.cablegram.data.pairLink(app.cablegram.BuildConfig.WEB_APP_BASE, pin, deviceName)
+            val qr = app.cablegram.data.pairLink(app.cablegram.BuildConfig.WEB_APP_BASE, pin, deviceName, ownServer = !authStore.usesDefaultServer)
             screen = ScreenState.Pairing(
                 DeviceSession(
                     sessionId = java.util.UUID.randomUUID().toString(),

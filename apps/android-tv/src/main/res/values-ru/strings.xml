@@ -266,6 +266,8 @@
     <string name="ui_who_s_watching_d0ec3b" formatted="false">"Кто смотрит?"</string>
     <string name="ui_wi_fi_connection_lost_591289" formatted="false">"СОЕДИНЕНИЕ WI-FI ПОТЕРЯНО"</string>
     <string name="ui_wi_fi_first_relay_when_away_4ab75e" formatted="false">"Сначала Wi-Fi, в других сетях — ретрансляция"</string>
+    <string name="playback_path_own_server" formatted="false">"Только в одной сети Wi-Fi"</string>
+    <string name="playback_path_own_server_body" formatted="false">"При использовании собственного сервера телефон и телевизор должны быть в одной сети Wi-Fi, чтобы воспроизводить видео с телефона."</string>
     <string name="ui_wrong_pin_try_again_c5ce26" formatted="false">"Неверный PIN-код. Попробуйте ещё раз."</string>
     <string name="ui_x_db967f">"%1$s  %2$sx"</string>
     <string name="ui_you_can_leave_this_screen_with_back_and_return_to_the__848751" formatted="false">"Нажмите «Назад», чтобы выйти с этого экрана. К видео можно вернуться позже."</string>
