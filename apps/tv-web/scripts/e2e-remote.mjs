@@ -155,7 +155,8 @@ try {
     await until(async () => (await video())?.t > 0.5, 15000, "the Telegram film to play");
   };
   const lose = (n) => page.evaluate((k) => { window.__fakeTelegram.lost = k; }, n);
-  const hidden = () => until(() => page.evaluate(() => document.querySelector(".hud").style.opacity === "0"), 8000, "the controls to hide");
+  // After a jump the timeline lets go after 4 s, and the controls hide 4 s later.
+  const hidden = () => until(() => page.evaluate(() => document.querySelector(".hud").style.opacity === "0"), 12000, "the controls to hide");
   const forward = async (steps) => { await hidden(); await press("ArrowDown", "ArrowDown"); for (let i = 0; i < steps; i++) await press("ArrowRight"); await press("Enter"); };
   await cosmos();
   const opened = () => page.evaluate(() => window.__fakeTelegram.opened.length);
