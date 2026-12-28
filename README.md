@@ -18,13 +18,16 @@ store your videos. This repository holds the open-source phone and TV apps.
   <img src="docs/screenshots/demo.gif" width="800" alt="Demo: on the phone, a title gets its cover from the catalog, then plays on the TV and is paused and resumed from the phone remote">
 </p>
 
+If Cablegram is useful to you, a ⭐ on this repository helps other people find it.
+
 ## Get the apps
 
 - **Android phone and Android TV / Google TV:** APKs on [GitHub Releases](https://github.com/seep-labs/cablegram-apps/releases)
   (install steps in [INSTALL.md](INSTALL.md), checks in [VERIFY.md](VERIFY.md)).
 - **LG and Samsung TVs (preview):** open [tv.cablegram.app](https://tv.cablegram.app) in the TV browser, or follow the
   [LG install guide](https://cablegram.app/lg/). Source in [`apps/tv-web`](apps/tv-web/).
-- **iPhone:** the [web remote](https://app.cablegram.app/) controls the TV from Safari (**Share → Add to Home Screen**).
+- **iPhone:** the app is on the [App Store](https://apps.apple.com/app/id6825378545). Without it, the
+  [web remote](https://app.cablegram.app/) controls the TV from Safari (**Share → Add to Home Screen**).
 
 ## Run your own server
 
@@ -34,9 +37,13 @@ The apps work with the hosted Cablegram service or with
 
 ```sh
 git clone https://github.com/seep-labs/cablegram-server && cd cablegram-server
-cp .env.example .env && docker compose up -d
+cp .env.example .env            # set CABLEGRAM_DOMAIN and PUBLIC_BASE_URL to your own domain
+docker compose up -d
 docker compose logs cablegram   # shows the first-start setup code
 ```
+
+No domain? See [LAN-only HTTP](https://github.com/seep-labs/cablegram-server/blob/main/docs/self-hosting.md#option-b-lan-only-http)
+for a server that stays on your home network.
 
 In the phone app, choose **Join a server** and enter your server's URL and the setup code. Both servers follow the
 [contracts](contracts/) in this repository. The hosted service's account, catalog and relay services remain closed
@@ -104,7 +111,7 @@ The videos shown are Blender Foundation open movies under CC BY licences; see
 |---|---|
 | `apps/android-phone` | Phone app (Kotlin, Jetpack Compose). Package `app.cablegram.phone`. |
 | `apps/android-tv` | TV app (Kotlin, Compose for TV, LibVLC). Package `app.cablegram`. |
-| `apps/ios-phone` | iPhone app (Swift, SwiftUI), in development. |
+| `apps/ios-phone` | iPhone app (Swift, SwiftUI). |
 | `apps/tv-web` | LG webOS and Samsung Tizen TV app (TypeScript, Vite). |
 | `apps/web-remote` | Web remote for iPhone and other phones without the app: a Home Screen web app, no App Store. |
 | `docs/` | [User guide](docs/README.md): pairing, selected files and folders, subtitles, privacy, and troubleshooting. |
