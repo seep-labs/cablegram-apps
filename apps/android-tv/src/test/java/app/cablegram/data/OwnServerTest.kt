@@ -53,6 +53,17 @@ class OwnServerTest {
     }
 
     @Test
+    fun `one failed request does not make a running server unreachable`() = runTest {
+        var requests = 0
+        val client = cablegramHttpClient().addInterceptor { chain ->
+            if (++requests == 1) throw java.net.SocketTimeoutException() else chain.proceed(chain.request())
+        }.build()
+        server.enqueue(MockResponse().setBody("""{"api_version":1,"edition":"community"}"""))
+        assertEquals(ServerProbe.Found(address, "community"), probeServer(address, client))
+        assertEquals(2, requests)
+    }
+
+    @Test
     fun `nothing listening is unreachable`() = runTest {
         val closed = address
         server.shutdown()
