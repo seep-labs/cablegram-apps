@@ -359,6 +359,9 @@ export async function createStandaloneBackend(config: Config): Promise<Standalon
   await dropShared();
   const client = makeClient(config, "");
   await within("connect", 30_000, client.connect());
+  let approved = () => {};
+  let scan = Promise.resolve();
+  client.addEventHandler((update: unknown) => { if (update instanceof Api.UpdateLoginToken) approved(); });
   let currentPhoneCodeHash = "";
   let currentPhoneNumber = "";
 
@@ -373,7 +376,10 @@ export async function createStandaloneBackend(config: Config): Promise<Standalon
   };
 
   return {
+    scanned: () => scan,
+
     async exportQrLoginToken(exceptIds: number[]) {
+      scan = new Promise<void>((resolve) => { approved = resolve; });
       try {
         const r = await client.invoke(new Api.auth.ExportLoginToken({
           apiId: config.apiId,

@@ -28,7 +28,7 @@ import type { TelegramRef } from "./telegram-identity";
 import { secrets } from "./secret-store";
 import { checkCode, clearSession, moveSession, newTvKeys, openSealed, saveSession, savedSession, takeAllSessions, takeSession } from "./telegram-link";
 import { DiscoveryController, DiscoveryStore, discoveredTitle } from "./telegram-discovery";
-import { NO_PROXY_NOTE, formatFloodWaitMinutes, mapTelegramError, runQrSignInLoop, verifyTelegramUserIdMatch } from "./telegram-standalone";
+import { NO_PROXY_NOTE, formatFloodWaitMinutes, mapTelegramError, runQrSignInLoop, signInFailure, verifyTelegramUserIdMatch } from "./telegram-standalone";
 import { failurePanel, renderTelegramSection } from "./telegram-section";
 import type { TelegramPlace, TelegramSection } from "./telegram-section";
 import type { EngineHandle } from "./engine-adapter";
@@ -330,8 +330,8 @@ async function telegramConsentScreen(session: DeviceSession, canCancel: boolean)
         privacy_version: legal.privacy.version,
       });
       await telegramQrSignInScreen(session, startInfo, canCancel);
-    } catch {
-      errorScreen("Telegram sign-in unavailable", "Try pairing with your phone instead.", [
+    } catch (e) {
+      errorScreen("Telegram sign-in unavailable", `Try pairing with your phone instead. (${mapTelegramError(e).code.slice(0, 120)})`, [
         button("Pair with your phone", () => pair(canCancel), "raised", true),
       ], () => pair(canCancel));
     }
@@ -350,6 +350,8 @@ async function telegramConsentScreen(session: DeviceSession, canCancel: boolean)
     ]),
   ])])], () => pair(canCancel));
 }
+
+const QR_HELP = "Open Telegram on your phone → Settings → Devices → Link Desktop Device and scan this.";
 
 async function telegramQrSignInScreen(
   session: DeviceSession,
@@ -372,7 +374,7 @@ async function telegramQrSignInScreen(
   };
 
   const qrHost = h("div", "qr-white");
-  const statusEl = h("div", "qr-caption", "Open Telegram on your phone → Settings → Devices → Link Desktop Device and scan this.");
+  const statusEl = h("div", "qr-caption", QR_HELP);
   show([h("div", "pairing", undefined, [
     h("div", "pairing-text", undefined, [
       brandMark(),
@@ -392,22 +394,21 @@ async function telegramQrSignInScreen(
 
   try {
     const auth = await runQrSignInLoop(backend, (link) => {
+      statusEl.textContent = QR_HELP;
+      qrHost.style.opacity = "";
       qrHost.innerHTML = "";
       qrHost.appendChild(qrCanvas(link, 576, 1));
-    }, () => cancelled);
+    }, () => cancelled, undefined, undefined, undefined, () => {
+      qrHost.style.opacity = "0.15";
+      statusEl.textContent = "Code scanned. Signing in to Telegram…";
+    });
     if (cancelled) return;
     if ("passwordRequired" in auth) { await telegramPhoneSignInScreen(session, backend, startInfo, canCancel, "password"); return; }
     await finishStandaloneTelegramSignIn(session, backend, startInfo, auth, canCancel);
   } catch (e) {
     if (cancelled) return;
-    const mapped = mapTelegramError(e);
-    const msg = mapped.code === "FLOOD_WAIT" && mapped.floodSeconds
-      ? formatFloodWaitMinutes(mapped.floodSeconds)
-      : String((e as Error)?.message ?? "").includes("QR_EXPIRED_5M")
-        ? "QR code expired. Try again."
-        : `Telegram sign-in failed. ${NO_PROXY_NOTE}`;
     void backend.disconnect();
-    errorScreen("Sign in with Telegram", msg, [
+    errorScreen("Sign in with Telegram", signInFailure(e, " Try again, or sign in with your phone number."), [
       button("Try again", () => pair(canCancel), "raised", true),
     ], () => pair(canCancel));
   }
@@ -420,6 +421,7 @@ async function telegramPhoneSignInScreen(
   canCancel: boolean,
   step: "phone" | "code" | "password" = "phone",
 ) {
+  let left = false;
   let phone = "+";
   let code = "";
   let phoneCodeHash = "";
@@ -427,7 +429,7 @@ async function telegramPhoneSignInScreen(
   let errText = "";
 
   const draw = () => {
-    const cancel = () => { void backend.disconnect(); void pair(canCancel); };
+    const cancel = () => { left = true; void backend.disconnect(); void pair(canCancel); };
     if (step === "password") {
       const pwInput = document.createElement("input");
       pwInput.type = "password";
@@ -465,52 +467,59 @@ async function telegramPhoneSignInScreen(
       return;
     }
 
-    const value = step === "phone" ? phone : code;
-    const digits = "1234567890".split("").map((d) => button(d, () => {
-      if (step === "phone") phone += d;
-      else code += d;
-      draw();
-    }, "panel"));
-    digits.push(button("Del", () => {
-      if (step === "phone" && phone.length > 1) phone = phone.slice(0, -1);
-      else if (step === "code" && code.length > 0) code = code.slice(0, -1);
-      draw();
-    }, "panel"));
-    digits.push(button("Next", async () => {
+    // The keys stay where they are while typing, so the focus does too; only the number and the line under it change.
+    const typed = h("div", "number-typed ltr");
+    const status = h("div", "pin-status");
+    const refresh = () => {
+      typed.textContent = (step === "phone" ? phone : code) || " ";
+      status.className = `pin-status${errText ? " warning" : ""}`;
+      status.textContent = errText || (step === "phone" ? "With the country code, for example +49…" : "Telegram sent it to your phone.");
+    };
+    let pending = false;
+    const add = (d: string) => { if (pending) return; if (step === "phone") phone += d; else code += d; errText = ""; refresh(); };
+    const del = () => { if (pending) return; if (step === "phone") phone = phone.slice(0, -1) || "+"; else code = code.slice(0, -1); refresh(); };
+    const next = async () => {
+      if (pending) return;
+      pending = true;
       errText = "";
+      refresh();
       try {
         if (step === "phone") {
-          const sent = await backend.sendPhoneCode(phone);
-          phoneCodeHash = sent.phoneCodeHash;
+          phoneCodeHash = (await backend.sendPhoneCode(phone)).phoneCodeHash;
+          if (left) return;
           step = "code";
           draw();
-        } else {
-          const res = await backend.signInWithCode(phone, phoneCodeHash, code);
-          if (res.kind === "password_required") {
-            step = "password";
-            draw();
-          } else {
-            await finishStandaloneTelegramSignIn(session, backend, startInfo, res, canCancel);
-          }
+          return;
         }
+        const res = await backend.signInWithCode(phone, phoneCodeHash, code);
+        if (left) return;
+        if (res.kind === "password_required") {
+          step = "password";
+          draw();
+          return;
+        }
+        await finishStandaloneTelegramSignIn(session, backend, startInfo, res, canCancel);
       } catch (e) {
+        if (left) return;
+        pending = false;
         const mapped = mapTelegramError(e);
-        if (mapped.code === "FLOOD_WAIT" && mapped.floodSeconds) errText = formatFloodWaitMinutes(mapped.floodSeconds);
-        else if (mapped.code === "PHONE_NUMBER_INVALID") errText = "That phone number isn't valid.";
-        else if (mapped.code === "PHONE_CODE_INVALID") errText = "Wrong or expired code.";
-        else errText = "Telegram sign-in failed.";
-        draw();
+        errText = mapped.code === "PHONE_NUMBER_INVALID" ? "That phone number isn't valid."
+          : mapped.code === "PHONE_CODE_INVALID" ? "Wrong or expired code."
+          : signInFailure(e);
+        refresh();
       }
-    }, "raised", true));
-
-    show([h("div", "center-screen pad", undefined, [h("div", "session-panel", undefined, [
-      brandMark(),
-      h("div", "screen-title", step === "phone" ? "Enter phone number" : "Enter Telegram code"),
-      h("div", "pin-boxes ltr", value || " "),
-      errText ? h("div", "pin-error", errText) : h("div"),
-      h("div", "row-buttons", undefined, digits),
-      button("Cancel", cancel, "panel"),
+    };
+    refresh();
+    show([h("div", "center-screen pad", undefined, [h("div", "pin-panel", undefined, [
+      h("div", "pin-info", undefined, [
+        brandMark(),
+        h("div", "pin-name", step === "phone" ? "Phone number" : "Telegram code"),
+        typed, status,
+        button("Cancel", cancel, "raised"),
+      ]),
+      numberPad(add, del, "Next", () => void next()),
     ])])], cancel);
+    screenKeys = numberKeys(add, del);
   };
 
   draw();
@@ -526,9 +535,9 @@ async function finishStandaloneTelegramSignIn(
   loading("Signing in to Cablegram…");
   try {
     await backend.startBot(startInfo.botUsername, startInfo.startParam);
-  } catch {
+  } catch (e) {
     void backend.disconnect();
-    errorScreen("Bot unreachable", "Could not reach the Cablegram bot in Telegram.", [
+    errorScreen("Bot unreachable", `Could not reach the Cablegram bot in Telegram. (${mapTelegramError(e).code.slice(0, 120)})`, [
       button("Try again", () => pair(canCancel), "raised", true),
     ], () => pair(canCancel));
     return;
@@ -597,6 +606,25 @@ async function finishStandaloneTelegramSignIn(
   ], () => pair(canCancel));
 }
 
+/** 1 to 9, then delete, 0 and [doneLabel]; the focus starts on 1. */
+function numberPad(add: (digit: string) => void, del: () => void, doneLabel: string, done: () => void): HTMLElement {
+  const key = (label: string, onSelect: () => void) => {
+    const k = focusable("div", "pin-key", onSelect, [], label);
+    if (label === "1") k.setAttribute("data-autofocus", "");
+    return k;
+  };
+  const rows = ["123", "456", "789"].map((r) => h("div", "pin-key-row", undefined, r.split("").map((d) => key(d, () => add(d)))));
+  rows.push(h("div", "pin-key-row", undefined, [key("⌫", del), key("0", () => add("0")), key(doneLabel, done)]));
+  return h("div", "keypad ltr", undefined, rows);
+}
+
+/** The remote's own number keys do the same as the pad's. */
+const numberKeys = (add: (digit: string) => void, del: () => void) => (k: Key, e: KeyboardEvent): boolean => {
+  if (k === "digit") { add(String.fromCharCode(e.keyCode)); return true; }
+  if (k === "delete" || e.keyCode === 8) { del(); return true; }
+  return false;
+};
+
 /**
  * Store review: a reviewer signs this TV in with the code from the review notes, with no phone or website. The pairing
  * screen offers it only while the server says so.
@@ -633,14 +661,6 @@ function reviewerCodeScreen(session: DeviceSession, email: string, canCancel: bo
     }
   };
   draw();
-  const key = (label: string, onSelect: () => void, first = false) => {
-    const k = focusable("div", "pin-key", onSelect, [], label);
-    if (first) k.setAttribute("data-autofocus", "");
-    return k;
-  };
-  const rows = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"]].map((r) =>
-    h("div", "pin-key-row", undefined, r.map((d) => key(d, () => add(d), d === "1"))));
-  rows.push(h("div", "pin-key-row", undefined, [key("⌫", del), key("0", () => add("0")), key("OK", () => void submit())]));
   show([h("div", "center-screen pad", undefined, [h("div", "pin-panel", undefined, [
     h("div", "pin-info", undefined, [
       brandMark(),
@@ -649,13 +669,9 @@ function reviewerCodeScreen(session: DeviceSession, email: string, canCancel: bo
       dots, status,
       button("Cancel", back, "raised"),
     ]),
-    h("div", "keypad ltr", undefined, rows),
+    numberPad(add, del, "OK", () => void submit()),
   ])])], back);
-  screenKeys = (k, e) => {
-    if (k === "digit") { add(String.fromCharCode(e.keyCode)); return true; }
-    if (k === "delete" || e.keyCode === 8) { del(); return true; }
-    return false;
-  };
+  screenKeys = numberKeys(add, del);
 }
 
 // ---- Profiles ----------------------------------------------------------------------------------------------------

@@ -25,6 +25,8 @@ export type QrSignIn = { sessionString: string; userId: string } | { passwordReq
 
 export interface StandaloneTelegramBackend {
   exportQrLoginToken(exceptIds: number[]): Promise<{ token: Uint8Array; expires: number } | QrSignIn>;
+  /** Resolves when a phone has approved the link exportQrLoginToken gave last. */
+  scanned(): Promise<void>;
   sendPhoneCode(phoneNumber: string): Promise<{ phoneCodeHash: string }>;
   signInWithCode(phoneNumber: string, phoneCodeHash: string, code: string): Promise<{ kind: "signed_in"; sessionString: string; userId: string } | { kind: "password_required" }>;
   signInWithPassword(password: string): Promise<{ sessionString: string; userId: string }>;
@@ -48,6 +50,15 @@ export function formatFloodWaitMinutes(seconds: number): string {
   return `Try again in ${mins} ${mins === 1 ? "minute" : "minutes"}.`;
 }
 
+/** Why Telegram sign-in failed, with the real reason: Telegram's own error code, or that it couldn't be reached at all. */
+export function signInFailure(e: unknown, hint = ""): string {
+  const { code, floodSeconds } = mapTelegramError(e);
+  if (code === "FLOOD_WAIT" && floodSeconds) return formatFloodWaitMinutes(floodSeconds);
+  if (code === "QR_EXPIRED_5M") return "QR code expired. Try again.";
+  if (/^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/.test(code)) return `Telegram answered: ${code}.${hint}`;
+  return `Couldn't connect to Telegram (${code.slice(0, 120)}). ${NO_PROXY_NOTE}`;
+}
+
 export async function runQrSignInLoop(
   backend: StandaloneTelegramBackend,
   onQrLink: (loginLink: string) => void,
@@ -55,6 +66,7 @@ export async function runQrSignInLoop(
   sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
   now: () => number = () => Date.now(),
   maxDurationMs = 5 * 60 * 1000,
+  onScanned: () => void = () => {},
 ): Promise<QrSignIn> {
   const startedAt = now();
   while (!isCancelled()) {
@@ -68,7 +80,9 @@ export async function runQrSignInLoop(
     const b64url = btoa(String.fromCharCode(...res.token)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     onQrLink(`tg://login?token=${b64url}`);
     const waitMs = Math.min(30_000, Math.max(1_000, res.expires * 1000 - now()));
-    await sleep(waitMs);
+    // Telegram says when the phone approved the link: collect the sign-in then, not when the link runs out.
+    const seen = await Promise.race([backend.scanned().then(() => true), sleep(waitMs).then(() => false)]);
+    if (seen && !isCancelled()) onScanned();
   }
   throw new Error("CANCELLED");
 }

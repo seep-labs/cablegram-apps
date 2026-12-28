@@ -44,8 +44,9 @@ export async function createStandaloneBackend(): Promise<StandaloneTelegramBacke
   let links = 0;
   const auth = { sessionString: "fake-session", userId: "42" };
   return {
-    exportQrLoginToken: async () => (links++ ? { passwordRequired: true } : { token: new Uint8Array([1, 2, 3]), expires: 0 }),
-    sendPhoneCode: async () => ({ phoneCodeHash: "h" }),
+    exportQrLoginToken: async () => (links++ ? new Promise((resolve) => { setTimeout(() => resolve({ passwordRequired: true }), 800); }) : { token: new Uint8Array([1, 2, 3]), expires: Date.now() / 1000 + 30 }),
+    scanned: () => new Promise<void>((resolve) => { setTimeout(resolve, 1500); }),
+    sendPhoneCode: async (phone) => { if (phone.length < 8) throw new Error("PHONE_NUMBER_INVALID"); return { phoneCodeHash: "h" }; },
     signInWithCode: async () => ({ kind: "password_required" }),
     signInWithPassword: async (password) => { if (password !== "pass2468") throw new Error("PASSWORD_HASH_INVALID"); return auth; },
     startBot: async () => {},

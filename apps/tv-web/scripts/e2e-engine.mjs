@@ -388,7 +388,8 @@ try {
 
   // Signing in on a TV without the phone app, for a Telegram account with a two-step password.
   const answer = (body) => (route) => route.fulfill({ json: body, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type" } });
-  const tv = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const tvs = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+  const tv = await tvs.newPage();
   const tvShows = (re, what) => until(() => tv.evaluate((s) => new RegExp(s).test(document.body.innerText), re.source), 10000, what);
   const choose = (label) => tv.evaluate((l) => { [...document.querySelectorAll(".btn")].find((e) => e.textContent.startsWith(l)).onSelect(); }, label); // not awaited: signing in goes on
   await tv.route("**/api/auth/methods", answer({ telegram_bot: { username: "example_bot" } }));
@@ -396,13 +397,35 @@ try {
   await tv.route("**/api/legal", answer({ terms: { version: "1", url: "" }, privacy: { version: "1", url: "" } }));
   await tv.route("**/api/auth/device/telegram-start", answer({ id: "t1", api_id: 1, api_hash: "0", bot_username: "example_bot", start_param: "x", expires_at: "" }));
   await tv.route("**/api/auth/device/telegram-start/t1", answer({ state: "confirmed" }));
-  await tv.goto(`http://127.0.0.1:${server.address().port}/`);
-  await tvShows(/Pair this TV/, "the pairing screen");
-  await choose("Sign in with Telegram");
-  await tvShows(/I am old enough/, "the terms");
-  await choose("I am old enough");
-  await choose("Continue");
-  await until(() => tv.evaluate(() => !!document.querySelector(".qr-white canvas")), 10000, "the Telegram QR code");
+  const openSignIn = async () => {
+    await tv.goto(`http://127.0.0.1:${server.address().port}/`);
+    await tvShows(/Pair this TV/, "the pairing screen");
+    await choose("Sign in with Telegram");
+    await tvShows(/I am old enough/, "the terms");
+    await choose("I am old enough");
+    await choose("Continue");
+    await until(() => tv.evaluate(() => !!document.querySelector(".qr-white canvas")), 10000, "the Telegram QR code");
+  };
+  await openSignIn();
+  await choose("Use phone number instead");
+  await tvShows(/Phone number/, "the phone number screen");
+  const number = () => tv.evaluate(() => `${document.querySelector(".number-typed").textContent} on ${document.activeElement.textContent}`);
+  await tv.keyboard.press("Enter"); await tv.keyboard.press("ArrowRight"); await tv.keyboard.press("Enter"); await tv.keyboard.press("Enter");
+  check(await number() === "+122 on 2", `the number pad keeps the focus on the key just pressed (${await number()})`);
+  await tv.keyboard.press("5"); await tv.keyboard.press("Backspace"); await tv.keyboard.press("6");
+  check(await number() === "+1226 on 2", `the remote's number keys type too (${await number()})`);
+  for (const k of ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowRight", "Enter"]) await tv.keyboard.press(k);
+  await tvShows(/That phone number isn't valid/, "the invalid number message");
+  check(await number() === "+1226 on Next", `a wrong number stays, to be corrected (${await number()})`);
+  if (process.env.E2E_SHOTS) await tv.screenshot({ path: path.join(process.env.E2E_SHOTS, "telegram-number.png") });
+  await tv.keyboard.type("55555");
+  await tv.keyboard.press("Enter");
+  await tvShows(/Telegram code/, "the code screen");
+  check(await number() === "  on 1", `the code has the same pad (${await number()})`);
+  await openSignIn();
+  await tvShows(/Code scanned/, "the answer to the scan");
+  check(true, "the screen says at once that the code was scanned");
+  if (process.env.E2E_SHOTS) await tv.screenshot({ path: path.join(process.env.E2E_SHOTS, "telegram-scanned.png") });
   await tvShows(/Telegram password/, "the password screen after the scan");
   check(true, "a QR scan for an account with a two-step password asks for the password");
   const typed = () => tv.evaluate(() => document.querySelector("input")?.value);
@@ -416,7 +439,7 @@ try {
   await tv.keyboard.press("Enter");
   await tvShows(/Who's watching/, "the profiles after the password");
   check(true, "the right password signs the TV in");
-  await tv.close();
+  await tvs.close();
 
   // Delete account on a TV whose browser has no replaceChildren (before Chromium 86).
   await page.addInitScript(() => { delete Element.prototype.replaceChildren; });
