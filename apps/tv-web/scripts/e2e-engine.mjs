@@ -385,6 +385,49 @@ try {
   check(await page.evaluate(() => document.activeElement?.id) === "rail-home", "Back from the menu opens Home");
   const leaked = sent.filter((s) => /Secret film|Gone|-1001000|tg:/.test(s));
   check(leaked.length === 0 && sent.length > 0, `nothing about the chats or videos goes to Cablegram's server (${leaked.join("; ") || "none"})`);
+
+  // Signing in on a TV without the phone app, for a Telegram account with a two-step password.
+  const answer = (body) => (route) => route.fulfill({ json: body, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type" } });
+  const tv = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const tvShows = (re, what) => until(() => tv.evaluate((s) => new RegExp(s).test(document.body.innerText), re.source), 10000, what);
+  const choose = (label) => tv.evaluate((l) => { [...document.querySelectorAll(".btn")].find((e) => e.textContent.startsWith(l)).onSelect(); }, label); // not awaited: signing in goes on
+  await tv.route("**/api/auth/methods", answer({ telegram_bot: { username: "example_bot" } }));
+  await tv.route("**/api/auth/device/m1", answer({ status: "pending" }));
+  await tv.route("**/api/legal", answer({ terms: { version: "1", url: "" }, privacy: { version: "1", url: "" } }));
+  await tv.route("**/api/auth/device/telegram-start", answer({ id: "t1", api_id: 1, api_hash: "0", bot_username: "example_bot", start_param: "x", expires_at: "" }));
+  await tv.route("**/api/auth/device/telegram-start/t1", answer({ state: "confirmed" }));
+  await tv.goto(`http://127.0.0.1:${server.address().port}/`);
+  await tvShows(/Pair this TV/, "the pairing screen");
+  await choose("Sign in with Telegram");
+  await tvShows(/I am old enough/, "the terms");
+  await choose("I am old enough");
+  await choose("Continue");
+  await until(() => tv.evaluate(() => !!document.querySelector(".qr-white canvas")), 10000, "the Telegram QR code");
+  await tvShows(/Telegram password/, "the password screen after the scan");
+  check(true, "a QR scan for an account with a two-step password asks for the password");
+  const typed = () => tv.evaluate(() => document.querySelector("input")?.value);
+  await tv.keyboard.type("pass24689");
+  await tv.keyboard.press("Backspace");
+  check(await typed() === "pass2468", `digits and Backspace type in the password field (${await typed()})`);
+  if (process.env.E2E_SHOTS) await tv.screenshot({ path: path.join(process.env.E2E_SHOTS, "telegram-password.png") });
+  await tv.route("**/api/auth/device/m1", answer({ status: "paired", access_token: "mock-token" }));
+  await tv.route("**/api/me", answer({ user: { telegram_user_id: "42" }, devices: [] }));
+  await tv.keyboard.press("ArrowDown");
+  await tv.keyboard.press("Enter");
+  await tvShows(/Who's watching/, "the profiles after the password");
+  check(true, "the right password signs the TV in");
+  await tv.close();
+
+  // Delete account on a TV whose browser has no replaceChildren (before Chromium 86).
+  await page.addInitScript(() => { delete Element.prototype.replaceChildren; });
+  await page.route("**/api/account/delete/telegram-start", answer({ id: "d1", bot_username: "example_bot", start_param: "x", poll_token: "p", expires_at: "" }));
+  await page.route("**/api/account/delete/telegram-status/d1", answer({ status: "pending" }));
+  await openLibrary();
+  await page.evaluate(() => document.querySelector("#rail-settings").onSelect());
+  await page.evaluate(() => { [...document.querySelectorAll(".btn")].find((e) => /Delete account/.test(e.textContent)).onSelect(); });
+  await shows(/Delete this account\?/, "the Delete account screen");
+  await shows(/No message from the bot\?/, "the QR code's caption");
+  check(true, "Delete account explains its QR code on an older browser");
 } catch (e) {
   console.error(e.message);
   failures.push(e.message);

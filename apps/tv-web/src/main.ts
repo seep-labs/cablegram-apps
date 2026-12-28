@@ -395,6 +395,8 @@ async function telegramQrSignInScreen(
       qrHost.innerHTML = "";
       qrHost.appendChild(qrCanvas(link, 576, 1));
     }, () => cancelled);
+    if (cancelled) return;
+    if ("passwordRequired" in auth) { await telegramPhoneSignInScreen(session, backend, startInfo, canCancel, "password"); return; }
     await finishStandaloneTelegramSignIn(session, backend, startInfo, auth, canCancel);
   } catch (e) {
     if (cancelled) return;
@@ -416,8 +418,8 @@ async function telegramPhoneSignInScreen(
   backend: Awaited<ReturnType<NonNullable<Awaited<ReturnType<typeof telegramModule>>>["createStandaloneBackend"]>>,
   startInfo: { id: string; apiId: number; apiHash: string; botUsername: string; startParam: string; expiresAt: string },
   canCancel: boolean,
+  step: "phone" | "code" | "password" = "phone",
 ) {
-  let step: "phone" | "code" | "password" = "phone";
   let phone = "+";
   let code = "";
   let phoneCodeHash = "";
@@ -1863,10 +1865,8 @@ async function deleteAccountScreen(back: () => void = () => libraryScreen()) {
         await tg.sendBotStartWithSession(cfg, tgSession, del.botUsername, del.startParam);
         if (run) {
           sub.textContent = "Open Telegram and tap Delete account in the Cablegram bot. The account, its library, profiles and TV sign-ins are deleted. This can't be undone.";
-          captions.replaceChildren(
-            h("div", "qr-caption", "No message from the bot?"),
-            h("div", "qr-caption-small", "Scan with your phone, then tap Delete account in Telegram"),
-          );
+          captions.appendChild(h("div", "qr-caption", "No message from the bot?"));
+          captions.appendChild(h("div", "qr-caption-small", "Scan with your phone, then tap Delete account in Telegram"));
         }
       }
     } catch { /* the QR still works */ }
@@ -3126,6 +3126,8 @@ ignoreRestingPointer();
 document.addEventListener("keydown", (e) => {
   const key = keyFromEvent(e);
   if (!key) return;
+  // The Telegram password field: digits, Backspace and Delete type there instead of driving the app.
+  if (e.target instanceof HTMLInputElement && (key === "digit" || key === "delete" || e.keyCode === 8)) return;
   e.preventDefault();
   const repeat = held && held.code === e.keyCode ? ++held.count : 0;
   if (!held || held.code !== e.keyCode) held = { code: e.keyCode, count: 0 };

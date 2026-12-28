@@ -374,27 +374,33 @@ export async function createStandaloneBackend(config: Config): Promise<Standalon
 
   return {
     async exportQrLoginToken(exceptIds: number[]) {
-      const r = await client.invoke(new Api.auth.ExportLoginToken({
-        apiId: config.apiId,
-        apiHash: config.apiHash,
-        exceptIds: exceptIds.map((id) => bigInt(id)),
-      }));
-      if (r instanceof Api.auth.LoginTokenSuccess) {
-        const me = await client.getMe();
-        return { sessionString: String(client.session.save()), userId: String((me as Api.User).id) };
-      }
-      if (r instanceof Api.auth.LoginTokenMigrateTo) {
-        await client._switchDC(r.dcId);
-        const migrated = await client.invoke(new Api.auth.ImportLoginToken({ token: r.token }));
-        if (migrated instanceof Api.auth.LoginTokenSuccess) {
+      try {
+        const r = await client.invoke(new Api.auth.ExportLoginToken({
+          apiId: config.apiId,
+          apiHash: config.apiHash,
+          exceptIds: exceptIds.map((id) => bigInt(id)),
+        }));
+        if (r instanceof Api.auth.LoginTokenSuccess) {
           const me = await client.getMe();
           return { sessionString: String(client.session.save()), userId: String((me as Api.User).id) };
         }
+        if (r instanceof Api.auth.LoginTokenMigrateTo) {
+          await client._switchDC(r.dcId);
+          const migrated = await client.invoke(new Api.auth.ImportLoginToken({ token: r.token }));
+          if (migrated instanceof Api.auth.LoginTokenSuccess) {
+            const me = await client.getMe();
+            return { sessionString: String(client.session.save()), userId: String((me as Api.User).id) };
+          }
+        }
+        if (r instanceof Api.auth.LoginToken) {
+          return { token: new Uint8Array(r.token), expires: r.expires };
+        }
+        throw new Error("UNEXPECTED_LOGIN_TOKEN");
+      } catch (e) {
+        // The phone approved the scan, but the account has a two-step password.
+        if (rpcMessage(e) === "SESSION_PASSWORD_NEEDED") return { passwordRequired: true };
+        throw e;
       }
-      if (r instanceof Api.auth.LoginToken) {
-        return { token: new Uint8Array(r.token), expires: r.expires };
-      }
-      throw new Error("UNEXPECTED_LOGIN_TOKEN");
     },
 
     async sendPhoneCode(phoneNumber: string) {

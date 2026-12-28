@@ -20,8 +20,11 @@ export type StandaloneSignInError =
   | { kind: "ambiguous"; message: string }
   | { kind: "user_mismatch"; message: string };
 
+/** The scan was approved: signed in, or Telegram still wants the account's two-step password (signInWithPassword). */
+export type QrSignIn = { sessionString: string; userId: string } | { passwordRequired: true };
+
 export interface StandaloneTelegramBackend {
-  exportQrLoginToken(exceptIds: number[]): Promise<{ token: Uint8Array; expires: number } | { sessionString: string; userId: string }>;
+  exportQrLoginToken(exceptIds: number[]): Promise<{ token: Uint8Array; expires: number } | QrSignIn>;
   sendPhoneCode(phoneNumber: string): Promise<{ phoneCodeHash: string }>;
   signInWithCode(phoneNumber: string, phoneCodeHash: string, code: string): Promise<{ kind: "signed_in"; sessionString: string; userId: string } | { kind: "password_required" }>;
   signInWithPassword(password: string): Promise<{ sessionString: string; userId: string }>;
@@ -52,14 +55,14 @@ export async function runQrSignInLoop(
   sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
   now: () => number = () => Date.now(),
   maxDurationMs = 5 * 60 * 1000,
-): Promise<{ sessionString: string; userId: string }> {
+): Promise<QrSignIn> {
   const startedAt = now();
   while (!isCancelled()) {
     if (now() - startedAt >= maxDurationMs) {
       throw new Error("QR_EXPIRED_5M");
     }
     const res = await backend.exportQrLoginToken([]);
-    if ("sessionString" in res) {
+    if ("sessionString" in res || "passwordRequired" in res) {
       return res;
     }
     const b64url = btoa(String.fromCharCode(...res.token)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

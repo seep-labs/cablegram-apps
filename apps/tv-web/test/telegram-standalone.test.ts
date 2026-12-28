@@ -28,10 +28,23 @@ describe("tv-web telegram-standalone", () => {
       async disconnect() {},
     };
     const res = await runQrSignInLoop(backend, (l) => links.push(l), () => false, async () => {});
-    assert.equal(res.sessionString, "sess-1");
-    assert.equal(res.userId, "42");
+    assert.deepEqual(res, { sessionString: "sess-1", userId: "42" });
     assert.equal(links.length, 2);
     assert.ok(links[0].startsWith("tg://login?token="));
+  });
+
+  it("runQrSignInLoop stops when the account has a two-step password", async () => {
+    let calls = 0;
+    const links: string[] = [];
+    const backend = {
+      async exportQrLoginToken() {
+        return calls++ ? { passwordRequired: true as const } : { token: new Uint8Array([1]), expires: 30 };
+      },
+    } as unknown as StandaloneTelegramBackend;
+    const res = await runQrSignInLoop(backend, (l) => links.push(l), () => false, async () => {});
+    assert.deepEqual(res, { passwordRequired: true });
+    assert.equal(calls, 2);
+    assert.equal(links.length, 1);
   });
 
   it("runQrSignInLoop expires after 5 minutes", async () => {
