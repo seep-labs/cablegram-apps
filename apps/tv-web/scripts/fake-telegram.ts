@@ -2,6 +2,7 @@
 // account with many chats and videos, no network. The videos' bytes are the fixture the mock control plane serves.
 import { HttpRangeSource, SourceError } from "tv-media";
 import type { DiscoveryChat, DiscoveryTransport, DiscoveryVideo } from "../src/telegram-discovery";
+import type { StandaloneTelegramBackend } from "../src/telegram-standalone";
 
 const LIBRARY = "-1009999999999";
 const chats: DiscoveryChat[] = Array.from({ length: 24 }, (_, i) => ({ id: `-100${1000 + i}`, title: `Channel ${i + 1}`, kind: "channel" as const }));
@@ -38,5 +39,20 @@ export async function openTelegramSource(ref: { chatId: string; messageId: numbe
 }
 
 export async function sendBotStartWithSession() { /* the bot is not there */ }
+/** Signing in on the TV with a QR code: the phone approves the first one, and the account has the two-step password "pass2468". */
+export async function createStandaloneBackend(): Promise<StandaloneTelegramBackend> {
+  let links = 0;
+  const auth = { sessionString: "fake-session", userId: "42" };
+  return {
+    exportQrLoginToken: async () => (links++ ? new Promise((resolve) => { setTimeout(() => resolve({ passwordRequired: true }), 800); }) : { token: new Uint8Array([1, 2, 3]), expires: Date.now() / 1000 + 30 }),
+    scanned: () => new Promise<void>((resolve) => { setTimeout(resolve, 1500); }),
+    sendPhoneCode: async (phone) => { if (phone.length < 8) throw new Error("PHONE_NUMBER_INVALID"); return { phoneCodeHash: "h" }; },
+    signInWithCode: async () => ({ kind: "password_required" }),
+    signInWithPassword: async (password) => { if (password !== "pass2468") throw new Error("PASSWORD_HASH_INVALID"); return auth; },
+    startBot: async () => {},
+    unblockAndStartBot: async () => {},
+    disconnect: async () => {},
+  };
+}
 export async function prepareSignIn() { /* never signs in */ }
 export async function signOut() { /* nothing to end */ }
