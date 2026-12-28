@@ -51,12 +51,7 @@ internal fun TelegramAccountHelp(onBack: () -> Unit) {
                 }
                 Text(ui.getString(body), color = VlcMuted, style = MaterialTheme.typography.bodyMedium)
                 if (title == R.string.telegram_separate_temporary_title) {
-                    TextButton(onClick = { uriHandler.openUri("https://grizzlysms.com/telegram?utm_source=cablegram.app") }) {
-                        Text("Grizzly SMS", color = VlcOrange)
-                    }
-                    TextButton(onClick = { uriHandler.openUri("https://5sim.net/?utm_source=cablegram.app") }) {
-                        Text("5SIM", color = VlcOrange)
-                    }
+                    Text("Grizzly SMS, 5SIM", color = VlcMuted, style = MaterialTheme.typography.bodyMedium)
                     Text(ui.getString(R.string.telegram_separate_provider_disclaimer), color = VlcMuted, style = MaterialTheme.typography.bodySmall)
                 }
             }
