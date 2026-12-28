@@ -96,6 +96,34 @@ private final class FakeRelay: @unchecked Sendable {
                     networkType: { "wifi" }, admit: admit, router: router)
     }
 
+    private actor Lookups {
+        private(set) var count = 0
+        func answer(_ relay: Bool?) -> ServerCapabilities? {
+            count += 1
+            guard let relay else { return nil }
+            return try? JSONDecoder().decode(ServerCapabilities.self, from: Data(#"{"features":{"relay":\#(relay)}}"#.utf8))
+        }
+    }
+
+    @Test func aServerWithoutARelayIsAskedOnceAndNeverConnectedTo() async {
+        let lookups = Lookups()
+        let availability = RelayAvailability { _ in await lookups.answer(false) }
+        for _ in 0..<3 { #expect(await availability.url(server: "http://192.168.1.5:3000") == nil) }
+        #expect(await lookups.count == 1)
+    }
+
+    @Test func aHostedOrUnreachableServerKeepsItsRelay() async {
+        let hosted = Lookups(), unreachable = Lookups()
+        let known = RelayAvailability { _ in await hosted.answer(true) }
+        let unknown = RelayAvailability { _ in await unreachable.answer(nil) }
+        for _ in 0..<2 {
+            #expect(await known.url(server: "https://api.example")?.absoluteString == "wss://api.example/relay/v1/phone")
+            #expect(await unknown.url(server: "https://api.example")?.absoluteString == "wss://api.example/relay/v1/phone")
+        }
+        #expect(await hosted.count == 1)
+        #expect(await unreachable.count == 2)
+    }
+
     @Test func phoneUrlFollowsTheApiBase() {
         #expect(RelayTunnel.phoneURL(apiBaseURL: "https://api.example/")?.absoluteString == "wss://api.example/relay/v1/phone")
         #expect(RelayTunnel.phoneURL(apiBaseURL: "http://10.0.0.1:3000")?.absoluteString == "ws://10.0.0.1:3000/relay/v1/phone")

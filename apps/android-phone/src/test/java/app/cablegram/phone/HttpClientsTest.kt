@@ -52,6 +52,16 @@ class HttpClientsTest {
     }
 
     @Test
+    fun `clients built one after another reuse the open connection`() {
+        repeat(3) { index ->
+            server.enqueue(MockResponse().setBody("ok"))
+            val url = "http://127.0.0.1:${server.port}/"
+            cablegramHttpClient().build().newCall(Request.Builder().url(url).build()).execute().use { it.body?.string() }
+            assertEquals(index, server.takeRequest().sequenceNumber)
+        }
+    }
+
+    @Test
     fun `private hosts are parsed, not matched by prefix`() {
         listOf("10.0.2.2", "192.168.0.5", "172.16.0.1", "172.31.255.255", "127.0.0.1", "localhost", "nas.local", "media.lan")
             .forEach { assertTrue(it, isPrivateLanHost(it)) }

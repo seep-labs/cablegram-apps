@@ -803,6 +803,9 @@ final class PhoneViewModel {
     func loadAccountEmail(suggestFor: String? = nil) {
         guard let token = pairing.accountToken else { return }
         Task {
+            // A self-hosted server signs in by device and has no email sign-in, so there is no address to add. Asked now: the
+            // stored answer can still be the previous server's.
+            if await catalog().serverCapabilities()?.auth.mode == "device" { return }
             // /api/auth/email answers nil for both "no email" and "offline": /api/me tells them apart.
             let email = await catalog().accountEmail(token: token)
             var known = email != nil

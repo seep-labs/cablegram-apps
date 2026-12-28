@@ -6,13 +6,28 @@ public enum RelayMobileDataPolicy: String, Sendable { case ask, always, never }
 /// Why a relay request was refused before reaching the media server.
 public enum RelayRefusal: Sendable { case mobileDataPending, mobileDataNotAllowed }
 
+/// Where to reach a server's relay, or nil when the server says it has none, as self-hosted ones do. Without this the tunnel
+/// asked such a server for a relay every 30 seconds for as long as it ran. An answer is kept for each server; while there is
+/// none, the relay is tried as before.
+public actor RelayAvailability {
+    private let lookup: @Sendable (String) async -> ServerCapabilities?
+    private var known: [String: Bool] = [:]
+
+    public init(lookup: @escaping @Sendable (String) async -> ServerCapabilities?) { self.lookup = lookup }
+
+    public func url(server: String) async -> URL? {
+        if known[server] == nil { known[server] = await lookup(server)?.features.relay }
+        return known[server] == false ? nil : RelayTunnel.phoneURL(apiBaseURL: server)
+    }
+}
+
 /// Keeps this phone reachable through the Cablegram relay (spec 003, `contracts/relay-protocol.md`). The relay forwards a TV's
 /// request over this WebSocket; it is run against the phone's own router, so the TV capability, private-play pass and Range
 /// handling are exactly the LAN ones. Body bytes go out only within the credit the relay grants.
 public final class RelayTunnel: @unchecked Sendable {
     public struct Activity: Sendable { public var activeStreams: Int; public var bytesSent: Int64; public var network: String }
 
-    private let relayURL: @Sendable () -> URL?
+    private let relayURL: @Sendable () async -> URL?
     private let accountToken: @Sendable () -> String?
     private let phoneDeviceId: @Sendable () -> String?
     private let networkType: @Sendable () -> String
@@ -32,7 +47,7 @@ public final class RelayTunnel: @unchecked Sendable {
     private var connectedNetwork = "other"
     private var sent: Int64 = 0
 
-    public init(relayURL: @escaping @Sendable () -> URL?, accountToken: @escaping @Sendable () -> String?, phoneDeviceId: @escaping @Sendable () -> String?,
+    public init(relayURL: @escaping @Sendable () async -> URL?, accountToken: @escaping @Sendable () -> String?, phoneDeviceId: @escaping @Sendable () -> String?,
                 networkType: @escaping @Sendable () -> String, admit: @escaping @Sendable (String) -> RelayRefusal?, router: LanLibraryRouter,
                 lifetime: LanLibraryLifetime? = nil, onActivity: @escaping @Sendable (Activity) -> Void = { _ in },
                 session: URLSession = URLSession(configuration: .ephemeral)) {
@@ -55,7 +70,7 @@ public final class RelayTunnel: @unchecked Sendable {
                 var backoff: UInt64 = 1
                 while !Task.isCancelled {
                     guard let self else { return }
-                    guard let url = relayURL(), let token = accountToken(), !token.isEmpty, let deviceId = phoneDeviceId(), !deviceId.isEmpty else {
+                    guard let url = await relayURL(), let token = accountToken(), !token.isEmpty, let deviceId = phoneDeviceId(), !deviceId.isEmpty else {
                         try? await Task.sleep(nanoseconds: 15_000_000_000)
                         continue
                     }
