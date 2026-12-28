@@ -1049,7 +1049,9 @@ private fun PairingScreen(
                 }
                 Text(ui.getString(R.string.ui_pair_this_tv_a16f6b), color = Color.White, fontSize = if (compact) 34.sp else 40.sp, lineHeight = if (compact) 40.sp else 47.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
                 Spacer(Modifier.height(8.dp))
-                Text(ui.getString(R.string.ui_scan_the_code_with_your_phone_s_camera_or_type_this_pi_f54954), color = Muted, fontSize = 17.sp, lineHeight = 24.sp)
+                // app.cablegram.app opens on Cablegram's own server and can't reach a plain http:// one at home, so don't send people there.
+                val howToPair = if (ownServerUrl == null) R.string.ui_scan_the_code_with_your_phone_s_camera_or_type_this_pi_f54954 else R.string.pair_own_server_body
+                Text(ui.getString(howToPair), color = Muted, fontSize = 17.sp, lineHeight = 24.sp)
                 Spacer(Modifier.height(gap))
                 LtrControls {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1162,8 +1164,10 @@ private fun PairingScreen(
                 Spacer(Modifier.height(14.dp))
                 // No wider than the QR code: a long line here narrowed the other side until the last PIN digit was squeezed.
                 Text(ui.getString(R.string.ui_scan_with_your_phone_s_camera_91a2f3), color = Muted, fontSize = 15.sp, lineHeight = 20.sp, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 300.dp))
-                Spacer(Modifier.height(4.dp))
-                Text(ui.getString(R.string.ui_or_open_app_cablegram_app_and_enter_the_pin_8e31cb), color = Slate, fontSize = 13.sp, lineHeight = 18.sp, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 300.dp))
+                if (ownServerUrl == null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(ui.getString(R.string.ui_or_open_app_cablegram_app_and_enter_the_pin_8e31cb), color = Slate, fontSize = 13.sp, lineHeight = 18.sp, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 300.dp))
+                }
             }
         }
     }
