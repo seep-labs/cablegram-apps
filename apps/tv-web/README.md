@@ -89,6 +89,7 @@ npm run e2e:remote       # the same setup at 1920x1080 with only arrows, OK and 
 npm run e2e:old-engine   # the legacy bundle without what webOS 4 (Chromium 53) lacks: every file parses, the app and its Telegram part start
 npm run package:webos    # stages build/webos, then: ares-package build/webos -o build   (npm i -g @webos-tools/cli)
                          # appinfo.json declares "requiredACG": [] (LG access control groups, mandatory from webOS TV 27); the app calls no Luna API. Add a group here if one is ever used.
+node scripts/package-webos-probe.mjs   # "Cablegram Test" for LG: finds where startup stops on a TV that stays black (platforms/webos-probe)
 npm run package:tizen    # stages build/tizen, then: tizen package -t wgt -s <cert profile> -- build/tizen
 ```
 

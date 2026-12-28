@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>Cablegram Test</title>
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #12305c; color: #fff; font: 30px sans-serif; }
+  body { box-sizing: border-box; padding: 50px 80px; }
+  h1 { margin: 0 0 14px; font-size: 48px; }
+  p { margin: 0 0 14px; }
+  #checks { margin: 0 0 22px; font: 25px/36px monospace; white-space: pre-wrap; word-wrap: break-word; }
+  .test { width: 1500px; margin-bottom: 14px; padding: 16px 28px; border: 4px solid #5d7fb5; border-radius: 16px; background: #1c447f; outline: none; cursor: pointer; }
+  .test:focus { background: #fff; color: #12305c; border-color: #f3b86a; }
+</style>
+</head>
+<body>
+<h1>Cablegram Test 1.0.0</h1>
+<p>Please take a photo of this screen first. Then press 1, 2, 3 or 4 (or choose with the arrows and OK).</p>
+<div id="checks"></div>
+<div class="test" tabindex="0">1 · Cablegram from this package, with a log ("Can't reach Cablegram" is a good result)</div>
+<div class="test" tabindex="0">2 · Only a picture from tv.cablegram.app</div>
+<div class="test" tabindex="0">3 · A simple page: cablegram.app/lg</div>
+<div class="test" tabindex="0">4 · Cablegram from the website, as the normal app does</div>
+<p>If a test stays black, wait a minute, close the app and open it again for the next one.</p>
+<script src="probe.js"></script>
+</body>
+</html>
