@@ -214,7 +214,7 @@ export class Mp4Demuxer implements Demuxer {
 
     let shift = 0;
     const elst = findPath(buf, trak, "edts", "elst");
-    if (elst && kind !== "subtitle") shift = editShift(buf, elst, movieTimescale, timescale);
+    if (elst) shift = editShift(buf, elst, movieTimescale, timescale);
 
     const index = buildSampleIndex(
       {
@@ -229,29 +229,40 @@ export class Mp4Demuxer implements Demuxer {
       },
       shift,
     );
+    if (index.count) track.start = Math.max(0, (index.dts[0] + index.cto[0]) / timescale);
     return { track, index, cursor: 0 };
   }
 }
 
-/** Media time of the first edit when it starts the track late (typical for B-frame video): the dts shift. */
-function editShift(buf: Uint8Array, elst: Box, _movieTimescale: number, _mediaTimescale: number): number {
+/**
+ * How much earlier the track's samples play than their own times say, in ticks. The first edit can start inside the media
+ * (typical for B-frame video); empty edits before it start the whole track later, which makes this negative.
+ */
+function editShift(buf: Uint8Array, elst: Box, movieTimescale: number, mediaTimescale: number): number {
   const r = new Reader(buf, elst.dataStart);
   const version = r.u8();
   r.skip(3);
   const count = r.u32();
+  let delay = 0; // in movie ticks
   for (let i = 0; i < count; i++) {
+    let duration: number;
     let mediaTime: number;
     if (version === 1) {
-      r.skip(8);
-      mediaTime = r.u64();
+      duration = r.u64();
+      const high = r.i32();
+      const low = r.u32();
+      mediaTime = high * 0x100000000 + low;
       r.skip(4);
     } else {
-      r.skip(4);
+      duration = r.u32();
       mediaTime = r.i32();
       r.skip(4);
     }
-    if (mediaTime === -1) continue; // empty edit: a delay, not a shift
-    return mediaTime > 0 ? mediaTime : 0;
+    if (mediaTime === -1) {
+      delay += duration;
+      continue;
+    }
+    return Math.max(0, mediaTime) - Math.round((delay * mediaTimescale) / movieTimescale);
   }
   return 0;
 }

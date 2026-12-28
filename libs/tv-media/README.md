@@ -42,7 +42,7 @@ element), `source_http` (`status`, `code` from the server's JSON), `source_netwo
 
 Seeking lands on the keyframe at or before the target (MP4: sample table; MKV: Cues, else bisecting over cluster ids).
 Audio track switching keeps the video buffer when the codec is the same and starts a new MediaSource at the playhead
-otherwise (`changeType` needs Chrome 70). B-frame video: MP4 uses the edit list, MKV derives decode times from a
+otherwise (`changeType` needs Chrome 70). B-frame video: MP4 uses the edit list (also for tracks that start late), MKV derives decode times from a
 16-frame reorder window; the sink shifts the timeline by `MediaInfo.minDts` because `tfdt` cannot be negative.
 
 ## Browser floor

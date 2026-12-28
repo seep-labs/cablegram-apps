@@ -26,6 +26,8 @@ export interface Track {
   codec: CodecName;
   /** MP4 sample-entry fourcc (avc1, hvc1, mp4a, ...) when known. */
   fourcc?: string;
+  /** When its first sample shows, in seconds, for a track that starts later than the film (MP4 only). */
+  start?: number;
   /** Ticks per second for this track's Sample timestamps. */
   timescale: number;
   language?: string;

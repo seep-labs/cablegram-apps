@@ -27,6 +27,8 @@ interface Lane {
 }
 
 const TEXT_SUBTITLES = new Set(["srt", "ass", "webvtt", "tx3g"]);
+/** A track may start this late without the element waiting for it; nearly every file has a few milliseconds. */
+const START_GAP_SEC = 0.1;
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export class Player extends Emitter<PlayerEvents> {
@@ -235,9 +237,9 @@ export class Player extends Emitter<PlayerEvents> {
       this.video.addEventListener("canplay", this.onResume);
 
       const startAt = this.opts.startAt ?? 0;
-      await this.demuxer.seek(this.seekTarget(startAt + this.shiftSec), this.abort.signal);
-      if (startAt > 0) {
-        const at = startAt + this.shiftSec;
+      const at = Math.max(startAt > 0 ? startAt + this.shiftSec : 0, this.firstTime());
+      await this.demuxer.seek(this.seekTarget(Math.max(at, this.shiftSec)), this.abort.signal);
+      if (at > 0) {
         this.suppressSeek = true; // the demuxer is already there; the seeking event would only restart the reads
         this.video.currentTime = at;
         // Chromium 63 (Samsung 2019, Tizen 5.0) drops a currentTime set before the element has metadata: the playhead
@@ -264,6 +266,15 @@ export class Player extends Emitter<PlayerEvents> {
    */
   private seekTarget(t: number): number {
     return Math.max(0, t - 2 * this.shiftSec);
+  }
+
+  /**
+   * The first element time with both picture and sound, when one of them starts later than the film; else 0. Before it one
+   * SourceBuffer is empty, and the element would wait there for ever.
+   */
+  private firstTime(): number {
+    const start = Math.max(0, ...this.lanes.map((l) => l.track.start ?? 0));
+    return start > START_GAP_SEC ? start + this.shiftSec : 0;
   }
 
   /** Whether this TV's decoders accept the track (MediaSource.isTypeSupported). */
@@ -396,6 +407,11 @@ export class Player extends Emitter<PlayerEvents> {
 
   private async handleSeeking(): Promise<void> {
     if (this.destroyed || !this.demuxer) return;
+    const first = this.firstTime();
+    if (this.video.currentTime < first - 0.01 /* the element rounds */) {
+      this.video.currentTime = first; // comes back here
+      return;
+    }
     const t = this.video.currentTime;
     const ranges = rangesOf(this.video.buffered);
     const inside = ranges.some(([a, b]) => t >= a && t <= b);
