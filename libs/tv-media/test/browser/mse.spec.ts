@@ -39,6 +39,17 @@ describe.skipIf(!chromeAvailable)("MSE playback in Chrome", () => {
     expect((await state()).error).toBeNull();
   });
 
+  it.each(["mp4-late-video.mp4", "mp4-late-audio.mp4"].filter(hasFixture))("starts %s where it has picture and sound, also after a seek back to 0", async (name) => {
+    await h.page.reload();
+    await play(name);
+    await waitFor(async () => (await state()).time > 4, 8000);
+    await h.page.evaluate(() => (window.t.video.currentTime = 8));
+    await waitFor(async () => (await state()).time > 8.5, 8000);
+    await h.page.evaluate(() => (window.t.video.currentTime = 0));
+    await waitFor(async () => { const t = (await state()).time; return t > 3.3 && t < 7; }, 8000);
+    expect(await h.page.evaluate(() => window.t.errors)).toEqual([]);
+  });
+
   it.skipIf(!hasFixture("mp4-faststart.mp4"))("plays to the end", async () => {
     await h.page.reload();
     await play("mp4-faststart.mp4");

@@ -47,6 +47,9 @@ gen mp4-moov-end.mp4 $V $A $X264 -c:a aac -b:a 64k
 gen mp4-tx3g.mp4 $V $A -i subs.srt $X264 -c:a aac -b:a 64k -c:s mov_text -movflags +faststart
 gen mp4-hevc.mp4 $V $A -c:v libx265 -preset ultrafast -g 25 -pix_fmt yuv420p -tag:v hvc1 -x265-params log-level=error -c:a aac -b:a 64k -movflags +faststart
 gen mp4-ac3.mp4 $V $A $X264 -c:a ac3 -b:a 96k -movflags +faststart
+# a track that starts 3 s into the film: stored as an empty edit
+gen mp4-late-video.mp4 -itsoffset 3 $V $A -map 0:v -map 1:a $X264 -c:a aac -b:a 64k -movflags +faststart
+gen mp4-late-audio.mp4 $V -itsoffset 3 $A -map 0:v -map 1:a $X264 -c:a aac -b:a 64k -movflags +faststart
 
 # 2-minute file for buffer-policy and seek tests in the browser
 [ -f mp4-long.mp4 ] || ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=320x180:rate=25 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 120 $X264 -c:a aac -b:a 64k -movflags +faststart mp4-long.mp4
