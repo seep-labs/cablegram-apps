@@ -725,6 +725,9 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     fun loadAccountEmail(suggestFor: String? = null) {
         val token = pairing.accountToken ?: return
         viewModelScope.launch {
+            // A self-hosted server signs in by device and has no email sign-in, so there is no address to add.
+            val capabilities = serverCapabilities ?: catalog().serverCapabilities()
+            if (capabilities?.auth?.mode == "device") return@launch
             // /api/auth/email answers null for both "no email" and "offline": /api/me tells them apart.
             val email = catalog().accountEmail(token)
             val known = email != null || catalog().termsAcceptanceRequired(token) != null
