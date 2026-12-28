@@ -41,6 +41,7 @@ function setup(opts: { chosen?: DiscoveryChat[]; place?: TelegramPlace; library?
     stopScan: vi.fn(),
     scan: vi.fn(async () => [1, 2, 3].map((n) => ({ chat: chat(n), videoCount: 10 - n, fileCount: 0, scannedAt: 0 }))),
     loadChatVideos: vi.fn(opts.load ?? (async () => ({ videos: [video(1), video(2, true)], next: null }))),
+    loadPicture: vi.fn(async (_chat: string, n: number) => (n === 2 ? Promise.reject(new Error("gone")) : new Blob(["x"]))),
     addToLibrary: vi.fn(opts.add ?? (async () => undefined)),
   };
   const container = new FakeElement();
@@ -132,6 +133,33 @@ describe("the Telegram section with a remote", () => {
     expect(s.host.notify).toHaveBeenCalledWith("No more long videos in this chat.");
     expect(s.container.textContent).toContain("No long videos in this chat.");
     expect(doc.activeElement!.textContent).toBe("Back to My Telegram chats");
+  });
+
+  it("gets pictures only for cards near the screen, keeps them on Load more, and frees them on the way out", async () => {
+    let arrive: (els: FakeElement[]) => void = () => {};
+    const watched: FakeElement[] = [];
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(cb: (e: unknown[]) => void) { arrive = (els) => cb(els.map((target) => ({ target, isIntersecting: true }))); }
+      observe(el: FakeElement) { watched.push(el); } unobserve() {} disconnect() {}
+    });
+    const make = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:1"), free = vi.spyOn(URL, "revokeObjectURL").mockReturnValue();
+    try {
+      const pic = (n: number) => ({ ...video(n), hasPicture: true });
+      const s = setup({ chosen: [chat(1)], load: async (_id, from) => (from ? { videos: [pic(3)], next: null } : { videos: [pic(1), pic(2), video(9)], next: 2 }) });
+      const shown = () => s.container.all().filter((e) => (e as unknown as { src?: string }).src === "blob:1").length;
+      await s.ok("Chat 1");
+      expect(watched.length).toBe(2);
+      expect(s.controller.loadPicture).not.toHaveBeenCalled();
+      arrive(watched.slice()); await settle();
+      expect(shown()).toBe(1); // the one that failed just has none
+      await s.ok("Load more");
+      expect(shown()).toBe(1);
+      expect(watched.length).toBe(3); // only the new one is asked for
+      expect(free).not.toHaveBeenCalled();
+      s.section.back();
+      expect(free).toHaveBeenCalledTimes(1);
+      expect(make).toHaveBeenCalledTimes(1);
+    } finally { vi.stubGlobal("IntersectionObserver", undefined); make.mockRestore(); free.mockRestore(); }
   });
 
   it("adds a video to the library on hold-OK, once", async () => {

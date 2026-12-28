@@ -15,6 +15,8 @@ const message = (id: number, mimeType: string, attributes: Api.TypeDocumentAttri
 const film = (id: number, duration = 3600) => message(id, "video/mp4", [new Api.DocumentAttributeVideo({ duration, w: 1920, h: 1080 })]);
 const file = (id: number, fileName: string, mimeType = "application/octet-stream", size?: number) => message(id, mimeType, [new Api.DocumentAttributeFilename({ fileName })], size);
 
+const sent = vi.fn();
+
 /** A chat whose messages Telegram returns [pageSize] at a time, as it does: videos in one search, everything else in the other. */
 function chatWith(videos: Api.Message[], files: Api.Message[], pageSize = 2) {
   vi.spyOn(TelegramClient.prototype, "connect").mockResolvedValue(true);
@@ -24,6 +26,7 @@ function chatWith(videos: Api.Message[], files: Api.Message[], pageSize = 2) {
     const messages = all.filter((m) => !request.offsetId || m.id < request.offsetId).slice(0, pageSize);
     return new Api.messages.ChannelMessages({ pts: 1, count: all.length, messages, topics: [], chats: [], users: [] });
   }) as never);
+  vi.spyOn(TelegramClient.prototype, "getSender").mockResolvedValue({ send: sent } as never);
   return createGramJsDiscoveryTransport({ apiId: 1, apiHash: "x" }, "");
 }
 
@@ -41,6 +44,22 @@ describe("the videos of a chat, as Telegram returns them", () => {
     }
     expect(next).toBe(null);
     expect(seen).toEqual([95, 90, 80, 50, 20, 10]);
+  });
+
+  it("fetches a listed video's preview from the data centre it is kept in", async () => {
+    const pictured = film(9);
+    const size = (type: string, w: number) => new Api.PhotoSize({ type, w, h: w, size: 9 });
+    ((pictured.media as Api.MessageMediaDocument).document as Api.Document).thumbs = [new Api.PhotoStrippedSize({ type: "i", bytes: Buffer.alloc(3) }), size("x", 800), size("s", 90), size("m", 320)];
+    const transport = chatWith([pictured, film(8)], []);
+    sent.mockResolvedValue(new Api.upload.File({ type: new Api.storage.FileJpeg(), mtime: 1, bytes: Buffer.from([1, 2, 3]) }));
+    expect((await transport.listChatVideos(CHAT, 600, 0)).videos.map((v) => v.hasPicture)).toEqual([true, false]);
+    expect((await transport.loadPicture(CHAT, 9))!.size).toBe(3);
+    expect(TelegramClient.prototype.getSender).toHaveBeenCalledWith(2);
+    expect(sent.mock.calls[0][0].location.thumbSize).toBe("m");
+    expect(await transport.loadPicture(CHAT, 8)).toBe(null);
+    // The section is built anew after the player, without listing the chat again.
+    expect((await createGramJsDiscoveryTransport({ apiId: 1, apiHash: "x" }, "").loadPicture(CHAT, 9))!.size).toBe(3);
+    expect(sent).toHaveBeenCalledTimes(2);
   });
 
   it("counts by the same rule as it lists", async () => {

@@ -1,6 +1,7 @@
 import type { DiscoveryChat, DiscoveryController, DiscoveryScanResult, DiscoveryVideo } from "./telegram-discovery";
 import { focusEl } from "./nav";
 import type { Focusable } from "./nav";
+import { Slots } from "./telegram-slots";
 
 /** The app's own element helpers (main.ts), so every item here answers OK, hold-OK and the pointer like the rest of the app. */
 export interface SectionUi {
@@ -30,6 +31,8 @@ export interface TelegramSectionHost {
 export interface TelegramSection {
   /** Back inside the section: true when it went one step up, false when the section is at its first screen. */
   back(): boolean;
+  /** The section leaves the screen: stops loading pictures and frees them. */
+  close(): void;
 }
 
 /** Items are laid out in rows of this many (see .tg-grid in style.css). */
@@ -91,6 +94,47 @@ export function renderTelegramSection(container: HTMLElement, host: TelegramSect
   let request = 0;
   const adding = new Set<string>();
 
+  // ---- Pictures of the open chat's videos, fetched a few at a time and only near the screen: a TV has little memory.
+  let pictures: { urls: Map<number, string>; asked: Set<number>; stop: AbortController; slots: Slots } | null = null;
+  let onShow: Map<number, HTMLElement> = new Map();
+  let watcher: IntersectionObserver | null = null;
+  const dropPictures = () => {
+    watcher?.disconnect();
+    watcher = null;
+    pictures?.stop.abort();
+    pictures?.urls.forEach((url) => URL.revokeObjectURL(url));
+    pictures = null;
+  };
+  const showPicture = (box: HTMLElement, url: string) => {
+    const img = h("img") as HTMLImageElement;
+    img.src = url;
+    box.appendChild(img);
+  };
+  const loadPicture = async (chatId: string, messageId: number) => {
+    const mine = pictures;
+    if (!mine || mine.asked.has(messageId)) return;
+    mine.asked.add(messageId);
+    try {
+      const blob = await mine.slots.run(mine.stop.signal, () => controller.loadPicture(chatId, messageId));
+      if (!blob || mine !== pictures) return;
+      const url = URL.createObjectURL(blob);
+      mine.urls.set(messageId, url);
+      const box = onShow.get(messageId);
+      if (box) showPicture(box, url);
+    } catch { /* the card stays without a picture */ }
+  };
+  const watchPictures = (chatId: string) => {
+    watcher?.disconnect();
+    watcher = null;
+    if (typeof IntersectionObserver === "undefined") return;
+    const seen = watcher = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      seen.unobserve(e.target);
+      void loadPicture(chatId, Number(e.target.getAttribute("data-picture")));
+    }), { root: container, rootMargin: "600px 0px" });
+    onShow.forEach((box, id) => { if (!pictures?.asked.has(id)) seen.observe(box); });
+  };
+
   // ---- Items: each has a key, so a redraw keeps the focus where it was.
   let items: Array<{ key: string; el: Focusable }> = [];
   const item = (key: string, cls: string, onSelect: () => void, text?: string, children: Node[] = []): Focusable => {
@@ -117,6 +161,7 @@ export function renderTelegramSection(container: HTMLElement, host: TelegramSect
     request++;
     loadingOlder = false;
     mode = next;
+    if (next !== "chat") dropPictures();
     draw(focusKey);
   };
   const fail = (error: unknown, retry: () => void) => { failure = { error, retry }; go("failed"); };
@@ -223,7 +268,7 @@ export function renderTelegramSection(container: HTMLElement, host: TelegramSect
     const rows: HTMLElement[] = (showZero ? ranked : withVideos).map((r) => {
       const chosen = controller.isChosen(r.chat.id);
       return item(`chat:${r.chat.id}`, `tg-row${chosen ? " selected" : ""}`, () => { controller.toggleChat(r.chat); draw(); },
-        `${chosen ? "[x]" : "[ ]"} ${r.chat.title} — ${formatCountLabel(r)}`);
+        undefined, [h("span", undefined, chosen ? "[x] " : "[ ] "), h("span", "tg-name", r.chat.title), h("span", undefined, ` — ${formatCountLabel(r)}`)]);
     });
     const none = rows.length === 0;
     if (hidden > 0) rows.push(item("show-empty", "tg-row", () => { showZero = true; draw(); }, `Show ${hidden} chats without videos`));
@@ -265,10 +310,18 @@ export function renderTelegramSection(container: HTMLElement, host: TelegramSect
   const backToChats = () => button("back", "Back to My Telegram chats", toChats);
 
   const chatPage = (chat: DiscoveryChat) => {
+    pictures = pictures ?? { urls: new Map(), asked: new Set(), stop: new AbortController(), slots: new Slots(3) };
+    const loaded = pictures.urls;
+    onShow = new Map();
     const cards = videos.map((v) => {
       const key = `video:${v.messageId}`;
+      const picture = h("div", "tg-video-picture");
+      const url = loaded.get(v.messageId);
+      if (url) showPicture(picture, url);
+      if (v.hasPicture) { picture.setAttribute("data-picture", String(v.messageId)); onShow.set(v.messageId, picture); }
       const card = item(key, "tg-tile tg-video", () => host.onPlayVideo(v, { chat, videos, next: older, focusKey: key }), undefined, [
-        h("div", "tg-video-title", v.title),
+        picture,
+        h("div", "tg-video-text", undefined, [h("div", "tg-video-title", v.title), h("div", "tg-video-details", v.details ?? "")]),
         h("div", "tg-video-meta", [formatDuration(v.durationSeconds), formatSize(v.sizeBytes)].filter(Boolean).join(" · ")),
       ]);
       card.onLong = () => void addToLibrary(v);
@@ -318,6 +371,7 @@ export function renderTelegramSection(container: HTMLElement, host: TelegramSect
     items = [];
     container.textContent = "";
     container.appendChild(screen());
+    if (mode === "chat" && activeChat) watchPictures(activeChat.id);
     drawn = mode;
     const target = items.filter((i) => i.key === key)[0] ?? (mode === "failed" ? null : items[0]);
     if (target) target.el.setAttribute("data-autofocus", ""); // where the focus lands when it comes in from outside
@@ -329,6 +383,7 @@ export function renderTelegramSection(container: HTMLElement, host: TelegramSect
   draw(place ? place.focusKey : undefined);
 
   return {
+    close: dropPictures,
     back() {
       if (mode === "scanning") { controller.stopScan(); go(firstMode()); return true; }
       if (mode === "loading" || mode === "chat" || mode === "failed") { toChats(); return true; }

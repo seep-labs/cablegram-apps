@@ -7,6 +7,7 @@ import {
   RequestThrottle,
   filterChatsForDiscovery,
   isVideoFile,
+  describeVideo,
   joinSearches,
   longEnough,
   type DiscoveryChat,
@@ -28,6 +29,7 @@ function fakeTransport(chats: DiscoveryChat[]): DiscoveryTransport {
   return {
     async listChats() { return chats; },
     async countChatVideos(chatId) { return { videoCount: chatId === "c1" ? 5 : 0, fileCount: 0 }; },
+    async loadPicture() { return null; },
     async listChatVideos(chatId) {
       return { videos: [{ chatId, messageId: 10, title: "Movie", durationSeconds: 3600, dateUnix: 1700000000, protectedContent: false }], next: null };
     },
@@ -216,5 +218,20 @@ describe("tv-web telegram-discovery", () => {
       assert.equal((await next).length, 4);
       assert.deepEqual(t.asked, ["list", "list", "c1", "c2", "c3", "c4"]);
     });
+  });
+});
+
+describe("what a card says about a video", () => {
+  it("keeps the episode and the quality, without emoji, links and channel names", () => {
+    const { title, details } = describeVideo("🖥 #برنامه «فایت کلاب»\n💯 قسمت 5\n☑️ نسخه اورجینال\n📌 موضوع: تاک شو | ورزشی\n🔎 کیفیت 720p\n🔜 @serialbazNews", "file.mp4");
+    assert.equal(title, "🖥 #برنامه «فایت کلاب»");
+    assert.equal(details, "قسمت 5 · نسخه اورجینال · موضوع: تاک شو | ورزشی · کیفیت 720p");
+    assert.equal(describeVideo("Film\n---\nhttps://example.com/a\n S01E05 | t.me/x", undefined).details, "S01E05 |");
+  });
+
+  it("falls back to the file's name", () => {
+    assert.deepEqual(describeVideo("", "Show.S01E05.mkv"), { title: "Show.S01E05.mkv" });
+    assert.deepEqual(describeVideo("Show\n@channel", "Show.S01E05.mkv"), { title: "Show", details: "Show.S01E05.mkv" });
+    assert.deepEqual(describeVideo("", undefined), { title: undefined });
   });
 });

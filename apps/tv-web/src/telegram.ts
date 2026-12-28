@@ -16,7 +16,7 @@ import { secrets } from "./secret-store";
 import { loginLink } from "./telegram-link";
 import { Slots } from "./telegram-slots";
 import type { StandaloneTelegramBackend } from "./telegram-standalone";
-import { isVideoFile, joinSearches, longEnough } from "./telegram-discovery";
+import { describeVideo, isVideoFile, joinSearches, longEnough } from "./telegram-discovery";
 import type { DiscoveryChat, DiscoveryChatKind, DiscoveryTransport, DiscoveryVideo, SearchPage, VideoPage } from "./telegram-discovery";
 
 // The auth-key exchange (2048-bit Diffie-Hellman) took ~19 s on a 2019 Samsung TV with GramJS's own modExp. The handshake
@@ -494,6 +494,9 @@ export async function getSelfUserIdWithSession(config: Config, session: string):
 
 // ---- TV Telegram section discovery transport (GramJS) ---------------------------------------------------------------
 
+/** Where the previews of the listed videos are. Kept with the connection: the section is built anew after the player. */
+const knownPictures = new WeakMap<TelegramClient, Map<string, { location: Api.InputDocumentFileLocation; dcId: number }>>();
+
 export function createGramJsDiscoveryTransport(config: Config, session: string): DiscoveryTransport {
   const classifyDialog = (d: { isChannel?: boolean; isGroup?: boolean; entity?: unknown }): DiscoveryChatKind => {
     const entity = d.entity as { className?: string; bot?: boolean; isSelf?: boolean } | undefined;
@@ -505,25 +508,39 @@ export function createGramJsDiscoveryTransport(config: Config, session: string):
     return "personal";
   };
 
-  const extractVideoMeta = (msg: Api.Message): DiscoveryVideo | null => {
+  const rememberPicture = (client: TelegramClient, chatId: string, messageId: number, doc: Api.Document): boolean => {
+    // The smallest that fills a card, else the largest there is.
+    const sizes = (doc.thumbs ?? []).filter((t): t is Api.PhotoSize | Api.PhotoSizeProgressive => t instanceof Api.PhotoSize || t instanceof Api.PhotoSizeProgressive)
+      .sort((a, b) => a.w - b.w);
+    const best = sizes.filter((t) => t.w >= 300)[0] ?? sizes[sizes.length - 1];
+    if (!best) return false;
+    let known = knownPictures.get(client);
+    if (!known) knownPictures.set(client, (known = new Map()));
+    known.set(`${chatId}:${messageId}`, { dcId: doc.dcId,
+      location: new Api.InputDocumentFileLocation({ id: doc.id, accessHash: doc.accessHash, fileReference: doc.fileReference, thumbSize: best.type }) });
+    return true;
+  };
+
+  const extractVideoMeta = (client: TelegramClient, msg: Api.Message, chatId: string): DiscoveryVideo | null => {
     const media = msg.media;
     if (!(media instanceof Api.MessageMediaDocument) || !(media.document instanceof Api.Document)) return null;
     const doc = media.document;
     const videoAttr = doc.attributes.find((a): a is Api.DocumentAttributeVideo => a instanceof Api.DocumentAttributeVideo);
     const fileAttr = doc.attributes.find((a): a is Api.DocumentAttributeFilename => a instanceof Api.DocumentAttributeFilename);
     if (!isVideoFile(doc.mimeType, fileAttr?.fileName)) return null;
-    const captionLine = (msg.message ?? "").split("\n").map((s) => s.trim()).find(Boolean);
-    const title = captionLine || fileAttr?.fileName || `Video ${msg.id}`;
+    const { title, details } = describeVideo(msg.message ?? "", fileAttr?.fileName);
     return {
-      chatId: String(msg.chatId ?? ""),
+      chatId,
       messageId: msg.id,
-      title,
+      title: title || `Video ${msg.id}`,
+      details,
       durationSeconds: videoAttr?.duration,
       sizeBytes: doc.size.toJSNumber(),
       dateUnix: msg.date,
       mimeType: doc.mimeType,
       remoteUniqueId: undefined,
       protectedContent: msg.noforwards === true,
+      hasPicture: rememberPicture(client, chatId, msg.id, doc),
     };
   };
 
@@ -534,8 +551,8 @@ export function createGramJsDiscoveryTransport(config: Config, session: string):
     if (!("messages" in res) || !res.messages.length) return { videos: [], oldest: null };
     const videos: DiscoveryVideo[] = [];
     for (const m of res.messages) {
-      const v = m instanceof Api.Message ? extractVideoMeta(m) : null;
-      if (v && longEnough(v, minDurationSeconds)) videos.push({ ...v, chatId });
+      const v = m instanceof Api.Message ? extractVideoMeta(client, m, chatId) : null;
+      if (v && longEnough(v, minDurationSeconds)) videos.push(v);
     }
     // A page can come back shorter than asked although older messages exist. Only the total says that this is all.
     const all = res instanceof Api.messages.Messages || (offsetId === 0 && res.count <= res.messages.length);
@@ -572,6 +589,17 @@ export function createGramJsDiscoveryTransport(config: Config, session: string):
     async listChatVideos(chatId: string, minDurationSeconds: number, offsetId: number): Promise<VideoPage> {
       const { videos, files } = await searchBoth(chatId, minDurationSeconds, offsetId, 50);
       return joinSearches([videos, files]);
+    },
+
+    async loadPicture(chatId: string, messageId: number): Promise<Blob | null> {
+      const client = await connect(config, session);
+      const at = knownPictures.get(client)?.get(`${chatId}:${messageId}`);
+      if (!at) return null;
+      const request = new Api.upload.GetFile({ location: at.location, offset: bigInt.zero, limit: 512 * 1024, precise: false, cdnSupported: false });
+      // Films are kept in several data centres; the first picture from another one waits for a new connection.
+      const result = await within("picture", 60_000, at.dcId === client.session.dcId ? client.invoke(request)
+        : client.getSender(at.dcId).then((s) => s.send(request)));
+      return result instanceof Api.upload.File && result.bytes.length ? new Blob([new Uint8Array(result.bytes)], { type: "image/jpeg" }) : null;
     },
 
     async forwardToLibrary(libraryChatId: string, chatId: string, messageIds: number[]): Promise<void> {

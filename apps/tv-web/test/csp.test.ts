@@ -15,6 +15,7 @@ describe("security headers", () => {
 
   it("let a household use its own server, also an http:// one at home", () => {
     expect(policy()["connect-src"]).toBe("connect-src 'self' https: wss: http: ws:");
+    expect(policy()["img-src"]).toBe("img-src 'self' blob: https: http:"); // blob: the pictures of Telegram videos
     expect(policy()["media-src"]).toBe("media-src 'self' blob: https: http:");
   });
 });

@@ -24,13 +24,16 @@ export interface DiscoveryVideo {
   chatId: string;
   messageId: number;
   title: string;
+  /** What else the caption says (episode, quality), in one line; the file's name when the caption is only a title. */
+  details?: string;
   durationSeconds?: number;
   sizeBytes?: number;
   dateUnix: number;
   mimeType?: string;
   remoteUniqueId?: string;
   protectedContent: boolean;
-  thumbnailUrl?: string;
+  /** Telegram has a preview picture of it: see [DiscoveryTransport.loadPicture]. */
+  hasPicture?: boolean;
 }
 
 /** A video of the Telegram section as the player takes it; `telegram` marks it as not being in the library. */
@@ -75,6 +78,19 @@ export function isVideoFile(mimeType: string | undefined, fileName: string | und
   return (!mimeType || mimeType === "application/octet-stream") && /\.(mkv|mp4|m4v|mov|webm)$/i.test(fileName ?? "");
 }
 
+/** The emoji that channels put in front of every line; they only take room on a card. */
+const EMOJI = /[\uD83C-\uD83E][\uDC00-\uDFFF]|[\u2190-\u21FF\u2300-\u27BF\u2B00-\u2BFF\uFE0F\u20E3\u200D]/g;
+
+/** A video's title (the caption's first line) and details (its other lines, without links and channel names). */
+export function describeVideo(caption: string, fileName: string | undefined): { title?: string; details?: string } {
+  const lines = caption.split("\n").map((s) => s.trim()).filter(Boolean);
+  if (!lines.length) return { title: fileName };
+  const rest = lines.slice(1)
+    .map((s) => s.replace(/(https?:\/\/|t\.me\/|@)\S+/gi, "").replace(EMOJI, "").replace(/\s+/g, " ").trim())
+    .filter((s) => /[^\s!-\/:-@\[-`{-~|·•–—_]/.test(s)); // more than punctuation is left
+  return { title: lines[0], details: rest.join(" · ") || fileName };
+}
+
 /**
  * Joins the search for videos and the one for files into one list, newest first. One search reaches further back than the
  * other; whatever is older than the nearer end waits for the next page, which starts there, so nothing is skipped or shown twice.
@@ -97,6 +113,8 @@ export interface DiscoveryTransport {
   /** The videos among the messages older than [offsetId] (0: from the newest), both sent as videos and as files. */
   listChatVideos(chatId: string, minDurationSeconds: number, offsetId: number): Promise<VideoPage>;
   forwardToLibrary(libraryChatId: string, chatId: string, messageIds: number[]): Promise<void>;
+  /** The small preview picture of a video that was listed before, straight from Telegram; null when there is none. */
+  loadPicture(chatId: string, messageId: number): Promise<Blob | null>;
 }
 
 export interface KeyValueStore {
@@ -339,6 +357,11 @@ export class DiscoveryController {
       next = page.next;
     }
     return { videos, next };
+  }
+
+  async loadPicture(chatId: string, messageId: number): Promise<Blob | null> {
+    this.gate.assertAllowedChat(chatId);
+    return this.throttle.run(() => this.transport.loadPicture(chatId, messageId));
   }
 
   async addToLibrary(chatId: string, messageId: number): Promise<void> {

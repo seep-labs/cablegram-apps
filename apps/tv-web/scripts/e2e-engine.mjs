@@ -334,16 +334,21 @@ try {
   await press("Enter");
   await focusedIs(/Secret film 1/, "the chat's videos after OK");
   check(true, "OK opens a chat's videos");
+  const pictures = () => page.evaluate(() => Array.from(document.querySelectorAll(".tg-video-picture img")).filter((i) => i.naturalWidth === 320).length);
+  await until(async () => (await pictures()) >= 5, 8000, "the videos' pictures");
+  const early = await pictures();
+  check(early < 20, `only the pictures near the screen are fetched (${early} of 30)`);
+  check(/قسمت 5 · .*کیفیت 720p/.test(await screenText()), "a card says which episode it is");
   if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(process.env.E2E_SHOTS, "videos.png") });
 
-  await restOn(".tg-video", 3);
+  await restOn(".tg-video", 2);
   const hovered = await focused();
   await press("Escape");
   await focusedIs(/^Channel 1$/, "My Telegram chats");
   await press("Enter");
   await focusedIs(/Secret film/, "the chat's videos with a resting pointer");
   await sleep(300);
-  check(/Secret film 4/.test(hovered) && /Secret film 1/.test(await focused()), `a resting pointer doesn't take the selection when a chat opens (${hovered}, then ${await focused()})`);
+  check(/Secret film 3/.test(hovered) && /Secret film 1/.test(await focused()), `a resting pointer doesn't take the selection when a chat opens (${hovered}, then ${await focused()})`);
   await page.mouse.move(0, 0);
 
   await holdOk();
@@ -352,6 +357,12 @@ try {
   check(await page.evaluate(() => JSON.stringify(window.__fakeTelegram.forwards)) === '[["-1009999999999","-1001000",[1]]]', "hold OK adds the video to the library channel, once");
   check(!(await video()), "hold OK doesn't also play the video");
 
+  if (process.env.E2E_SHOTS) {
+    await press("ArrowDown", "ArrowRight");
+    await sleep(500);
+    await page.screenshot({ path: path.join(process.env.E2E_SHOTS, "episodes.png") });
+    await press("ArrowLeft", "ArrowUp");
+  }
   const videoRows = await steps("ArrowDown", 9);
   check(videoRows.every((s) => s.endsWith(": ok")) && new Set(videoRows).size === 9, `every video row is visible when focused (${videoRows.join("; ")})`);
   const chosen = await focused();
@@ -362,6 +373,8 @@ try {
   if (await video()) await press("Escape"); // the first Back can only hide the controls
   await focusedIs(/Secret film/, "the section after Back");
   check(await focused() === chosen && await visible() === "ok" && !(await video()), "Back from the player returns to the same video in the section");
+  await until(async () => (await pictures()) > 0, 8000, "the pictures after the player");
+  check(true, "the pictures are there again after the player");
 
   await press("ArrowDown");
   check(await focused() === "Load more" && await visible() === "ok", `Load more follows the last row (${await focused()})`);
