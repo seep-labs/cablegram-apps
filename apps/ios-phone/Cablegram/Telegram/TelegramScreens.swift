@@ -508,8 +508,7 @@ struct TelegramAccountHelp: View {
                         if pair.0 == "telegram_separate_temporary_title" { Text(key: "telegram_separate_temporary_price").font(.system(.caption)).foregroundStyle(Color.phoneMuted) }
                         Text(key: pair.1).font(PhoneFont.bodyMedium).foregroundStyle(Color.phoneMuted)
                         if pair.0 == "telegram_separate_temporary_title" {
-                            Link("Grizzly SMS", destination: URL(string: "https://grizzlysms.com/telegram?utm_source=cablegram.app")!).foregroundStyle(Color.phoneAccent)
-                            Link("5SIM", destination: URL(string: "https://5sim.net/?utm_source=cablegram.app")!).foregroundStyle(Color.phoneAccent)
+                            Text(verbatim: "Grizzly SMS, 5SIM").font(PhoneFont.bodyMedium).foregroundStyle(Color.phoneMuted)
                             Text(key: "telegram_separate_provider_disclaimer").font(.system(.caption)).foregroundStyle(Color.phoneMuted)
                         }
                     }

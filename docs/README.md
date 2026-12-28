@@ -46,8 +46,8 @@ A separate account needs another phone number that you can keep and recover. The
 explains SMS support, number retention, temporary-number risks, two-step verification, and how
 to end Cablegram sessions. It includes Super as an independent provider example with links to
 its current guidance and the Telegram FAQ. It makes no registration or anonymity guarantee,
-includes Grizzly SMS and 5SIM links with `utm_source=cablegram.app`, an approximate starting
-price of US$0.40 per verification, and a notice that these are independent third-party services.
+names Grizzly SMS and 5SIM without linking to them, and gives an approximate starting
+price of US$0.40 per verification and a notice that these are independent third-party services.
 Prices, refund availability, registration and continued number access are not guaranteed.
 
 Provider guidance checked on 17 October 2026: [Super](https://www.super.ee/en/esim) states that
