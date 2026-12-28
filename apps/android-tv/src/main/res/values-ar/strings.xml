@@ -175,6 +175,7 @@
     <string name="ui_saving_096b73" formatted="false">"جارٍ الحفظ"</string>
     <string name="ui_saving_the_video_829213" formatted="false">"جارٍ حفظ الفيديو"</string>
     <string name="ui_scan_the_code_with_your_phone_s_camera_or_type_this_pi_f54954" formatted="false">"امسح الرمز بكاميرا هاتفك، أو أدخل رمز PIN هذا في تطبيق Cablegram أو على app.cablegram.app."</string>
+    <string name="pair_own_server_body" formatted="false">"امسح الرمز بكاميرا هاتفك، أو أدخل رمز PIN هذا في تطبيق Cablegram. يجب أن يستخدم الهاتف الخادم نفسه."</string>
     <string name="ui_scan_this_code_in_telegram_on_your_phone_settings_devi_1df732" formatted="false">"امسح هذا الرمز في Telegram على هاتفك: الإعدادات ← الأجهزة ← ربط جهاز سطح المكتب."</string>
     <string name="ui_scan_with_your_phone_s_camera_91a2f3" formatted="false">"امسح الرمز بكاميرا هاتفك"</string>
     <string name="ui_sec_7a04a5">"↶  %1$s ثانية"</string>

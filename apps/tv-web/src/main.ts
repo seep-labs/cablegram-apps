@@ -255,6 +255,8 @@ async function pair(canCancel = profileEntries.length > 0, notice = "") {
     ? await api.telegramBotMethod()
     : undefined;
   if (run !== pairingRun) return;
+  // app.cablegram.app opens on Cablegram's own server and can't reach a plain http:// one at home, so don't send people there.
+  const ownServer = Boolean(store.serverUrl());
   const link = pairLink(WEB_APP_BASE, session.pin, deviceName());
   const qr = qrCanvas(link, 576, 1);
   const buttons = [button("New PIN", () => pair(canCancel), "raised", true)];
@@ -273,7 +275,9 @@ async function pair(canCancel = profileEntries.length > 0, notice = "") {
       brandMark(),
       ...(notice ? [h("div", "pairing-notice", notice)] : []),
       h("div", "screen-title", "Pair this TV"),
-      h("div", "pairing-sub", "Scan the code with your phone’s camera, or type this PIN in the Cablegram app or at app.cablegram.app."),
+      h("div", "pairing-sub", ownServer
+        ? "Scan the code with your phone’s camera, or type this PIN in the Cablegram app. The phone must use the same server."
+        : "Scan the code with your phone’s camera, or type this PIN in the Cablegram app or at app.cablegram.app."),
       h("div", "pin-boxes ltr", undefined, session.pin.split("").map((d) => h("div", "pin-box", d))),
       h("div", "row-buttons", undefined, buttons),
       h("div", "pairing-note", "Your videos stay on your phone."),
@@ -281,7 +285,7 @@ async function pair(canCancel = profileEntries.length > 0, notice = "") {
     h("div", "qr-card", undefined, [
       h("div", "qr-white", undefined, [qr]),
       h("div", "qr-caption", "Scan with your phone’s camera"),
-      h("div", "qr-caption-small", "Or open app.cablegram.app and enter the PIN"),
+      ...(ownServer ? [] : [h("div", "qr-caption-small", "Or open app.cablegram.app and enter the PIN")]),
     ]),
   ])], canCancel ? () => { pairingRun++; picker(); } : () => { if (backExits()) exitApp(); });
 

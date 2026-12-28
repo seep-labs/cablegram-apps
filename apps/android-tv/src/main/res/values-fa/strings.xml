@@ -175,6 +175,7 @@
     <string name="ui_saving_096b73" formatted="false">"در حال ذخیره‌سازی"</string>
     <string name="ui_saving_the_video_829213" formatted="false">"در حال ذخیرهٔ ویدیو"</string>
     <string name="ui_scan_the_code_with_your_phone_s_camera_or_type_this_pi_f54954" formatted="false">"کد را با دوربین گوشی اسکن کنید، یا این پین را در برنامهٔ Cablegram یا در app.cablegram.app وارد کنید."</string>
+    <string name="pair_own_server_body" formatted="false">"کد را با دوربین گوشی اسکن کنید، یا این پین را در برنامهٔ Cablegram وارد کنید. گوشی باید از همین سرور استفاده کند."</string>
     <string name="ui_scan_this_code_in_telegram_on_your_phone_settings_devi_1df732" formatted="false">"این کد را در Telegram گوشی اسکن کنید: تنظیمات ← دستگاه‌ها ← اتصال دستگاه دسکتاپ."</string>
     <string name="ui_scan_with_your_phone_s_camera_91a2f3" formatted="false">"با دوربین گوشی اسکن کنید"</string>
     <string name="ui_sec_7a04a5">"↶  %1$s ثانیه"</string>

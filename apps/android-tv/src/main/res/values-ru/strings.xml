@@ -175,6 +175,7 @@
     <string name="ui_saving_096b73" formatted="false">"Сохранение"</string>
     <string name="ui_saving_the_video_829213" formatted="false">"Сохранение видео"</string>
     <string name="ui_scan_the_code_with_your_phone_s_camera_or_type_this_pi_f54954" formatted="false">"Отсканируйте код камерой телефона или введите этот PIN-код в приложении Cablegram либо на app.cablegram.app."</string>
+    <string name="pair_own_server_body" formatted="false">"Отсканируйте код камерой телефона или введите этот PIN-код в приложении Cablegram. Телефон должен использовать тот же сервер."</string>
     <string name="ui_scan_this_code_in_telegram_on_your_phone_settings_devi_1df732" formatted="false">"Отсканируйте этот код в Telegram на телефоне: Настройки → Устройства → Подключить устройство."</string>
     <string name="ui_scan_with_your_phone_s_camera_91a2f3" formatted="false">"Отсканируйте камерой телефона"</string>
     <string name="ui_sec_7a04a5">"↶  %1$s с"</string>
