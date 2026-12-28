@@ -363,7 +363,16 @@ try {
   await focusedIs(/Secret film/, "the section after Back");
   check(await focused() === chosen && await visible() === "ok" && !(await video()), "Back from the player returns to the same video in the section");
 
-  for (let i = 0; i < 9; i++) await press("ArrowUp");
+  await press("ArrowDown");
+  check(await focused() === "Load more" && await visible() === "ok", `Load more follows the last row (${await focused()})`);
+  await press("Enter");
+  await focusedIs(/Older\.film\.mkv/, "the older videos");
+  check(await visible() === "ok" && /700 MB/.test(await focused()), "Load more moves on to the first older video, a film sent as a file");
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(process.env.E2E_SHOTS, "older.png") });
+
+  await steps("ArrowDown", 2);
+  check(/^Back to My Telegram chats/.test(await focused()) && await visible() === "ok", `Back stays at the end, in full view (${await focused()}: ${await visible()})`);
+  for (let i = 0; i < 12; i++) await press("ArrowUp");
   await press("ArrowRight");
   check(/Gone <b>video<\/b>/.test(await focused()), "a title from Telegram is shown as text, never as markup");
   await press("Enter");

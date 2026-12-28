@@ -9,7 +9,8 @@ export interface SectionUi {
 }
 
 /** Where the viewer was when a video started, so Back from the player returns there. */
-export interface TelegramPlace { chat: DiscoveryChat; videos: DiscoveryVideo[]; focusKey: string }
+/** [next]: where the chat's older videos start, null when all are listed. */
+export interface TelegramPlace { chat: DiscoveryChat; videos: DiscoveryVideo[]; next: number | null; focusKey: string }
 
 export interface TelegramSectionHost {
   ui: SectionUi;
@@ -82,6 +83,8 @@ export function renderTelegramSection(container: HTMLElement, host: TelegramSect
   let showZero = false;
   let activeChat: DiscoveryChat | null = place ? place.chat : null;
   let videos: DiscoveryVideo[] = place ? place.videos : [];
+  let older: number | null = place ? place.next : null;
+  let loadingOlder = false;
   let scanProgress = { done: 0, total: 0, results: controller.getDoc().scanResults };
   let failure: { error: unknown; retry: () => void } | null = null;
   /** Answers that arrive after the viewer went elsewhere are dropped. */
@@ -112,6 +115,7 @@ export function renderTelegramSection(container: HTMLElement, host: TelegramSect
 
   const go = (next: Mode, focusKey?: string) => {
     request++;
+    loadingOlder = false;
     mode = next;
     draw(focusKey);
   };
@@ -143,12 +147,36 @@ export function renderTelegramSection(container: HTMLElement, host: TelegramSect
     go("loading");
     const mine = request;
     try {
-      const loaded = await controller.loadChatVideos(chat.id, 0, 30);
+      const loaded = await controller.loadChatVideos(chat.id);
       if (mine !== request) return;
-      videos = loaded;
+      videos = loaded.videos;
+      older = loaded.next;
       go("chat");
     } catch (e) {
       if (mine === request) fail(e, () => void openChat(chat));
+    }
+  };
+
+  const loadOlder = async (chat: DiscoveryChat) => {
+    if (loadingOlder || older === null) return;
+    loadingOlder = true;
+    draw();
+    const mine = request;
+    try {
+      const loaded = await controller.loadChatVideos(chat.id, older);
+      if (mine !== request) return;
+      loadingOlder = false;
+      older = loaded.next;
+      videos = videos.concat(loaded.videos);
+      // On to the first new video, unless the viewer moved elsewhere meanwhile.
+      const waiting = document.activeElement?.getAttribute("data-key") === "older";
+      draw(!waiting ? undefined : loaded.videos.length ? `video:${loaded.videos[0].messageId}` : older === null ? "back" : "older");
+      if (!loaded.videos.length) host.notify(older === null ? "No more long videos in this chat." : "No long videos there. Load more to look further back.");
+    } catch {
+      if (mine !== request) return;
+      loadingOlder = false;
+      draw();
+      host.notify("Couldn't get more videos. Try again.");
     }
   };
 
@@ -239,7 +267,7 @@ export function renderTelegramSection(container: HTMLElement, host: TelegramSect
   const chatPage = (chat: DiscoveryChat) => {
     const cards = videos.map((v) => {
       const key = `video:${v.messageId}`;
-      const card = item(key, "tg-tile tg-video", () => host.onPlayVideo(v, { chat, videos, focusKey: key }), undefined, [
+      const card = item(key, "tg-tile tg-video", () => host.onPlayVideo(v, { chat, videos, next: older, focusKey: key }), undefined, [
         h("div", "tg-video-title", v.title),
         h("div", "tg-video-meta", [formatDuration(v.durationSeconds), formatSize(v.sizeBytes)].filter(Boolean).join(" · ")),
       ]);
@@ -247,8 +275,9 @@ export function renderTelegramSection(container: HTMLElement, host: TelegramSect
       return card;
     });
     return page(chat.title, [
-      h("p", undefined, cards.length ? "OK to play · Hold OK to add to your library" : "No long videos in this chat."),
+      h("p", undefined, cards.length ? "OK to play · Hold OK to add to your library" : older === null ? "No long videos in this chat." : "No long videos among the newest messages."),
       grid(topRow(cards, COLUMNS)),
+      ...(older === null ? [] : [grid([tile("older", loadingOlder ? "Getting more videos…" : "Load more", () => void loadOlder(chat))])]),
       toMenu(backToChats()),
     ]);
   };

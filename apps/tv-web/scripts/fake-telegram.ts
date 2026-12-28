@@ -21,7 +21,10 @@ export function createGramJsDiscoveryTransport(): DiscoveryTransport {
   return {
     listChats: async () => chats,
     countChatVideos: async (id) => ({ videoCount: 100 - chats.findIndex((c) => c.id === id), fileCount: 0 }),
-    listChatVideos: async (id) => Array.from({ length: 30 }, (_, i) => video(id, i + 1)),
+    // The first page as always, then five older ones, of which the first was sent as a file.
+    listChatVideos: async (id, _min, offsetId) => offsetId
+      ? { videos: Array.from({ length: 5 }, (_, i) => (i ? video(id, i + 31) : { ...video(id, 31), title: "Older.film.mkv", durationSeconds: undefined })), next: null }
+      : { videos: Array.from({ length: 30 }, (_, i) => video(id, i + 1)), next: 30 },
     forwardToLibrary: async (library, chatId, ids) => { log.forwards.push([library, chatId, ids]); },
   };
 }

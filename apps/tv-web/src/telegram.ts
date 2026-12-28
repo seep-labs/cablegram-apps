@@ -16,7 +16,8 @@ import { secrets } from "./secret-store";
 import { loginLink } from "./telegram-link";
 import { Slots } from "./telegram-slots";
 import type { StandaloneTelegramBackend } from "./telegram-standalone";
-import type { DiscoveryChat, DiscoveryChatKind, DiscoveryTransport, DiscoveryVideo } from "./telegram-discovery";
+import { isVideoFile, joinSearches, longEnough } from "./telegram-discovery";
+import type { DiscoveryChat, DiscoveryChatKind, DiscoveryTransport, DiscoveryVideo, SearchPage, VideoPage } from "./telegram-discovery";
 
 // The auth-key exchange (2048-bit Diffie-Hellman) took ~19 s on a 2019 Samsung TV with GramJS's own modExp. The handshake
 // reads helpers.modExp at call time, also in the bundle, so replacing it here is enough.
@@ -494,8 +495,6 @@ export async function getSelfUserIdWithSession(config: Config, session: string):
 // ---- TV Telegram section discovery transport (GramJS) ---------------------------------------------------------------
 
 export function createGramJsDiscoveryTransport(config: Config, session: string): DiscoveryTransport {
-  const MIN_FILE_BYTES = 100 * 1024 * 1024; // 100 MB (spec 008 FR-006)
-
   const classifyDialog = (d: { isChannel?: boolean; isGroup?: boolean; entity?: unknown }): DiscoveryChatKind => {
     const entity = d.entity as { className?: string; bot?: boolean; isSelf?: boolean } | undefined;
     if (entity?.className === "EncryptedChat") return "secret";
@@ -510,9 +509,9 @@ export function createGramJsDiscoveryTransport(config: Config, session: string):
     const media = msg.media;
     if (!(media instanceof Api.MessageMediaDocument) || !(media.document instanceof Api.Document)) return null;
     const doc = media.document;
-    if (!doc.mimeType?.startsWith("video/")) return null;
     const videoAttr = doc.attributes.find((a): a is Api.DocumentAttributeVideo => a instanceof Api.DocumentAttributeVideo);
     const fileAttr = doc.attributes.find((a): a is Api.DocumentAttributeFilename => a instanceof Api.DocumentAttributeFilename);
+    if (!isVideoFile(doc.mimeType, fileAttr?.fileName)) return null;
     const captionLine = (msg.message ?? "").split("\n").map((s) => s.trim()).find(Boolean);
     const title = captionLine || fileAttr?.fileName || `Video ${msg.id}`;
     return {
@@ -526,6 +525,29 @@ export function createGramJsDiscoveryTransport(config: Config, session: string):
       remoteUniqueId: undefined,
       protectedContent: msg.noforwards === true,
     };
+  };
+
+  const search = async (client: TelegramClient, peer: InputPeer, filter: Api.TypeMessagesFilter, chatId: string, minDurationSeconds: number, offsetId: number, limit: number): Promise<SearchPage> => {
+    const res = await client.invoke(new Api.messages.Search({
+      peer, q: "", filter, minDate: 0, maxDate: 0, offsetId, addOffset: 0, limit, maxId: 0, minId: 0, hash: bigInt.zero,
+    }));
+    if (!("messages" in res) || !res.messages.length) return { videos: [], oldest: null };
+    const videos: DiscoveryVideo[] = [];
+    for (const m of res.messages) {
+      const v = m instanceof Api.Message ? extractVideoMeta(m) : null;
+      if (v && longEnough(v, minDurationSeconds)) videos.push({ ...v, chatId });
+    }
+    // A page can come back shorter than asked although older messages exist. Only the total says that this is all.
+    const all = res instanceof Api.messages.Messages || (offsetId === 0 && res.count <= res.messages.length);
+    return { videos, oldest: all ? null : Math.min(...res.messages.map((m) => m.id)) };
+  };
+  /** Telegram keeps videos and files apart: a film sent as a file is only in the second search. */
+  const searchBoth = async (chatId: string, minDurationSeconds: number, offsetId: number, limit: number) => {
+    const client = await connect(config, session);
+    const peer = await inputPeerOf(client, chatId);
+    const [videos, files] = await Promise.all([new Api.InputMessagesFilterVideo(), new Api.InputMessagesFilterDocument()]
+      .map((filter) => search(client, peer, filter, chatId, minDurationSeconds, offsetId, limit)));
+    return { videos, files };
   };
 
   return {
@@ -543,83 +565,13 @@ export function createGramJsDiscoveryTransport(config: Config, session: string):
     },
 
     async countChatVideos(chatId: string, minDurationSeconds: number): Promise<{ videoCount: number; fileCount: number }> {
-      const client = await connect(config, session);
-      const peer = await inputPeerOf(client, chatId);
-      const videoRes = await client.invoke(new Api.messages.Search({
-        peer,
-        q: "",
-        filter: new Api.InputMessagesFilterVideo(),
-        minDate: 0,
-        maxDate: 0,
-        offsetId: 0,
-        addOffset: 0,
-        limit: 100,
-        maxId: 0,
-        minId: 0,
-        hash: bigInt.zero,
-      }));
-      const docRes = await client.invoke(new Api.messages.Search({
-        peer,
-        q: "",
-        filter: new Api.InputMessagesFilterDocument(),
-        minDate: 0,
-        maxDate: 0,
-        offsetId: 0,
-        addOffset: 0,
-        limit: 100,
-        maxId: 0,
-        minId: 0,
-        hash: bigInt.zero,
-      }));
-      let videoCount = 0;
-      let fileCount = 0;
-      const countFrom = (res: Api.messages.TypeMessages, isDoc: boolean) => {
-        if (!("messages" in res)) return;
-        for (const m of res.messages) {
-          if (!(m instanceof Api.Message)) continue;
-          const v = extractVideoMeta(m);
-          if (!v) continue;
-          if (!isDoc && v.durationSeconds !== undefined) {
-            if (minDurationSeconds === 0 || v.durationSeconds >= minDurationSeconds) videoCount++;
-          } else if ((v.sizeBytes ?? 0) >= (minDurationSeconds === 0 ? 0 : MIN_FILE_BYTES)) {
-            fileCount++;
-          }
-        }
-      };
-      countFrom(videoRes, false);
-      countFrom(docRes, true);
-      return { videoCount, fileCount };
+      const { videos, files } = await searchBoth(chatId, minDurationSeconds, 0, 100);
+      return { videoCount: videos.videos.length, fileCount: files.videos.length };
     },
 
-    async listChatVideos(chatId: string, minDurationSeconds: number, offsetId = 0, limit = 30): Promise<DiscoveryVideo[]> {
-      const client = await connect(config, session);
-      const peer = await inputPeerOf(client, chatId);
-      const res = await client.invoke(new Api.messages.Search({
-        peer,
-        q: "",
-        filter: new Api.InputMessagesFilterVideo(),
-        minDate: 0,
-        maxDate: 0,
-        offsetId,
-        addOffset: 0,
-        limit,
-        maxId: 0,
-        minId: 0,
-        hash: bigInt.zero,
-      }));
-      const out: DiscoveryVideo[] = [];
-      if ("messages" in res) {
-        for (const m of res.messages) {
-          if (!(m instanceof Api.Message)) continue;
-          const v = extractVideoMeta(m);
-          if (!v) continue;
-          v.chatId = chatId;
-          if (v.durationSeconds === undefined || minDurationSeconds === 0 || v.durationSeconds >= minDurationSeconds) {
-            out.push(v);
-          }
-        }
-      }
-      return out;
+    async listChatVideos(chatId: string, minDurationSeconds: number, offsetId: number): Promise<VideoPage> {
+      const { videos, files } = await searchBoth(chatId, minDurationSeconds, offsetId, 50);
+      return joinSearches([videos, files]);
     },
 
     async forwardToLibrary(libraryChatId: string, chatId: string, messageIds: number[]): Promise<void> {

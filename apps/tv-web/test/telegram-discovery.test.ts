@@ -6,8 +6,12 @@ import {
   DiscoveryStore,
   RequestThrottle,
   filterChatsForDiscovery,
+  isVideoFile,
+  joinSearches,
+  longEnough,
   type DiscoveryChat,
   type DiscoveryTransport,
+  type DiscoveryVideo,
   type KeyValueStore,
 } from "../src/telegram-discovery";
 
@@ -25,7 +29,7 @@ function fakeTransport(chats: DiscoveryChat[]): DiscoveryTransport {
     async listChats() { return chats; },
     async countChatVideos(chatId) { return { videoCount: chatId === "c1" ? 5 : 0, fileCount: 0 }; },
     async listChatVideos(chatId) {
-      return [{ chatId, messageId: 10, title: "Movie", durationSeconds: 3600, dateUnix: 1700000000, protectedContent: false }];
+      return { videos: [{ chatId, messageId: 10, title: "Movie", durationSeconds: 3600, dateUnix: 1700000000, protectedContent: false }], next: null };
     },
     async forwardToLibrary() {},
   };
@@ -92,12 +96,64 @@ describe("tv-web telegram-discovery", () => {
     assert.deepEqual(ctrl.getDoc().chosenChats.map((c) => c.id), ["c1"]);
 
     await assert.rejects(() => ctrl.loadChatVideos("p1"));
-    const videos = await ctrl.loadChatVideos("c1");
+    const { videos } = await ctrl.loadChatVideos("c1");
     assert.equal(videos.length, 1);
 
     ctrl.wipe();
     assert.equal(ctrl.getDoc().chosenChats.length, 0);
     assert.equal(kv.getItem("cablegram.tv.tgDiscovery.acc1"), null);
+  });
+
+  describe("a chat's videos", () => {
+    const at = (messageId: number): DiscoveryVideo => ({ chatId: "c1", messageId, title: `Film ${messageId}`, dateUnix: 0, protectedContent: false });
+    const ids = (videos: DiscoveryVideo[]) => videos.map((v) => v.messageId);
+
+    it("knows a film sent as a file, with or without a video type", () => {
+      assert.equal(isVideoFile("video/x-matroska", undefined), true);
+      assert.equal(isVideoFile("application/octet-stream", "Film.2020.MKV"), true);
+      assert.equal(isVideoFile("application/octet-stream", "book.epub"), false);
+      assert.equal(isVideoFile("application/zip", "film.mkv"), false);
+    });
+
+    it("goes by the length, and by the size when a file has none", () => {
+      const mb = 1024 * 1024;
+      assert.equal(longEnough({ durationSeconds: 599, sizeBytes: 900 * mb }, 600), false);
+      assert.equal(longEnough({ durationSeconds: 600 }, 600), true);
+      assert.equal(longEnough({ sizeBytes: 100 * mb }, 600), true);
+      assert.equal(longEnough({ sizeBytes: 99 * mb }, 600), false);
+      assert.equal(longEnough({ sizeBytes: 1 }, 0), true);
+    });
+
+    it("joins videos and files newest first, and leaves what is older than the nearer end for the next page", () => {
+      const first = joinSearches([{ videos: [at(90), at(80)], oldest: 80 }, { videos: [at(95), at(40)], oldest: 40 }]);
+      assert.deepEqual([ids(first.videos), first.next], [[95, 90, 80], 80]);
+      const last = joinSearches([{ videos: [at(30)], oldest: null }, { videos: [at(40)], oldest: null }]);
+      assert.deepEqual([ids(last.videos), last.next], [[40, 30], null]);
+    });
+
+    function reading(page: (offsetId: number) => { videos: DiscoveryVideo[]; next: number | null }) {
+      const asked: number[] = [];
+      const transport: DiscoveryTransport = { ...fakeTransport([]), listChatVideos: async (_id, _min, offsetId) => { asked.push(offsetId); return page(offsetId); } };
+      const ctrl = new DiscoveryController(transport, new DiscoveryStore("a", memStore()), () => null, new RequestThrottle(1000, () => 0, async () => {}));
+      ctrl.toggleChat({ id: "c1", title: "Cinema", kind: "channel" });
+      return { ctrl, asked };
+    }
+
+    it("reads past pages of short clips to the long videos behind them", async () => {
+      const { ctrl, asked } = reading((o) => (o === 0 ? { videos: [], next: 500 } : o === 500 ? { videos: [], next: 450 } : { videos: [at(410)], next: null }));
+      assert.deepEqual(await ctrl.loadChatVideos("c1"), { videos: [at(410)], next: null });
+      assert.deepEqual(asked, [0, 500, 450]);
+    });
+
+    it("stops after a screenful, and after a few pages with nothing, and goes on from there", async () => {
+      const full = reading((o) => ({ videos: Array.from({ length: 30 }, (_, i) => at((o || 1000) - 1 - i)), next: (o || 1000) - 30 }));
+      const page = await full.ctrl.loadChatVideos("c1");
+      assert.deepEqual([page.videos.length, page.next, full.asked], [30, 970, [0]]);
+      assert.equal((await full.ctrl.loadChatVideos("c1", 970)).videos[0].messageId, 969);
+      const clips = reading((o) => ({ videos: [], next: (o || 1000) - 50 }));
+      assert.deepEqual(await clips.ctrl.loadChatVideos("c1"), { videos: [], next: 750 });
+      assert.equal(clips.asked.length, 5);
+    });
   });
 
   describe("a stopped scan", () => {
