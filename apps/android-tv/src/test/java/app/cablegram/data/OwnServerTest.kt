@@ -9,7 +9,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+/** Robolectric, because a failed check writes to the Android log. */
+@RunWith(RobolectricTestRunner::class)
 class OwnServerTest {
     private lateinit var server: MockWebServer
     private val address get() = "http://127.0.0.1:${server.port}"
