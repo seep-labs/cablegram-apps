@@ -1,0 +1,3 @@
+• Connecting Telegram no longer gets stuck on "Setting up your channel"
+• With your own server: no more requests to add an email
+• With your own server: far fewer open connections, and no more attempts to reach a relay it doesn't have
