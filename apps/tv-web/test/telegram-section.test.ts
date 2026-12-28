@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_DISCOVERY_OPTIONS, discoveredTitle } from "../src/telegram-discovery";
-import type { DiscoveryChat, DiscoveryController, DiscoveryVideo } from "../src/telegram-discovery";
+import type { DiscoveryChat, DiscoveryController, DiscoveryVideo, VideoPage } from "../src/telegram-discovery";
 import { renderTelegramSection, sectionFailure } from "../src/telegram-section";
 import type { TelegramPlace, TelegramSectionHost } from "../src/telegram-section";
 
@@ -31,7 +31,7 @@ const chat = (n: number): DiscoveryChat => ({ id: `-100${n}`, title: `Chat ${n}`
 const video = (n: number, protectedContent = false): DiscoveryVideo => ({ chatId: "-1001", messageId: n, title: `Film ${n}`, dateUnix: 0, protectedContent });
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
-function setup(opts: { chosen?: DiscoveryChat[]; place?: TelegramPlace; library?: boolean; load?: () => Promise<DiscoveryVideo[]>; add?: () => Promise<void> } = {}) {
+function setup(opts: { chosen?: DiscoveryChat[]; place?: TelegramPlace; library?: boolean; load?: (chatId: string, offsetId?: number) => Promise<VideoPage>; add?: () => Promise<void> } = {}) {
   const docState = { chosenChats: opts.chosen ?? [], scanResults: [], options: { ...DEFAULT_DISCOVERY_OPTIONS } };
   const controller = {
     getDoc: () => docState,
@@ -40,7 +40,8 @@ function setup(opts: { chosen?: DiscoveryChat[]; place?: TelegramPlace; library?
     updateOptions: vi.fn(),
     stopScan: vi.fn(),
     scan: vi.fn(async () => [1, 2, 3].map((n) => ({ chat: chat(n), videoCount: 10 - n, fileCount: 0, scannedAt: 0 }))),
-    loadChatVideos: vi.fn(opts.load ?? (async () => [video(1), video(2, true)])),
+    loadChatVideos: vi.fn(opts.load ?? (async () => ({ videos: [video(1), video(2, true)], next: null }))),
+    loadPicture: vi.fn(async (_chat: string, n: number) => (n === 2 ? Promise.reject(new Error("gone")) : new Blob(["x"]))),
     addToLibrary: vi.fn(opts.add ?? (async () => undefined)),
   };
   const container = new FakeElement();
@@ -103,6 +104,62 @@ describe("the Telegram section with a remote", () => {
     const again = setup({ chosen: [chat(1)], place });
     expect(again.controller.loadChatVideos).not.toHaveBeenCalled();
     expect((again.container.querySelector() as FakeElement).textContent).toContain("Film 2");
+  });
+
+  it("loads older videos on OK, moves on to the first of them, and keeps them after the player", async () => {
+    const s = setup({ chosen: [chat(1)], load: async (_id, from) => (from ? { videos: [video(3), video(4)], next: null } : { videos: [video(1), video(2)], next: 2 }) });
+    await s.ok("Chat 1");
+    await s.ok("Film 2");
+    const first = s.host.onPlayVideo.mock.calls[0][1] as TelegramPlace;
+    expect(setup({ chosen: [chat(1)], place: first }).find("Load more")).toBeTruthy();
+    const more = s.find("Load more"); more.focus(); more.onSelect!();
+    expect(doc.activeElement!.textContent).toBe("Getting more videos…");
+    doc.activeElement!.onSelect!(); // OK again while it loads
+    await settle();
+    expect(s.controller.loadChatVideos.mock.calls).toEqual([["-1001"], ["-1001", 2]]);
+    expect(doc.activeElement!.textContent).toContain("Film 3");
+    expect(s.items().filter((e) => /Film/.test(e.textContent)).length).toBe(4);
+    expect(() => s.find("Load more")).toThrow();
+  });
+
+  it("offers to look further back in a chat full of clips, and keeps the list when that fails", async () => {
+    let calls = 0;
+    const s = setup({ chosen: [chat(1)], load: async () => { if (++calls === 2) throw new Error("offline"); return { videos: [], next: calls === 1 ? 700 : null }; } });
+    await s.ok("Chat 1");
+    expect(s.container.textContent).toContain("No long videos among the newest messages.");
+    await s.ok("Load more");
+    expect(s.host.notify).toHaveBeenCalledWith("Couldn't get more videos. Try again.");
+    await s.ok("Load more");
+    expect(s.host.notify).toHaveBeenCalledWith("No more long videos in this chat.");
+    expect(s.container.textContent).toContain("No long videos in this chat.");
+    expect(doc.activeElement!.textContent).toBe("Back to My Telegram chats");
+  });
+
+  it("gets pictures only for cards near the screen, keeps them on Load more, and frees them on the way out", async () => {
+    let arrive: (els: FakeElement[]) => void = () => {};
+    const watched: FakeElement[] = [];
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(cb: (e: unknown[]) => void) { arrive = (els) => cb(els.map((target) => ({ target, isIntersecting: true }))); }
+      observe(el: FakeElement) { watched.push(el); } unobserve() {} disconnect() {}
+    });
+    const make = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:1"), free = vi.spyOn(URL, "revokeObjectURL").mockReturnValue();
+    try {
+      const pic = (n: number) => ({ ...video(n), hasPicture: true });
+      const s = setup({ chosen: [chat(1)], load: async (_id, from) => (from ? { videos: [pic(3)], next: null } : { videos: [pic(1), pic(2), video(9)], next: 2 }) });
+      const shown = () => s.container.all().filter((e) => (e as unknown as { src?: string }).src === "blob:1").length;
+      await s.ok("Chat 1");
+      expect(watched.length).toBe(2);
+      expect(s.controller.loadPicture).not.toHaveBeenCalled();
+      arrive(watched.slice()); await settle();
+      expect(shown()).toBe(1); // the one that failed just has none
+      await s.ok("Load more");
+      expect(shown()).toBe(1);
+      expect(watched.length).toBe(3); // only the new one is asked for
+      expect(free).not.toHaveBeenCalled();
+      s.section.back();
+      expect(free).toHaveBeenCalledTimes(1);
+      expect(make).toHaveBeenCalledTimes(1);
+    } finally { vi.stubGlobal("IntersectionObserver", undefined); make.mockRestore(); free.mockRestore(); }
   });
 
   it("adds a video to the library on hold-OK, once", async () => {

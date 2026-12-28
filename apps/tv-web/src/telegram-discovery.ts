@@ -24,13 +24,16 @@ export interface DiscoveryVideo {
   chatId: string;
   messageId: number;
   title: string;
+  /** What else the caption says (episode, quality), in one line; the file's name when the caption is only a title. */
+  details?: string;
   durationSeconds?: number;
   sizeBytes?: number;
   dateUnix: number;
   mimeType?: string;
   remoteUniqueId?: string;
   protectedContent: boolean;
-  thumbnailUrl?: string;
+  /** Telegram has a preview picture of it: see [DiscoveryTransport.loadPicture]. */
+  hasPicture?: boolean;
 }
 
 /** A video of the Telegram section as the player takes it; `telegram` marks it as not being in the library. */
@@ -54,11 +57,64 @@ export const DEFAULT_DISCOVERY_OPTIONS: DiscoveryOptions = {
   includeSavedMessages: false,
 };
 
+/** Some videos of a chat, newest first; [next] is where the older ones start, null when there are none. */
+export interface VideoPage { videos: DiscoveryVideo[]; next: number | null }
+
+/** What one Telegram search returned: the videos in it, and the oldest message it reached (null: nothing older is left). */
+export interface SearchPage { videos: DiscoveryVideo[]; oldest: number | null }
+
+/** A file without a length is offered as a long video from this size on (spec 008 FR-006). */
+const MIN_FILE_BYTES = 100 * 1024 * 1024;
+
+/** The one rule for the scan's counts and the chat's list, so a chat never promises videos it doesn't show. */
+export function longEnough(v: Pick<DiscoveryVideo, "durationSeconds" | "sizeBytes">, minDurationSeconds: number): boolean {
+  if (minDurationSeconds === 0) return true;
+  return v.durationSeconds ? v.durationSeconds >= minDurationSeconds : (v.sizeBytes ?? 0) >= MIN_FILE_BYTES;
+}
+
+/** Films sent as files often carry no video type, only their name says what they are. */
+export function isVideoFile(mimeType: string | undefined, fileName: string | undefined): boolean {
+  if (mimeType && mimeType.indexOf("video/") === 0) return true;
+  return (!mimeType || mimeType === "application/octet-stream") && /\.(mkv|mp4|m4v|mov|webm)$/i.test(fileName ?? "");
+}
+
+/** The emoji that channels put in front of every line; they only take room on a card. */
+const EMOJI = /[\uD83C-\uD83E][\uDC00-\uDFFF]|[\u2190-\u21FF\u2300-\u27BF\u2B00-\u2BFF\uFE0F\u20E3\u200D]/g;
+
+/** A video's title (the caption's first line) and details (its other lines, without links and channel names). */
+export function describeVideo(caption: string, fileName: string | undefined): { title?: string; details?: string } {
+  const lines = caption.split("\n").map((s) => s.trim()).filter(Boolean);
+  if (!lines.length) return { title: fileName };
+  const rest = lines.slice(1)
+    .map((s) => s.replace(/(https?:\/\/|t\.me\/|@)\S+/gi, "").replace(EMOJI, "").replace(/\s+/g, " ").trim())
+    .filter((s) => /[^\s!-\/:-@\[-`{-~|·•–—_]/.test(s)); // more than punctuation is left
+  return { title: lines[0], details: rest.join(" · ") || fileName };
+}
+
+/**
+ * Joins the search for videos and the one for files into one list, newest first. One search reaches further back than the
+ * other; whatever is older than the nearer end waits for the next page, which starts there, so nothing is skipped or shown twice.
+ */
+export function joinSearches(pages: SearchPage[]): VideoPage {
+  const ends = pages.map((p) => p.oldest).filter((id): id is number => id !== null);
+  const next = ends.length ? Math.max(...ends) : null;
+  const byId = new Map<number, DiscoveryVideo>();
+  pages.forEach((p) => p.videos.forEach((v) => { if (next === null || v.messageId >= next) byId.set(v.messageId, v); }));
+  return { videos: Array.from(byId.values()).sort((a, b) => b.messageId - a.messageId), next };
+}
+
+/** How many videos a chat shows at a time, and how many pages of messages are read at most to find them. */
+const VIDEOS_AT_ONCE = 30;
+const PAGES_AT_ONCE = 5;
+
 export interface DiscoveryTransport {
   listChats(): Promise<DiscoveryChat[]>;
   countChatVideos(chatId: string, minDurationSeconds: number): Promise<{ videoCount: number; fileCount: number }>;
-  listChatVideos(chatId: string, minDurationSeconds: number, offsetId?: number, limit?: number): Promise<DiscoveryVideo[]>;
+  /** The videos among the messages older than [offsetId] (0: from the newest), both sent as videos and as files. */
+  listChatVideos(chatId: string, minDurationSeconds: number, offsetId: number): Promise<VideoPage>;
   forwardToLibrary(libraryChatId: string, chatId: string, messageIds: number[]): Promise<void>;
+  /** The small preview picture of a video that was listed before, straight from Telegram; null when there is none. */
+  loadPicture(chatId: string, messageId: number): Promise<Blob | null>;
 }
 
 export interface KeyValueStore {
@@ -289,11 +345,23 @@ export class DiscoveryController {
     return results;
   }
 
-  async loadChatVideos(chatId: string, offsetId = 0, limit = 30): Promise<DiscoveryVideo[]> {
+  /** Reads on past short clips until there is a screenful; a chat full of clips ends early, with [VideoPage.next] set. */
+  async loadChatVideos(chatId: string, offsetId = 0): Promise<VideoPage> {
     this.gate.assertAllowedChat(chatId);
-    return this.throttle.run(() =>
-      this.transport.listChatVideos(chatId, this.doc.options.minDurationSeconds, offsetId, limit),
-    );
+    const videos: DiscoveryVideo[] = [];
+    let next: number | null = offsetId;
+    for (let i = 0; i < PAGES_AT_ONCE && next !== null && videos.length < VIDEOS_AT_ONCE; i++) {
+      const from: number = next;
+      const page = await this.throttle.run(() => this.transport.listChatVideos(chatId, this.doc.options.minDurationSeconds, from));
+      videos.push(...page.videos);
+      next = page.next;
+    }
+    return { videos, next };
+  }
+
+  async loadPicture(chatId: string, messageId: number): Promise<Blob | null> {
+    this.gate.assertAllowedChat(chatId);
+    return this.throttle.run(() => this.transport.loadPicture(chatId, messageId));
   }
 
   async addToLibrary(chatId: string, messageId: number): Promise<void> {

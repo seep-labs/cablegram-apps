@@ -1399,6 +1399,7 @@ function libraryScreen() {
             onReconnect: reconnect,
             notify: (text) => notice(text, 4_000),
           }, place);
+          screenCleanup.push(() => section?.close());
         } catch (e) {
           if (!tgHost.isConnected) return;
           tgHost.textContent = "";

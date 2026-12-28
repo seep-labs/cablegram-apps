@@ -21,7 +21,7 @@ export function headersFor(html: string): string {
     "default-src 'none'",
     `script-src 'self' ${hashes.join(" ")}`,
     "style-src 'self'",
-    "img-src 'self' https: http:",
+    "img-src 'self' blob: https: http:",
     "media-src 'self' blob: https: http:",
     "connect-src 'self' https: wss: http: ws:",
     "base-uri 'none'",
