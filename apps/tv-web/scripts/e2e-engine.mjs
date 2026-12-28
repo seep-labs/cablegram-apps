@@ -381,6 +381,8 @@ try {
   await press("Enter");
   await focusedIs(/Older\.film\.mkv/, "the older videos");
   check(await visible() === "ok" && /700 MB/.test(await focused()), "Load more moves on to the first older video, a film sent as a file");
+  await until(() => page.evaluate(() => { const i = document.activeElement.querySelector(".tg-video-picture img"); return !!i && i.naturalWidth === 320; }), 8000, "the older video's picture");
+  check(true, "the older videos get their pictures too");
   if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(process.env.E2E_SHOTS, "older.png") });
 
   await steps("ArrowDown", 2);
