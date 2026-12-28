@@ -163,8 +163,9 @@ class LanLibraryService : Service() {
 
     /** Spec 003: keep this phone reachable through the relay when the TV can't reach it directly. */
     private fun startRelay(store: PairingStore, localPort: Int) {
+        val availability = RelayAvailability { server -> CatalogClient(server).serverCapabilities() }
         val tunnel = RelayTunnel(
-            relayUrl = { RelayTunnel.phoneUrl(store.apiBaseUrl) },
+            relayUrl = { availability.url(store.apiBaseUrl) },
             accountToken = { store.accountToken },
             phoneDeviceId = { store.phoneDeviceId },
             networkType = { RelayConsent.networkType(this) },

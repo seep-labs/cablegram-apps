@@ -167,8 +167,9 @@ final class LanServingController {
     private func startRelay(router: LanLibraryRouter) {
         let pairing = self.pairing
         let network = self.network
+        let availability = RelayAvailability { server in await URL(string: server).map { CatalogClient(baseURL: $0) }?.serverCapabilities() }
         let tunnel = RelayTunnel(
-            relayURL: { RelayTunnel.phoneURL(apiBaseURL: pairing.apiBaseUrl) }, accountToken: { pairing.accountToken }, phoneDeviceId: { pairing.phoneDeviceId },
+            relayURL: { await availability.url(server: pairing.apiBaseUrl) }, accountToken: { pairing.accountToken }, phoneDeviceId: { pairing.phoneDeviceId },
             networkType: { network.networkType },
             admit: { type in
                 if RelayConsent.shouldResetAllowance(network: type, allowedUntil: pairing.relayMobileAllowedUntil) { pairing.relayMobileAllowedUntil = 0 }

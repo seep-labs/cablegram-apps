@@ -40,13 +40,27 @@ enum class RelayMobileDataPolicy { Ask, Always, Never }
 enum class RelayRefusal { MobileDataPending, MobileDataNotAllowed }
 
 /**
+ * Where to reach a server's relay, or null when the server says it has none, as self-hosted ones do. Without this the
+ * tunnel asked such a server for a relay every 30 seconds for as long as it ran. An answer is kept for each server;
+ * while there is none, the relay is tried as before.
+ */
+class RelayAvailability(private val lookup: suspend (server: String) -> ServerCapabilities?) {
+    private val known = ConcurrentHashMap<String, Boolean>()
+
+    suspend fun url(server: String): String? {
+        val hasRelay = known[server] ?: lookup(server)?.features?.relay?.also { known[server] = it }
+        return if (hasRelay == false) null else RelayTunnel.phoneUrl(server)
+    }
+}
+
+/**
  * Keeps this phone reachable through the Cablegram relay (spec 003, contracts/relay-protocol.md).
  * The relay forwards a TV's request over this WebSocket; it is executed against the phone's own
  * media server on loopback, so the TV capability, private-play pass and Range handling are
  * exactly the LAN ones. Body bytes are sent only within the credit the relay grants.
  */
 class RelayTunnel(
-    private val relayUrl: () -> String?,
+    private val relayUrl: suspend () -> String?,
     private val accountToken: () -> String?,
     private val phoneDeviceId: () -> String?,
     private val networkType: () -> String,
