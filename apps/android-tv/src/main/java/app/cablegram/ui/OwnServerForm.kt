@@ -67,14 +67,16 @@ internal fun OwnServerForm(
     BackHandler(onBack = onCancel)
 
     fun connect() {
-        if (checking || address.isBlank()) return
+        // Read here, not from [address]: Compose can keep the first `connect` for the button, with the address it had then.
+        val typed = field.text
+        if (checking || typed.isBlank()) return
         keyboard?.hide()
         // An error then leaves the remote on Connect, with Cancel next to it.
         runCatching { connectFocus.requestFocus() }
         checking = true
         error = null
         scope.launch {
-            when (val found = check(address)) {
+            when (val found = check(typed)) {
                 is ServerProbe.Found -> onUse(found.url)
                 ServerProbe.InvalidAddress -> error = ui.getString(R.string.ui_use_https_or_http_for_an_address_on_your_home_network_d0a725)
                 ServerProbe.Unreachable -> error = ui.getString(R.string.ui_could_not_reach_that_server_check_the_address_and_that_b7da05)
@@ -126,7 +128,7 @@ internal fun OwnServerForm(
                     inner()
                 },
             )
-            Button(onClick = ::connect, enabled = !checking && address.isNotBlank(), modifier = Modifier.focusRequester(connectFocus).then(upToField), colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
+            Button(onClick = { connect() }, enabled = !checking && address.isNotBlank(), modifier = Modifier.focusRequester(connectFocus).then(upToField), colors = ButtonDefaults.colors(containerColor = PanelRaised)) {
                 Text(if (checking) ui.getString(R.string.ui_checking_ec963f) else ui.getString(R.string.ui_connect_1a2303))
             }
             Button(onClick = onCancel, modifier = upToField, colors = ButtonDefaults.colors(containerColor = PanelRaised)) { Text(ui.getString(R.string.ui_cancel_19766e)) }
