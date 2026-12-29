@@ -181,6 +181,15 @@ function stopTelegramWait() {
   telegramWait = null;
 }
 
+/** The scanned TV is on someone's own server and this page is on Cablegram's, which doesn't know the TV's PIN. */
+function onOtherServer(scanned) {
+  return Boolean(scanned.ownServer) && api.baseUrl === api.defaultBaseUrl;
+}
+
+function ownServerText(scanned) {
+  return `${scanned.tv} uses its own server, so you can't connect it from here. Open the Cablegram app on a phone that uses the same server, and enter the PIN shown on the TV.`;
+}
+
 function signinPage(...children) {
   stopPolling();
   stopJoinPolling();
@@ -192,7 +201,9 @@ function signinPage(...children) {
   mount(h("div", { class: "signin" },
     h("img", { class: "logo", src: "icons/icon-192.png", alt: "" }),
     // CAB-62: the person scanned a TV's code; it waits here until they have an account.
-    scanned && h("div", { class: "banner", role: "status" }, h("p", {}, `Sign in or create an account to connect ${scanned.tv}.`)),
+    scanned && h("div", { class: "banner", role: "status" }, h("p", {}, onOtherServer(scanned)
+      ? ownServerText(scanned)
+      : `Sign in or create an account to connect ${scanned.tv}.`)),
     ...children));
 }
 
@@ -1294,6 +1305,14 @@ function pairForm() {
 function offerPendingPair() {
   const link = pendingPair(tabStore);
   if (!link) return;
+  if (onOtherServer(link)) {
+    openSheet(
+      h("h3", { class: "sheet-title" }, `Can't connect ${link.tv} here`),
+      h("p", {}, ownServerText(link)),
+      h("button", { class: "primary wide", onclick: () => { clearPendingPair(tabStore); dismissSheet(); } }, "OK"),
+    );
+    return;
+  }
   const errorLine = h("p", { class: "error", role: "alert" });
   const connect = h("button", {
     class: "primary wide",

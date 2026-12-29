@@ -257,7 +257,7 @@ async function pair(canCancel = profileEntries.length > 0, notice = "") {
   if (run !== pairingRun) return;
   // app.cablegram.app opens on Cablegram's own server and can't reach a plain http:// one at home, so don't send people there.
   const ownServer = Boolean(store.serverUrl());
-  const link = pairLink(WEB_APP_BASE, session.pin, deviceName());
+  const link = pairLink(WEB_APP_BASE, session.pin, deviceName(), ownServer);
   const qr = qrCanvas(link, 576, 1);
   const buttons = [button("New PIN", () => pair(canCancel), "raised", true)];
   if (telegramBot) {
@@ -1760,13 +1760,22 @@ function lineIcon(name: IconName): HTMLElement {
 function settingsPanel(): HTMLElement {
   const value = (label: string, v: string) => h("div", "setting-value", undefined, [h("div", "setting-label", label), h("div", "setting-v", v)]);
   const customServer = store.serverUrl();
+  const playbackPath = value("Playback path", "Relay through Cablegram");
+  const playbackNote = h("div", "settings-text small", "This TV reaches your phone through the Cablegram relay, so it plays whether or not both are on the same Wi‑Fi.");
+  if (customServer) {
+    void api.server().then((server) => {
+      if (server.features.relay) return;
+      playbackPath.lastElementChild!.textContent = "Not available on this server";
+      playbackNote.textContent = "This TV app reaches your phone only through the Cablegram relay, which your server doesn't have. The Android TV app plays your phone's videos over Wi‑Fi.";
+    }).catch(() => undefined);
+  }
   const connNodes: Node[] = [
     h("div", "settings-heading", "Connection"),
     value("This TV", deviceName()),
     value("Server", api.baseUrl()),
     value("Media source", "Your paired phone"),
-    value("Playback path", "Relay through Cablegram"),
-    h("div", "settings-text small", "This TV reaches your phone through the Cablegram relay, so it plays whether or not both are on the same Wi‑Fi."),
+    playbackPath,
+    playbackNote,
   ];
   if (customServer) {
     connNodes.push(button("Return to Cablegram", () => {

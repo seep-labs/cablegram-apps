@@ -266,6 +266,8 @@
     <string name="ui_who_s_watching_d0ec3b" formatted="false">"¿Quién va a ver el contenido?"</string>
     <string name="ui_wi_fi_connection_lost_591289" formatted="false">"CONEXIÓN WI-FI PERDIDA"</string>
     <string name="ui_wi_fi_first_relay_when_away_4ab75e" formatted="false">"Wi-Fi primero; retransmisión en otras redes"</string>
+    <string name="playback_path_own_server" formatted="false">"Solo en la misma red Wi-Fi"</string>
+    <string name="playback_path_own_server_body" formatted="false">"Con tu propio servidor, el teléfono y este televisor deben estar en la misma red Wi-Fi para reproducir vídeos del teléfono."</string>
     <string name="ui_wrong_pin_try_again_c5ce26" formatted="false">"PIN incorrecto. Inténtalo de nuevo."</string>
     <string name="ui_x_db967f">"%1$s  %2$sx"</string>
     <string name="ui_you_can_leave_this_screen_with_back_and_return_to_the__848751" formatted="false">"Puedes salir de esta pantalla con Atrás y volver al título más tarde."</string>

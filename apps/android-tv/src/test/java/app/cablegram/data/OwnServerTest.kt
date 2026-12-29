@@ -9,7 +9,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+/** Robolectric, because a failed check writes to the Android log. */
+@RunWith(RobolectricTestRunner::class)
 class OwnServerTest {
     private lateinit var server: MockWebServer
     private val address get() = "http://127.0.0.1:${server.port}"
@@ -50,6 +54,17 @@ class OwnServerTest {
         assertEquals(ServerProbe.NotCablegram, probeServer(address))
         server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "https://example.com/"))
         assertEquals(ServerProbe.NotCablegram, probeServer(address))
+    }
+
+    @Test
+    fun `one failed request does not make a running server unreachable`() = runTest {
+        var requests = 0
+        val client = cablegramHttpClient().addInterceptor { chain ->
+            if (++requests == 1) throw java.net.SocketTimeoutException() else chain.proceed(chain.request())
+        }.build()
+        server.enqueue(MockResponse().setBody("""{"api_version":1,"edition":"community"}"""))
+        assertEquals(ServerProbe.Found(address, "community"), probeServer(address, client))
+        assertEquals(2, requests)
     }
 
     @Test

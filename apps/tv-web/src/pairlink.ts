@@ -1,8 +1,8 @@
 import qrcode from "qrcode-generator";
 
 /** What the pairing QR holds: a web address any phone camera can open. Same shape as the Android TV app's pairLink. */
-export function pairLink(webAppBase: string, pin: string, tvName: string): string {
-  return `${webAppBase.replace(/\/+$/, "")}/?pair=${pin}&tv=${encodeURIComponent(tvName)}`;
+export function pairLink(webAppBase: string, pin: string, tvName: string, ownServer = false): string {
+  return `${webAppBase.replace(/\/+$/, "")}/?pair=${pin}&tv=${encodeURIComponent(tvName)}${ownServer ? "&own=1" : ""}`;
 }
 
 /**
