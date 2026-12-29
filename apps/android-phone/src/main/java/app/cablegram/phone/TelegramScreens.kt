@@ -373,6 +373,9 @@ private fun SignInSteps(viewModel: PhoneViewModel) {
     Text(if (viewModel.telegramBotHubOnly) ui.getString(R.string.ui_bot_hub_6dcb6e) else ui.getString(R.string.ui_connect_telegram_00c799), color = Color.White, style = MaterialTheme.typography.headlineSmall)
 
     val linked = viewModel.telegramLink?.linked == true && viewModel.telegramHealth == TelegramHealth.Ok && PhoneTelegram.wasLinked(context)
+    // "Setting up your channel…" below must never be shown while nothing is setting it up.
+    val pending = telegramSetupPending(state, linked, viewModel.telegramFinishing, viewModel.telegramMessage)
+    androidx.compose.runtime.LaunchedEffect(session, pending) { if (pending) viewModel.resumeTelegramSetup(session) }
     when {
         linked -> {
             val channels = viewModel.telegramCommunityChannels
