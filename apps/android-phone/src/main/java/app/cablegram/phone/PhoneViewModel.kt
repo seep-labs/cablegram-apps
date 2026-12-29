@@ -1878,7 +1878,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         }
     }
 
-    private var telegramFinishJob: kotlinx.coroutines.Job? = null
+    private val telegramFinisher = TelegramFinisher(viewModelScope, ::finishTelegramLink)
 
     fun loadTelegramLink() {
         if (!PhoneTelegram.configured) return
@@ -1997,17 +1997,22 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         telegramMessage = null
         telegramSheetOpen = true
         telegramStarted = true
-        if (telegramFinishJob?.isActive == true) return
         val session = PhoneTelegram.session(getApplication())
         if (telegramLink?.linked == true && telegramHealth == TelegramHealth.Ok && PhoneTelegram.wasLinked(getApplication())) {
             telegramLink?.userId?.let { prepareCommunityChannels(session, it) }
             return
         }
-        telegramFinishJob = viewModelScope.launch {
-            // Once per attempt: the link PUT is idempotent for the same account and 409 for another.
-            val ready = session.state.first { it is app.cablegram.telegram.TelegramState.Ready } as app.cablegram.telegram.TelegramState.Ready
-            finishTelegramLink(session, ready.user)
-        }
+        // Once per attempt: the link PUT is idempotent for the same account and 409 for another.
+        telegramFinisher.ensure(session)
+    }
+
+    /**
+     * The sheet shows [session] signed in without a link (see [telegramSetupPending]): make sure the finishing step runs.
+     * It may have ended before the sign-in did, e.g. after "Use the QR code on your TV" timed out and a number was used.
+     */
+    fun resumeTelegramSetup(session: app.cablegram.telegram.TelegramSession) {
+        // A session that was signed out meanwhile has no database left: never link the household to it.
+        if (PhoneTelegram.existing() === session) telegramFinisher.ensure(session)
     }
 
     /** True while this sign-in waits for a Home TV to approve it (FR-023). */
@@ -2036,8 +2041,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
         telegramStarted = true
         telegramViaTv = true
         val session = PhoneTelegram.session(getApplication())
-        telegramFinishJob?.cancel()
-        telegramFinishJob = viewModelScope.launch {
+        telegramFinisher.replace(session) {
             // Review fix: never wait forever. A session already asking for a code, a password or failing
             // can't switch to a QR login; the sheet shows that step instead.
             val started = kotlinx.coroutines.withTimeoutOrNull(20_000) {
@@ -2049,7 +2053,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                 else -> {
                     telegramViaTv = false
                     if (started == null) telegramMessage = uiText(R.string.ui_telegram_didn_t_start_check_your_connection_and_try_ag_f28228)
-                    return@launch
+                    return@replace
                 }
             }
             // TDLib replaces the login token about every 30 s; each new link goes to the TV.
@@ -2073,7 +2077,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                 telegramViaTv = false
                 telegramMessage = uiText(R.string.ui_didn_t_answer_open_cablegram_on_the_tv_and_check_setti_5aa87a, tv.name) +
                     uiText(R.string.ui_or_connect_with_your_phone_number_instead_216b05)
-                return@launch
+                return@replace
             }
             poster.cancel()
             telegramViaTv = false
@@ -2084,7 +2088,7 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                     session.state.first { it is app.cablegram.telegram.TelegramState.Ready }
                 } as? app.cablegram.telegram.TelegramState.Ready
                 else -> null // Failed: the sheet shows Telegram's message
-            } ?: return@launch
+            } ?: return@replace
             finishTelegramLink(session, ready.user)
         }
     }
@@ -2100,7 +2104,10 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
     }
 
     private suspend fun finishTelegramLink(session: app.cablegram.telegram.TelegramSession, user: app.cablegram.telegram.TgUser) {
-        val token = pairing.accountToken ?: return
+        val token = pairing.accountToken ?: run {
+            telegramMessage = uiText(R.string.ui_signed_in_to_telegram_but_setting_up_the_library_faile_297f32, uiText(R.string.ui_unknown_error_3e4443))
+            return
+        }
         // The account uses another Telegram (for example the one a TV signed in with): the newest connection wins, which
         // signs that TV out of Telegram. Ask before replacing; keeping it signs this phone's new session out again.
         val current = telegramLink
@@ -2143,7 +2150,8 @@ class PhoneViewModel(application: Application, private val savedState: SavedStat
                     session.logOut()
                     PhoneTelegram.forget(getApplication())
                 } else {
-                    telegramLink = result.link
+                    // An error stops here with a message; without one the sheet would keep starting this step again.
+                    telegramLink = result.link?.takeIf { it.linked } ?: error("The server did not save the Telegram link")
                     telegramHealth = TelegramHealth.Ok
                     PhoneTelegram.setLinked(getApplication(), true)
                     prepareCommunityChannels(session, user.id)
