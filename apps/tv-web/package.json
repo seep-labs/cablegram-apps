@@ -33,5 +33,8 @@
     "qrcode-generator": "^2.0.4",
     "telegram": "^2.26.22",
     "tv-media": "file:../../libs/tv-media"
+  },
+  "overrides": {
+    "domutils": "^4.1.2"
   }
 }
