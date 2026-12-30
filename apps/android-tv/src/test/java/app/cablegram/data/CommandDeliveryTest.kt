@@ -203,4 +203,41 @@ class CommandDeliveryTest {
             assertTrue(journal.pending(account.sessionId).all { it.reason == "expired" })
         } finally { delivery.stop() }
     }
+
+    @Test fun `a command waits for the disk without holding up the thread, and later ones keep their order`() = runBlocking {
+        val transport = FakeTransport().apply { pollCommands.addAll(listOf(command("a"), command("b"))) }
+        val disk = CompletableDeferred<Unit>()
+        val executed = mutableListOf<String>()
+        val journal = CommandJournal(null, {}, { 1000 }, flush = { disk.await() })
+        val delivery = CommandDelivery(this, transport, journal, { c, _ -> executed.add(c.id) }, { 1000 }, 1)
+        try {
+            delivery.setAccounts(listOf(account))
+            until { journal.get("a") != null }
+            transport.sockets.single().command(command("c"))
+            delay(10) // the test's only thread is free, so this returns
+            assertTrue("nothing runs before it is on disk", executed.isEmpty())
+            disk.complete(Unit)
+            until { executed.size == 3 }
+            assertEquals(listOf("a", "b", "c"), executed)
+        } finally { delivery.stop() }
+    }
+
+    @Test fun `a command whose session closed while it waited for the disk does not run`() = runBlocking {
+        val transport = FakeTransport().apply { pollCommands.add(command("a")) }
+        val disk = CompletableDeferred<Unit>()
+        val executed = mutableListOf<String>()
+        val journal = CommandJournal(null, {}, { 1000 }, flush = { disk.await() })
+        val delivery = CommandDelivery(this, transport, journal, { c, _ -> executed.add(c.id) }, { 1000 }, 1)
+        delivery.setAccounts(listOf(account))
+        until { journal.get("a") != null }
+        transport.sockets.single().ready()
+        delivery.pollNow() // its receive queues behind the waiting one
+        delivery.setAccounts(emptyList())
+        disk.complete(Unit)
+        until { journal.get("a")?.status == "reject" }
+        delay(10)
+        assertTrue(executed.isEmpty())
+        assertEquals("session_closed", journal.get("a")?.reason)
+        delivery.stop()
+    }
 }

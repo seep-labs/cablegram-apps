@@ -6,6 +6,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -46,13 +48,15 @@ internal class CommandDelivery(
     }
     private val sessions = mutableMapOf<String, Session>()
     private var job: Job? = null
+    /** Commands run in the order they came, also while one waits for the disk. */
+    private val receiving = Mutex()
 
     /** Wake-triggered poll; receive() still journals and validates every server-delivered command. */
     fun pollNow() {
         sessions.values.toList().forEach { session ->
             scope.launch {
                 session.polledAt = now()
-                try { transport.poll(session.account.token).forEach { receive(it, session) } }
+                try { receive(transport.poll(session.account.token), session) }
                 catch (e: CancellationException) { throw e }
                 catch (_: Exception) { /* Normal delivery keeps reconnecting and polling. */ }
             }
@@ -119,7 +123,7 @@ internal class CommandDelivery(
         val pollInterval = if (s.ready) 15_000 else 3_000
         if (now() - s.polledAt >= pollInterval) {
             s.polledAt = now()
-            try { transport.poll(s.account.token).forEach { receive(it, s) } }
+            try { receive(transport.poll(s.account.token), s) }
             catch (e: CancellationException) { throw e }
             catch (_: Exception) { /* reconnect and fallback remain active */ }
         }
@@ -128,12 +132,12 @@ internal class CommandDelivery(
     private fun connect(s: Session) {
         val generation = ++s.generation
         s.connectedAt = now()
-        fun deliver(block: () -> Unit) {
+        fun deliver(block: suspend () -> Unit) {
             scope.launch { if (sessions[s.account.sessionId] === s && generation == s.generation) block() }
         }
         s.connection = transport.connect(s.account.token,
             onReady = { deliver { s.ready = true; s.backoff = 1_000 } },
-            onCommand = { command -> deliver { receive(command, s) } },
+            onCommand = { command -> deliver { receive(listOf(command), s) } },
             onReceipt = { id -> deliver {
                 journal.confirm(id, s.account.sessionId); s.sentAt.remove(id)
             } },
@@ -146,13 +150,19 @@ internal class CommandDelivery(
         )
     }
 
-    private fun receive(incoming: TvCommand, s: Session) {
+    private suspend fun receive(incoming: List<TvCommand>, s: Session) = receiving.withLock { incoming.forEach { accept(it, s) } }
+
+    private suspend fun accept(incoming: TvCommand, s: Session) {
         // Re-anchor the deadline on this TV's clock. Comparing the server's absolute expiry with a
         // TV clock that runs fast rejected every 30 s command as "expired".
         val command = incoming.expiresInMs?.let { incoming.copy(expiresAtMs = now() + it) } ?: incoming
         if (sessions[s.account.sessionId] !== s) return
         if (journal.get(command.id) != null) return
         if (!journal.begin(command, s.account.sessionId)) return
+        journal.awaitSaved()
+        // The wait can outlast the session or the screen that would have run it; those already gave it its result.
+        if (journal.get(command.id)?.status != "executing") return
+        if (sessions[s.account.sessionId] !== s) { journal.finish(command.id, "session_closed"); return }
         if (command.expiresAtMs == null || command.expiresAtMs <= now()) {
             journal.finish(command.id, "expired")
         } else onCommand(command, s.account)

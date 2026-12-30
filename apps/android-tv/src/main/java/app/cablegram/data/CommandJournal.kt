@@ -16,11 +16,14 @@ internal data class CommandRecord(
 
 /** Durable execution boundary shared by socket and polling delivery.
  * Persist before dispatch: after a process crash an interrupted action is
- * rejected as uncertain, never blindly executed a second time. */
+ * rejected as uncertain, never blindly executed a second time.
+ * [save] runs on the main thread, so it must only queue the write; [flush]
+ * waits until everything queued is on disk. */
 internal class CommandJournal(
     initial: String?,
     private val save: (String) -> Unit,
     private val now: () -> Long = System::currentTimeMillis,
+    private val flush: suspend () -> Unit = {},
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private var lastSaved: String? = initial
@@ -46,6 +49,9 @@ internal class CommandJournal(
         persist()
         return true
     }
+
+    /** Call between [begin] and running the command. */
+    suspend fun awaitSaved() = flush()
 
     fun finish(id: String, reason: String? = null) {
         val record = records[id] ?: return
