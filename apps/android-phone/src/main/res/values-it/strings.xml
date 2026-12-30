@@ -666,6 +666,7 @@
     <string name="ui_review_videos_70f10f" formatted="false">"Esamina i video"</string>
     <string name="ui_safely_stored_in_f9eee7">"Conservazione sicura in %1$s"</string>
     <string name="ui_same_wi_fi_streams_directly_elsewhere_cablegram_can_us_8633be" formatted="false">"Sulla stessa rete Wi-Fi, lo streaming è diretto; altrove Cablegram può usare l’inoltro tramite server."</string>
+    <string name="ui_lan_port_blocked" formatted="false">"Un’altra app, ad esempio una seconda copia di Cablegram, blocca lo streaming diretto sulla tua rete Wi-Fi. Chiudila per risolvere."</string>
     <string name="ui_save_1509f5" formatted="false">"Salva"</string>
     <string name="ui_save_a_cloud_copy_dbaf92" formatted="false">"Salva una copia nel cloud"</string>
     <string name="ui_save_a_cloud_copy_of_any_title_to_your_own_google_driv_3aac39" formatted="false">"Salva una copia cloud di qualsiasi titolo nel tuo Google Drive. La TV può riprodurla anche quando il telefono non è vicino e puoi liberare spazio sul telefono."</string>

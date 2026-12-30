@@ -666,6 +666,7 @@
     <string name="ui_review_videos_70f10f" formatted="false">"Обзор видео"</string>
     <string name="ui_safely_stored_in_f9eee7">"Безопасно хранится в %1$s"</string>
     <string name="ui_same_wi_fi_streams_directly_elsewhere_cablegram_can_us_8633be" formatted="false">"В одной сети Wi-Fi видео передаётся напрямую; в других сетях Cablegram может использовать ретрансляцию."</string>
+    <string name="ui_lan_port_blocked" formatted="false">"Другое приложение, например вторая копия Cablegram, мешает прямой передаче видео по вашей сети Wi-Fi. Закройте его, чтобы это исправить."</string>
     <string name="ui_save_1509f5" formatted="false">"Сохранить"</string>
     <string name="ui_save_a_cloud_copy_dbaf92" formatted="false">"Сохранить облачную копию"</string>
     <string name="ui_save_a_cloud_copy_of_any_title_to_your_own_google_driv_3aac39" formatted="false">"Сохраните облачную копию любого видео в своём Google Drive. Телевизор сможет воспроизводить его, даже если телефона нет рядом, а вы сможете освободить место на телефоне."</string>

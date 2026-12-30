@@ -39,6 +39,8 @@ class LanLibraryService : Service() {
     private var telegramApprovals: TelegramTvApprovalWatcher? = null
     @Volatile private var lastNotifiedAt = 0L
     @Volatile private var relayText: String? = null
+    /** Another app holds the LAN port, so TVs on this Wi-Fi can't stream directly; the notification says so. */
+    @Volatile private var lanPortBlocked = false
     private val lifetime = LanLibraryLifetime(BuildConfig.LAN_IDLE_TIMEOUT_MS, android.os.SystemClock::elapsedRealtime)
     private var lifetimeJob: Job? = null
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -80,7 +82,7 @@ class LanLibraryService : Service() {
                 startForeground(NOTIFICATION_ID, notification())
             }
         }
-        if (server == null) {
+        if (credentials == null) {
             runCatching {
                 val client = CatalogClient(store.apiBaseUrl, store)
                 val passes = PrivatePassVerifier(verify = { pass ->
@@ -108,18 +110,15 @@ class LanLibraryService : Service() {
                     hostname = hostname, port = port, acceptQueryToken = hostname == "127.0.0.1",
                     onTvRequest = lifetime::tvRequest, onStreamStarted = lifetime::streamStarted, onStreamFinished = lifetime::streamFinished,
                 )
-                // CAB-48: TVs reach the LAN listener over TLS only, and pin this phone's certificate.
-                val http = listener(null, LanLibraryServer.PORT)
-                http.makeSecure(LanTlsIdentity.load().serverSocketFactory(), null)
+                // The relay tunnel has a listener of its own on a free port, so TVs still reach this phone through the
+                // relay when the LAN listener can't start.
                 val local = listener("127.0.0.1", 0)
                 local.start()
                 loopbackServer = local
-                http.start()
-                server = http
                 credentials = accepted
-                advertise()
                 startRevocationWatch()
                 startRelay(store, local.listeningPort)
+                startLanListener { listener(null, LanLibraryServer.PORT) }
                 PrivateApprovals.deleteLegacyChannel(this)
             }.onFailure { PairLog.e("LAN library failed to start", it) }
         } else {
@@ -127,13 +126,37 @@ class LanLibraryService : Service() {
             // with PairingStore: a removed TV is refused from now on, with no restart.
             credentials?.sync(store.tvs)
         }
-        // These talk to the control plane only, so they run even when the LAN server could not bind its port (another
-        // app holds it): otherwise a TV waits for a Telegram approval or password that the phone is never asked for.
+        // These talk to the control plane only, so they run even when the library server above could not start: otherwise a TV waits for a Telegram approval or password that the phone is never asked for.
         // T075 / R-5: private-playback approvals, surfaced only when the TV asks.
         if (approvals == null) approvals = ApprovalWatcher(this, serviceScope).also { it.start() }
         // Spec 004 US2: sign paired TVs in to the household's Telegram.
         if (telegramApprovals == null) telegramApprovals = TelegramTvApprovalWatcher(this, serviceScope).also { it.start() }
         return START_NOT_STICKY
+    }
+
+    /**
+     * CAB-48: TVs reach the LAN listener over TLS only, and pin this phone's certificate. Its port is fixed, and another
+     * app may hold it (a second Cablegram build does), so this keeps trying until it is free.
+     */
+    private fun startLanListener(create: () -> LanLibraryServer) {
+        serviceScope.launch(Dispatchers.Main.immediate) {
+            retryUntilStarted(LAN_PORT_RETRY_MS, onFailed = { error ->
+                PairLog.e("LAN library failed to start", error)
+                lanPortBlocked = error is java.net.BindException
+                postNotification()
+            }) {
+                val http = create()
+                http.makeSecure(LanTlsIdentity.load().serverSocketFactory(), null)
+                runCatching { http.start() }.onFailure { runCatching { http.stop() } }.getOrThrow()
+                server = http
+            }
+            if (lanPortBlocked) {
+                lanPortBlocked = false
+                PairLog.i("LAN library started after its port became free")
+                postNotification()
+            }
+            runCatching { advertise() }.onFailure { PairLog.e("LAN library could not be advertised", it) }
+        }
     }
 
     /**
@@ -276,7 +299,11 @@ class LanLibraryService : Service() {
         if (cast == null) {
             return builder
                 .setContentTitle(if (relay != null) ui.getString(R.string.ui_cablegram_is_streaming_to_your_tv_953537) else ui.getString(R.string.ui_cablegram_library_is_on_your_tv_f2b773))
-                .setContentText(relay ?: ui.getString(R.string.ui_same_wi_fi_streams_directly_elsewhere_cablegram_can_us_8633be))
+                .setContentText(relay ?: ui.getString(
+                    if (lanPortBlocked) R.string.ui_lan_port_blocked
+                    else R.string.ui_same_wi_fi_streams_directly_elsewhere_cablegram_can_us_8633be,
+                ))
+                .apply { if (relay == null && lanPortBlocked) setStyle(Notification.BigTextStyle().bigText(ui.getString(R.string.ui_lan_port_blocked))) }
                 .setContentIntent(PhoneActivity.openIntent(this))
                 .addAction(Notification.Action.Builder(
                     android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_menu_close_clear_cancel),
@@ -315,6 +342,7 @@ class LanLibraryService : Service() {
 
     companion object {
         private const val NOTIFICATION_ID = 1
+        private const val LAN_PORT_RETRY_MS = 15_000L
         private const val ACTION_STOP = "app.cablegram.phone.STOP_LAN_LIBRARY"
 
         fun start(context: Context) {
@@ -326,6 +354,17 @@ class LanLibraryService : Service() {
         fun stop(context: Context) {
             context.stopService(Intent(context, LanLibraryService::class.java))
         }
+    }
+}
+
+/** Runs [start] until it succeeds, waiting [retryMs] in between. [onFailed] is called for the first failure only. */
+internal suspend fun retryUntilStarted(retryMs: Long, onFailed: (Throwable) -> Unit, start: () -> Unit) {
+    var failed = false
+    while (true) {
+        val error = runCatching(start).exceptionOrNull() ?: return
+        if (!failed) onFailed(error)
+        failed = true
+        delay(retryMs)
     }
 }
 
