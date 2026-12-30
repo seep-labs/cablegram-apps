@@ -666,6 +666,7 @@
     <string name="ui_review_videos_70f10f" formatted="false">"مراجعة الفيديوهات"</string>
     <string name="ui_safely_stored_in_f9eee7">"مخزنة بشكل آمن في %1$s"</string>
     <string name="ui_same_wi_fi_streams_directly_elsewhere_cablegram_can_us_8633be" formatted="false">"يتم البث مباشرة عبر شبكة Wi-Fi نفسها؛ وعبر الشبكات الأخرى، يمكن لـ Cablegram استخدام الخادم الوسيط."</string>
+    <string name="ui_lan_port_blocked" formatted="false">"يمنع تطبيق آخر، مثل نسخة ثانية من Cablegram، البث المباشر عبر شبكة Wi-Fi لديك. أغلق ذلك التطبيق لحل المشكلة."</string>
     <string name="ui_save_1509f5" formatted="false">"حفظ"</string>
     <string name="ui_save_a_cloud_copy_dbaf92" formatted="false">"احتفظ بنسخة سحابية"</string>
     <string name="ui_save_a_cloud_copy_of_any_title_to_your_own_google_driv_3aac39" formatted="false">"احفظ نسخة سحابية من أي عنوان في Google Drive الخاص بك. يستطيع التلفاز تشغيلها عندما لا يكون الهاتف متاحًا، ويمكنك إخلاء مساحة على الهاتف."</string>

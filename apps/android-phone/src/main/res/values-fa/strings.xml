@@ -666,6 +666,7 @@
     <string name="ui_review_videos_70f10f" formatted="false">"بررسی ویدیوها"</string>
     <string name="ui_safely_stored_in_f9eee7">"با موفقیت در %1$s ذخیره شده است"</string>
     <string name="ui_same_wi_fi_streams_directly_elsewhere_cablegram_can_us_8633be" formatted="false">"در شبکهٔ وای‌فای مشترک، پخش مستقیم است؛ در شبکه‌های دیگر Cablegram می‌تواند از سرور واسط استفاده کند."</string>
+    <string name="ui_lan_port_blocked" formatted="false">"برنامهٔ دیگری، مانند نسخهٔ دوم Cablegram، مانع پخش مستقیم در شبکهٔ وای‌فای شما شده است. برای رفع مشکل، آن برنامه را ببندید."</string>
     <string name="ui_save_1509f5" formatted="false">"ذخیره"</string>
     <string name="ui_save_a_cloud_copy_dbaf92" formatted="false">"ذخیرهٔ یک نسخه در فضای ابری"</string>
     <string name="ui_save_a_cloud_copy_of_any_title_to_your_own_google_driv_3aac39" formatted="false">"از هر ویدیو یک نسخه در Google Drive خود ذخیره کنید. وقتی گوشی در دسترس نیست، تلویزیون می‌تواند آن را پخش کند و می‌توانید فضای گوشی را آزاد کنید."</string>

@@ -39145,6 +39145,53 @@
         }
       }
     },
+    "ui_lan_port_blocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يمنع تطبيق آخر، مثل نسخة ثانية من Cablegram، البث المباشر عبر شبكة Wi-Fi لديك. أغلق ذلك التطبيق لحل المشكلة."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine andere App, zum Beispiel eine zweite Cablegram-App, blockiert das direkte Streaming in deinem WLAN. Schließe diese App, um das zu beheben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another app, such as a second copy of Cablegram, is blocking direct streaming on your Wi‑Fi. Close that app to fix this."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otra aplicación, como una segunda copia de Cablegram, bloquea la transmisión directa en tu red Wi-Fi. Ciérrala para solucionarlo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برنامهٔ دیگری، مانند نسخهٔ دوم Cablegram، مانع پخش مستقیم در شبکهٔ وای‌فای شما شده است. برای رفع مشکل، آن برنامه را ببندید."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un’altra app, ad esempio una seconda copia di Cablegram, blocca lo streaming diretto sulla tua rete Wi-Fi. Chiudila per risolvere."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другое приложение, например вторая копия Cablegram, мешает прямой передаче видео по вашей сети Wi-Fi. Закройте его, чтобы это исправить."
+          }
+        }
+      }
+    },
     "ui_language_a4fe65": {
       "extractionState": "manual",
       "localizations": {

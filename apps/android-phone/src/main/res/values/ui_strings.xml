@@ -632,6 +632,7 @@
     <string name="ui_review_videos_70f10f" formatted="false">"Review videos"</string>
     <string name="ui_safely_stored_in_f9eee7">"Safely stored in %1$s"</string>
     <string name="ui_same_wi_fi_streams_directly_elsewhere_cablegram_can_us_8633be" formatted="false">"Same Wi‑Fi streams directly; elsewhere Cablegram can use the relay."</string>
+    <string name="ui_lan_port_blocked" formatted="false">"Another app, such as a second copy of Cablegram, is blocking direct streaming on your Wi‑Fi. Close that app to fix this."</string>
     <string name="ui_save_1509f5" formatted="false">"Save"</string>
     <string name="ui_save_a_cloud_copy_dbaf92" formatted="false">"Save a cloud copy"</string>
     <string name="ui_save_a_cloud_copy_of_any_title_to_your_own_google_driv_3aac39" formatted="false">"Save a cloud copy of any title to your own Google Drive. Your TV can play it when your phone isn\'t around, and you can free up space on the phone."</string>
