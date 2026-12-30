@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import android.provider.Settings
 import java.util.Date
+import kotlin.math.abs
 
 /**
  * The control plane's idea of "now", as far as this TV can tell. A TV's own clock can be minutes off, and progress
@@ -14,6 +15,8 @@ import java.util.Date
  * manual clock change while the control plane is unreachable does not shift the stamps. With [attach] it is also
  * kept on disk: after the app restarts within the same boot the anchor still holds, and after a reboot the last
  * known wall-clock offset is used until the first response (better than the bare device clock, which may be wrong).
+ * It is written only when it really changed (see [SAVE_DRIFT_MS]), not on every response: during a film that was a disk
+ * write every couple of seconds, on TVs whose storage can take seconds for one.
  */
 class ServerClock(
     private val wallNow: () -> Long,
@@ -29,6 +32,8 @@ class ServerClock(
     @Volatile private var wallOffset: Long? = null
     @Volatile private var store: Store? = null
     @Volatile private var bootId: String? = null
+    /** What [store] holds; null until something was loaded or saved. */
+    private var stored: Saved? = null
 
     /** Where the learned correction is kept between app starts. */
     interface Store {
@@ -49,23 +54,39 @@ class ServerClock(
         val offset = serverDate.time - wallNow()
         bootAnchor = anchor
         wallOffset = offset
-        store?.let { runCatching { it.save(Saved(bootId, anchor, offset)) } }
+        keep(Saved(bootId, anchor, offset))
+    }
+
+    /** Responses arrive on several threads. */
+    @Synchronized
+    private fun keep(learned: Saved) {
+        val store = store ?: return
+        val old = stored
+        if (old != null && old.bootId == learned.bootId &&
+            abs(old.bootAnchor - learned.bootAnchor) < SAVE_DRIFT_MS && abs(old.wallOffset - learned.wallOffset) < SAVE_DRIFT_MS
+        ) return
+        if (runCatching { store.save(learned) }.isSuccess) stored = learned
     }
 
     /**
      * Restores what an earlier run learned and keeps future observations. The boot anchor is only trusted within the
      * same boot ([bootId]); otherwise only the wall-clock offset is. Something observed already in this run wins.
      */
+    @Synchronized
     fun attach(store: Store, bootId: String?) {
         this.bootId = bootId
         this.store = store
-        if (bootAnchor != null) return
-        val saved = runCatching { store.load() }.getOrNull() ?: return
+        val saved = runCatching { store.load() }.getOrNull()
+        stored = saved
+        if (bootAnchor != null || saved == null) return
         if (bootId != null && saved.bootId == bootId) bootAnchor = saved.bootAnchor
         if (wallOffset == null) wallOffset = saved.wallOffset
     }
 
     companion object {
+        /** The `Date` header has whole seconds and the network adds delay, so smaller differences are only noise. */
+        const val SAVE_DRIFT_MS = 3_000L
+
         /** One clock for the whole app, fed by the API client's responses; [attachTo] makes it survive restarts. */
         val shared = ServerClock(System::currentTimeMillis, ::elapsedSinceBoot)
 

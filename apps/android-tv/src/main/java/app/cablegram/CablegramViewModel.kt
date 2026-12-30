@@ -243,7 +243,10 @@ class CablegramViewModel @JvmOverloads constructor(
     private var commandJob: Job? = null
     private val commandJournal = CommandJournal(
         lanPrefs.getString("command_journal_v2", null),
-        save = { check(lanPrefs.edit().putString("command_journal_v2", it).commit()) { "Cannot persist command result" } },
+        save = { lanPrefs.edit().putString("command_journal_v2", it).apply() },
+        // A commit without changes waits for the writes queued before it. Off the main thread: a slow disk would
+        // otherwise freeze the picture, which is drawn there.
+        flush = { withContext(Dispatchers.IO) { check(lanPrefs.edit().commit()) { "Cannot persist command result" } } },
     )
     private val commandDelivery = CommandDelivery(viewModelScope, api.commandTransport(), commandJournal, ::handleCommand,
         onChanged = ::handleServerChange)

@@ -17,7 +17,8 @@ class ServerClockTest {
 
     private class MemoryStore(var saved: ServerClock.Saved? = null) : ServerClock.Store {
         override fun load() = saved
-        override fun save(saved: ServerClock.Saved) { this.saved = saved }
+        var saves = 0
+        override fun save(saved: ServerClock.Saved) { this.saved = saved; saves++ }
     }
 
     @Test fun `a wall-clock jump after the server was seen does not move the stamps`() {
@@ -68,6 +69,34 @@ class ServerClockTest {
         val clock = Device(wall = 10_000L).clock().apply { attach(store, bootId = null) }
         assertFalse(clock.learnedThisBoot)
         assertEquals(11_000L, clock.now())
+    }
+
+    @Test fun `answers that only confirm the clock are not written to disk again`() {
+        val store = MemoryStore()
+        val device = Device(wall = serverNow)
+        val clock = device.clock().apply { attach(store, bootId = "7") }
+        repeat(100) { i ->
+            device.advance(2_000)
+            clock.observe(Date(serverNow + (i + 1) * 2_000L - i % 2 * 1_000L)) // whole seconds jitter by one
+        }
+        assertEquals(1, store.saves)
+        val restarted = device.clock().apply { attach(store, bootId = "7"); observe(Date(serverNow + 200_000)) }
+        assertEquals(1, store.saves)
+        assertTrue(restarted.learnedThisBoot)
+    }
+
+    @Test fun `a real change, slow drift included, and a new boot are written`() {
+        val store = MemoryStore()
+        val device = Device(wall = serverNow)
+        val clock = device.clock().apply { attach(store, bootId = "7"); observe(Date(serverNow)) }
+        repeat(4) { clock.observe(Date(serverNow + (it + 1) * 1_000L)) } // drifts a second at a time
+        assertEquals(2, store.saves)
+        device.wall += 600_000 // the wall clock was corrected
+        clock.observe(Date(serverNow + 4_000))
+        assertEquals(3, store.saves)
+        device.clock().apply { attach(store, bootId = "8"); observe(Date(serverNow + 4_000)) }
+        assertEquals(4, store.saves)
+        assertEquals("8", store.saved?.bootId)
     }
 
     /** The control plane's progress rule (`progress/service.ts`): replace unless the stored time is later. */
