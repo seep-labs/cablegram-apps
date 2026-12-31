@@ -10,7 +10,6 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
-import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
 import java.net.Inet4Address
@@ -31,7 +30,6 @@ class LanLibraryService : Service() {
     private var credentials: LanCredentials? = null
     private var nsdManager: NsdManager? = null
     private var registration: NsdManager.RegistrationListener? = null
-    private var multicastLock: WifiManager.MulticastLock? = null
     private var revocationJob: Job? = null
     private var relay: RelayTunnel? = null
     private var networkCallback: android.net.ConnectivityManager.NetworkCallback? = null
@@ -228,17 +226,14 @@ class LanLibraryService : Service() {
         runCatching { loopbackServer?.stop() }
         loopbackServer = null
         credentials = null
-        multicastLock?.let { lock -> runCatching { if (lock.isHeld) lock.release() } }
-        multicastLock = null
         super.onDestroy()
     }
 
+    /**
+     * Announces the library over DNS-SD, without a Wi-Fi multicast lock: that lock wakes the phone for every multicast
+     * packet on the network, and TVs don't need it. They connect to the address this phone gives the control plane.
+     */
     private fun advertise() {
-        val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-        multicastLock = wifi.createMulticastLock("cablegram-advertise").apply {
-            setReferenceCounted(false)
-            acquire()
-        }
         val manager = getSystemService(NSD_SERVICE) as NsdManager
         nsdManager = manager
         val info = NsdServiceInfo().apply {
