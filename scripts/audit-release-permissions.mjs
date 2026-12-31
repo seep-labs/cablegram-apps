@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const shared = ['INTERNET', 'ACCESS_NETWORK_STATE', 'CHANGE_WIFI_MULTICAST_STATE'];
+const shared = ['INTERNET', 'ACCESS_NETWORK_STATE'];
 const expected = {
   'android-phone': [...shared, 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_DATA_SYNC',
     'FOREGROUND_SERVICE_CONNECTED_DEVICE', 'POST_NOTIFICATIONS', 'CAMERA', 'WAKE_LOCK',
     // WorkManager (Auto-add's periodic job, spec 008 FR-013) re-schedules its work after a reboot. Normal permission: no prompt.
     'RECEIVE_BOOT_COMPLETED'],
-  'android-tv': shared,
+  'android-tv': [...shared, 'CHANGE_WIFI_MULTICAST_STATE'],
 };
 let failed = false;
 const apps = process.argv.slice(2);

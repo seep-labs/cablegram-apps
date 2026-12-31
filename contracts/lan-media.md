@@ -6,7 +6,8 @@ Control plane never carries video. After a profile is unlocked on a **paired** T
 
 1. Phone advertises DNS-SD `_cablegram._tcp` with household/device identifiers (not the 6-digit pairing PIN as the media secret).
 2. Phone PATCHes `/api/devices/{id}` with last `lan_host` / `lan_port` (presence only).
-3. TV resolves: NSD match on household device, else last hint from catalog/device payload.
+3. TV resolves: last hint from catalog/device payload. No TV app browses DNS-SD today, so the Android phone holds no
+   Wi-Fi multicast lock for its advertisement: with the screen off it may not answer DNS-SD queries.
 
 ## HTTP (phone)
 
